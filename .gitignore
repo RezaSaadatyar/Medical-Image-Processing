@@ -1,0 +1,10 @@
+__pycache__/
+.ipynb_checkpoints/
+*.py[cod]
+.venv/
+medical_image_classification/output/*.pt
+medical_image_classification/output/*.pth
+medical_image_classification/output/*.npz
+medical_image_classification/output/*.zip
+Data/raw/pathmnist/
+Data/processed/pathmnist/

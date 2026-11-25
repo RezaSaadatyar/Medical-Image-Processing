@@ -1,0 +1,96 @@
+# ==================== Presented by: Reza Saadatyar (2026) ====================
+"""Train, select and restore classifiers without using Test for selection."""
+
+import random
+import numpy as np
+import pandas as pd
+import torch
+from torch import nn
+from torch.utils.data import DataLoader, TensorDataset
+
+from config import SEED, WEIGHT_DECAY, recipe
+from evaluation import metrics, prediction_table
+
+# ===================== 01. Reproducibility and Inference =====================
+def seed_everything(seed=SEED):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+@torch.inference_mode()
+def predict(model, loader, device):
+    model.eval()
+    zs, ys, ids = [], [], []
+    for x, y, idx in loader:
+        z = model(x.to(device, non_blocking=True))
+        zs.append(z.float().cpu().numpy())
+        ys.append(y.numpy())
+        ids.append(idx.numpy())
+    if not zs:
+        raise ValueError("Empty evaluation loader.")
+    return np.concatenate(ids), np.concatenate(ys), np.concatenate(zs)
+
+@torch.inference_mode()
+def extract_features(encoder, loader, device):
+    encoder.to(device).eval()
+    feats, labels, ids = [], [], []
+    for x, y, idx in loader:
+        feats.append(encoder(x.to(device, non_blocking=True)).float().cpu())
+        labels.append(y)
+        ids.append(idx)
+    return TensorDataset(torch.cat(feats), torch.cat(labels), torch.cat(ids))
+
+def feature_loader(dataset, batch, shuffle=False):
+    return DataLoader(dataset, batch_size=batch, shuffle=shuffle,
+                      generator=torch.Generator().manual_seed(SEED))
+
+# ==================== 02. Validation-Selected Checkpoints ====================
+def fit_model(name, model, train_loader, val_loader, device, checkpoint):
+    cfg = recipe(name)
+    model.to(device)
+    optimiser = torch.optim.AdamW(model.parameters(), lr=cfg["lr"],
+                                  weight_decay=WEIGHT_DECAY)
+    criterion = nn.CrossEntropyLoss()
+    best_score, best_state, history = -1.0, None, []
+    for epoch in range(1, cfg["epochs"] + 1):
+        model.train()
+        total_loss, seen = 0.0, 0
+        for x, y, _ in train_loader:
+            x, y = x.to(device), y.to(device)
+            optimiser.zero_grad(set_to_none=True)
+            loss = criterion(model(x), y)
+            if not torch.isfinite(loss):
+                raise ValueError("Non-finite training loss.")
+            loss.backward()
+            optimiser.step()
+            total_loss += loss.item() * len(y)
+            seen += len(y)
+        ids, labels, logits = predict(model, val_loader, device)
+        scores = metrics(labels, logits)
+        history.append({"model": name, "epoch": epoch,
+                        "train_loss": total_loss / seen, **scores})
+        print(name, epoch, "validation macro F1:", round(scores["macro_f1"], 5))
+        if scores["macro_f1"] > best_score:
+            best_score = scores["macro_f1"]
+            best_state = {k: v.detach().cpu().clone()
+                          for k, v in model.state_dict().items()}
+            best_epoch = epoch
+    if best_state is None:
+        raise RuntimeError("No valid checkpoint selected.")
+    checkpoint.parent.mkdir(parents=True, exist_ok=True)
+    torch.save({"state_dict": best_state, "recipe": cfg,
+                "best_epoch": best_epoch}, checkpoint)
+    model.load_state_dict(best_state)
+    ids, y, z = predict(model, val_loader, device)
+    return pd.DataFrame(history), prediction_table(name, "val", ids, y, z)
+
+def restore_model(name, model, checkpoint, device):
+    if not checkpoint.is_file():
+        raise FileNotFoundError(f"Missing trained weights: {checkpoint}")
+    saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    if saved["recipe"] != recipe(name):
+        raise ValueError(f"{name}: checkpoint configuration differs from current recipe.")
+    model.load_state_dict(saved["state_dict"])
+    return model.to(device).eval()

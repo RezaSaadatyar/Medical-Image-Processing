@@ -1,0 +1,1 @@
+"""PathMNIST classification study modules."""
