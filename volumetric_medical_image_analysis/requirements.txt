@@ -1,0 +1,9 @@
+# Retain the compatible Colab torch installation.
+torch
+monai>=1.4,<1.7
+nibabel>=5,<6
+numpy
+scipy
+pandas
+matplotlib
+psutil
