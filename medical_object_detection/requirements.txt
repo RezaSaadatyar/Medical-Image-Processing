@@ -1,0 +1,18 @@
+# Retain a compatible Colab PyTorch/torchvision pair.
+torch
+torchvision
+numpy
+pandas
+scipy
+scikit-learn
+scikit-image
+opencv-python-headless
+matplotlib
+Pillow
+joblib
+pycocotools
+transformers>=4.46,<5
+timm
+huggingface-hub
+ultralytics>=8.3,<9
+PyYAML
