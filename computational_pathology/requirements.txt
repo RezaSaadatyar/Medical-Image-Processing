@@ -1,0 +1,14 @@
+torch
+torchvision
+numpy
+pandas
+scipy
+scikit-learn
+scikit-image
+Pillow
+matplotlib
+huggingface-hub
+joblib
+openslide-python>=1.4
+openslide-bin
+psutil
