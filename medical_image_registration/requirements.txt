@@ -1,0 +1,8 @@
+# Keep the compatible Colab PyTorch build.
+torch
+numpy
+scipy
+pandas
+matplotlib
+SimpleITK>=2.3,<3
+psutil

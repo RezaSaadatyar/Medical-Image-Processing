@@ -1,0 +1,48 @@
+# ==================== Presented by: Reza Saadatyar (2026) ====================
+"""Fixed experiment settings and runtime-only storage."""
+
+from pathlib import Path
+import os
+import random
+
+import numpy as np
+
+# ========================= 01. Experimental Protocol =========================
+SEED = 17
+SIZE_XYZ = (96, 96, 104)
+MODELS = ("identity", "rigid", "affine", "bspline", "demons",
+          "cnn_dense", "attention_dense")
+SOURCE_URL = "https://zenodo.org/records/3835682/files/training.zip?download=1"
+SOURCE_MD5 = "cd4ef606641b915603a8a0f6a4664a6c"
+EPOCHS = 15
+LR = 1e-4
+SMOOTH_WEIGHT = 0.05
+MAX_DISPLACEMENT = 12.0
+
+def protocol():
+    return {"seed": SEED, "size_xyz": list(SIZE_XYZ),
+            "models": list(MODELS), "source": SOURCE_URL,
+            "split": "case-group 70/15/15; official training archive only",
+            "fixed": "expiration", "moving": "inspiration",
+            "ct_clip": [-1000, 400], "epochs": EPOCHS, "lr": LR,
+            "smooth_weight": SMOOTH_WEIGHT, "max_displacement_voxels": MAX_DISPLACEMENT,
+            "selection": "Validation mean lung Dice; model order breaks ties",
+            "classical": {"rigid_iterations": 100, "affine_iterations": 100,
+                          "bspline_iterations": 60, "bspline_mesh_xyz": [4,4,4],
+                          "demons_iterations": 60, "demons_sigma": 1.5}}
+
+# ======================= 02. Runtime Storage and Seeds =======================
+def cache_directory():
+    root = Path(os.environ.get("MEDICAL_IMAGE_CACHE", "/content/medical_image_cache"))
+    root = root / "learn2reg_lung_registration"
+    for name in ("source", "prepared", "checkpoints"):
+        (root / name).mkdir(parents=True, exist_ok=True)
+    return root
+
+def seed_everything():
+    import torch
+    random.seed(SEED)
+    np.random.seed(SEED)
+    torch.manual_seed(SEED)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(SEED)
