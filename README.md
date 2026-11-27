@@ -1,6 +1,6 @@
 # Medical Image Processing
 
-A research and learning programme in medical imaging, from image formation and classical computer vision to segmentation, classification, object detection, registration and volumetric analysis. Each module combines explanatory notebooks, reusable code and evidence-based evaluation.
+A research and learning programme in medical imaging, from image formation and classical computer vision to segmentation, classification, object detection, registration, volumetric analysis and temporal imaging. Each module combines explanatory notebooks, reusable code and evidence-based evaluation.
 
 ## Research and learning modules
 
@@ -12,6 +12,7 @@ A research and learning programme in medical imaging, from image formation and c
 | 04 · Medical Object Detection | Five Kvasir-SEG detectors from HOG sliding windows to Faster R-CNN, RetinaNet, YOLO11n and DETR; Colab execution pending | [Study README](medical_object_detection/README.md) · [Research methods](medical_object_detection/RESEARCH_METHODS_AND_EVIDENCE.md) · [Study workflow](medical_object_detection/images/study_overview.svg) |
 | 05 · Medical Image Registration | Seven paired lung CT candidates from identity and classical optimisation to CNN and attention-based dense fields; Colab execution pending | [Study README](medical_image_registration/README.md) · [Research methods](medical_image_registration/RESEARCH_METHODS_AND_EVIDENCE.md) · [Study workflow](medical_image_registration/images/study_overview.svg) |
 | 06 · Volumetric Medical Image Analysis | Four MSD spleen CT candidates comparing 2D, 2.5D, 3D U-Net and UNETR with native-grid metrics; Colab execution pending | [Study README](volumetric_medical_image_analysis/README.md) · [Research methods](volumetric_medical_image_analysis/RESEARCH_METHODS_AND_EVIDENCE.md) · [Study workflow](volumetric_medical_image_analysis/images/study_overview.svg) |
+| 07 · Temporal and Longitudinal Medical Imaging | Eight CAMUS EF estimation candidates and separate synthetic irregular-visit forecasting; Colab execution pending | [Study README](temporal_and_longitudinal_medical_imaging/README.md) · [Research methods](temporal_and_longitudinal_medical_imaging/RESEARCH_METHODS_AND_EVIDENCE.md) · [Study workflow](temporal_and_longitudinal_medical_imaging/images/study_overview.svg) |
 
 ## Repository structure
 
@@ -33,6 +34,7 @@ Medical-Image-Processing/
 ├── medical_object_detection/     # Polyp localisation and detection evaluation
 ├── medical_image_registration/  # Physical geometry and paired CT alignment
 ├── volumetric_medical_image_analysis/  # Slice and volumetric CT segmentation
+├── temporal_and_longitudinal_medical_imaging/  # Cine analysis and synthetic follow-up
 ├── python_modules/core/          # Shared research utilities
 ├── requirements.txt              # Classification environment
 └── LICENSE
@@ -40,6 +42,6 @@ Medical-Image-Processing/
 
 ## Getting started
 
-Start with [Medical Imaging Foundations Notebook 01](medical_imaging_foundations/code/notebooks/01_imaging_modalities_and_data_formats.ipynb) to learn the fundamentals. For new classification work, open [Notebook 01](medical_image_classification/code/notebooks/01_data_inspection_and_protocol.ipynb) in Colab or VS Code connected to Colab. The sparse checkout avoids downloading existing large segmentation assets. PathMNIST and new checkpoints are cached in the Colab runtime, not Git. Follow the classification README for storage and execution guidance. For detection, start with [Medical Object Detection Notebook 01](medical_object_detection/code/notebooks/01_detection_foundations_and_data_protocol.ipynb); Kvasir-SEG images and checkpoints are cached only in the runtime. For registration, start with [Medical Image Registration Notebook 01](medical_image_registration/code/notebooks/01_registration_foundations_and_data_protocol.ipynb); paired CT and checkpoints stay in the runtime cache. For volumetric analysis, start with [Notebook 01](volumetric_medical_image_analysis/code/notebooks/01_volumetric_geometry_and_data_protocol.ipynb); the MSD source and checkpoints stay in the runtime cache. Existing TensorFlow/Keras segmentation notebooks retain their original paths and environment.
+Start with [Medical Imaging Foundations Notebook 01](medical_imaging_foundations/code/notebooks/01_imaging_modalities_and_data_formats.ipynb) to learn the fundamentals. For new classification work, open [Notebook 01](medical_image_classification/code/notebooks/01_data_inspection_and_protocol.ipynb) in Colab or VS Code connected to Colab. The sparse checkout avoids downloading existing large segmentation assets. PathMNIST and new checkpoints are cached in the Colab runtime, not Git. Follow the classification README for storage and execution guidance. For detection, start with [Medical Object Detection Notebook 01](medical_object_detection/code/notebooks/01_detection_foundations_and_data_protocol.ipynb); Kvasir-SEG images and checkpoints are cached only in the runtime. For registration, start with [Medical Image Registration Notebook 01](medical_image_registration/code/notebooks/01_registration_foundations_and_data_protocol.ipynb); paired CT and checkpoints stay in the runtime cache. For volumetric analysis, start with [Notebook 01](volumetric_medical_image_analysis/code/notebooks/01_volumetric_geometry_and_data_protocol.ipynb); the MSD source and checkpoints stay in the runtime cache. For temporal imaging, start with [Notebook 01](temporal_and_longitudinal_medical_imaging/code/notebooks/01_temporal_imaging_foundations_and_protocol.ipynb); review CAMUS terms and preserve the private runtime cache. Existing TensorFlow/Keras segmentation notebooks retain their original paths and environment.
 
 Repository code licence: [LICENSE](LICENSE). Dataset and pretrained model terms are separate.
