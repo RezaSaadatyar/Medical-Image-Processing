@@ -14,6 +14,7 @@ A research and learning programme in medical imaging, from image formation and c
 | 06 · Volumetric Medical Image Analysis | Four MSD spleen CT candidates comparing 2D, 2.5D, 3D U-Net and UNETR with native-grid metrics; Colab execution pending | [Study README](volumetric_medical_image_analysis/README.md) · [Research methods](volumetric_medical_image_analysis/RESEARCH_METHODS_AND_EVIDENCE.md) · [Study workflow](volumetric_medical_image_analysis/images/study_overview.svg) |
 | 07 · Temporal and Longitudinal Medical Imaging | Eight CAMUS EF estimation candidates and separate synthetic irregular-visit forecasting; Colab execution pending | [Study README](temporal_and_longitudinal_medical_imaging/README.md) · [Research methods](temporal_and_longitudinal_medical_imaging/RESEARCH_METHODS_AND_EVIDENCE.md) · [Study workflow](temporal_and_longitudinal_medical_imaging/images/study_overview.svg) |
 | 08 · Computational Pathology | Four patch classifiers and four controlled same-slide bag models; Colab execution pending | [Study README](computational_pathology/README.md) · [Research methods](computational_pathology/RESEARCH_METHODS_AND_EVIDENCE.md) · [Study workflow](computational_pathology/images/study_overview.svg) |
+| 09 · Medical Vision Foundation Models | Five notebooks on SSL embeddings, few-shot probes, LoRA and cross-plane CT transfer; Colab execution pending | [Study README](medical_vision_foundation_models/README.md) · [Methods and evidence](medical_vision_foundation_models/RESEARCH_METHODS_AND_EVIDENCE.md) |
 
 ## Repository structure
 
@@ -37,6 +38,7 @@ Medical-Image-Processing/
 ├── volumetric_medical_image_analysis/  # Slice and volumetric CT segmentation
 ├── temporal_and_longitudinal_medical_imaging/  # Cine analysis and synthetic follow-up
 ├── computational_pathology/     # H&E patch analysis and controlled MIL
+├── medical_vision_foundation_models/  # CT representation and transfer experiments
 ├── python_modules/core/          # Shared research utilities
 ├── requirements.txt              # Classification environment
 └── LICENSE
