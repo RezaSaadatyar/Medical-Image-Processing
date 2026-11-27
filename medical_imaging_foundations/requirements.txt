@@ -1,0 +1,12 @@
+# CPU-compatible educational imaging tools; retain compatible Colab NumPy.
+medmnist==3.0.2
+pydicom>=3,<4
+nibabel>=5,<6
+numpy
+scipy
+scikit-image>=0.23
+opencv-python-headless
+pandas
+matplotlib
+Pillow
+h5py
