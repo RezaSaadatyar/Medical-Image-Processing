@@ -7,7 +7,7 @@ A research and learning programme in medical imaging, from image formation and c
 | Study | Current status | Start here |
 | --- | --- | --- |
 | 01 · Medical Imaging Foundations | Four teaching notebooks implemented; Colab execution pending | [Module README](medical_imaging_foundations/README.md) · [Methods and evidence](medical_imaging_foundations/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_imaging_foundations/images/study_overview.svg) |
-| 02 · Medical Image Classification | Initial PathMNIST CNN, ResNet-18, ViT and DINOv2 implementation; Colab execution pending | [Study README](medical_image_classification/README.md) · [Research methods](medical_image_classification/RESEARCH_METHODS_AND_EVIDENCE.md) · [Study workflow](medical_image_classification/images/study_overview.svg) |
+| 02 · Medical Image Classification | Six PathMNIST candidates from class prior and HOG/colour to CNN, ResNet-18, ViT and DINOv2; Colab execution pending | [Study README](medical_image_classification/README.md) · [Research methods](medical_image_classification/RESEARCH_METHODS_AND_EVIDENCE.md) · [Study workflow](medical_image_classification/images/study_overview.svg) |
 | 03 · Medical Image Segmentation | Existing U-Net-family notebooks, datasets and model artefacts preserved; portable migration pending | [Study README](medical_image_segmentation/README.md) · [Research methods](medical_image_segmentation/RESEARCH_METHODS_AND_EVIDENCE.md) |
 
 ## Repository structure

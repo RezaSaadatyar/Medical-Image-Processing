@@ -2,6 +2,7 @@
 """Train, select and restore classifiers without using Test for selection."""
 
 import random
+from time import perf_counter
 import numpy as np
 import pandas as pd
 import torch
@@ -55,6 +56,7 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint):
     criterion = nn.CrossEntropyLoss()
     best_score, best_state, history = -1.0, None, []
     for epoch in range(1, cfg["epochs"] + 1):
+        started = perf_counter()
         model.train()
         total_loss, seen = 0.0, 0
         for x, y, _ in train_loader:
@@ -70,6 +72,7 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint):
         ids, labels, logits = predict(model, val_loader, device)
         scores = metrics(labels, logits)
         history.append({"model": name, "epoch": epoch,
+                        "elapsed_seconds": perf_counter() - started,
                         "train_loss": total_loss / seen, **scores})
         print(name, epoch, "validation macro F1:", round(scores["macro_f1"], 5))
         if scores["macro_f1"] > best_score:
@@ -80,8 +83,10 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint):
     if best_state is None:
         raise RuntimeError("No valid checkpoint selected.")
     checkpoint.parent.mkdir(parents=True, exist_ok=True)
+    temporary = checkpoint.with_suffix(".tmp")
     torch.save({"state_dict": best_state, "recipe": cfg,
-                "best_epoch": best_epoch}, checkpoint)
+                "best_epoch": best_epoch}, temporary)
+    temporary.replace(checkpoint)
     model.load_state_dict(best_state)
     ids, y, z = predict(model, val_loader, device)
     return pd.DataFrame(history), prediction_table(name, "val", ids, y, z)

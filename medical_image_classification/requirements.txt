@@ -1,0 +1,14 @@
+# Study-specific dependencies; use Colab's compatible torch/torchvision pair.
+medmnist==3.0.2
+transformers>=4.40,<5
+scikit-image>=0.23
+scikit-learn
+joblib
+numpy
+pandas
+scipy
+matplotlib
+Pillow
+psutil
+torch
+torchvision

@@ -4,9 +4,8 @@
 import torch
 from torch import nn
 from torchvision import models
-from transformers import Dinov2Model
 
-from config import N_CLASSES, DINO_ID
+from config import N_CLASSES, DINO_ID, DINO_REVISION
 
 # ========================= 01. Convolutional Models ==========================
 def make_cnn():
@@ -34,8 +33,9 @@ def make_classifier(name, pretrained=True):
 class DinoFeatures(nn.Module):
     def __init__(self):
         super().__init__()
+        from transformers import Dinov2Model
         self.backbone = Dinov2Model.from_pretrained(
-            DINO_ID, use_safetensors=True)
+            DINO_ID, revision=DINO_REVISION, use_safetensors=True)
 
     def forward(self, images):
         return self.backbone(pixel_values=images).last_hidden_state[:, 0]

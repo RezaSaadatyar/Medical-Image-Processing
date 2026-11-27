@@ -41,7 +41,12 @@ def reconcile(table, labels, split):
 # ================ 02. Probability and Classification Metrics =================
 def metrics(labels, logits, temperature=1.0):
     y = np.asarray(labels, dtype=int)
-    prob = softmax(np.asarray(logits) / temperature, axis=1)
+    z = np.asarray(logits, dtype=float)
+    if (y.ndim != 1 or not len(y) or z.shape != (len(y), N_CLASSES)
+            or not np.isin(y, LABELS).all() or not np.isfinite(z).all()
+            or not np.isfinite(temperature) or temperature <= 0):
+        raise ValueError("Invalid labels, logits or temperature.")
+    prob = softmax(z / temperature, axis=1)
     pred = prob.argmax(1)
     onehot = np.eye(N_CLASSES)[y]
     conf = prob.max(1)
@@ -81,8 +86,29 @@ def class_metrics(labels, logits, names):
     pred = np.asarray(logits).argmax(1)
     p, r, f, n = precision_recall_fscore_support(
         labels, pred, labels=LABELS, zero_division=0)
+    predicted = np.bincount(pred, minlength=N_CLASSES)
+    p[predicted == 0] = np.nan
+    r[n == 0] = np.nan
+    f[(predicted + n) == 0] = np.nan
     return pd.DataFrame({"label": LABELS, "class": names, "precision": p,
-                         "recall": r, "f1": f, "support": n})
+                         "recall": r, "f1": f, "support": n,
+                         "predicted_support": predicted})
 
 def confusion(labels, logits):
     return confusion_matrix(labels, np.asarray(logits).argmax(1), labels=LABELS)
+
+
+# ================= 03. Selective Prediction and Reliability ==================
+def risk_coverage(labels, logits, temperature=1.0):
+    """Descriptive empirical risk when retaining the most confident patches."""
+    y = np.asarray(labels, dtype=int)
+    p = softmax(np.asarray(logits, dtype=float) / temperature, axis=1)
+    confidence = p.max(1)
+    incorrect = p.argmax(1) != y
+    order = np.argsort(-confidence, kind="stable")
+    # Group identical confidence values: never split a tied threshold group.
+    ends = np.flatnonzero(np.r_[confidence[order][1:] != confidence[order][:-1], True])
+    retained = ends + 1
+    return pd.DataFrame({"confidence_threshold": confidence[order][ends],
+                         "coverage": retained / len(y),
+                         "risk": np.cumsum(incorrect[order])[ends] / retained})
