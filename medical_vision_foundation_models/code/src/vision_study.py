@@ -1,18 +1,13 @@
 """Small, deterministic CT representation-learning experiments for Colab."""
 from pathlib import Path
-import json
 import random
 import numpy as np
 import torch
 from PIL import Image
-from sklearn.metrics import balanced_accuracy_score, f1_score, confusion_matrix
-from sklearn.linear_model import LogisticRegression
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
-from torch.utils.data import DataLoader, TensorDataset
+from probe_protocol import metrics, probe, subset
 
 ROOT = Path('/content/medical_vision_09')
-ROOT.mkdir(exist_ok=True, parents=True)
+
 DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
 MODELS = {'dino': 'facebook/dinov2-small', 'mae': 'facebook/vit-mae-base'}
 SEED = 42
@@ -22,16 +17,11 @@ def seed(value=SEED):
     np.random.seed(value)
     torch.manual_seed(value)
 
-def subset(labels, shots, seed_value):
-    rng = np.random.default_rng(seed_value)
-    return np.concatenate([rng.choice(np.flatnonzero(labels == c),
-                           min(shots, np.sum(labels == c)), replace=False)
-                           for c in np.unique(labels)])
-
 def data(view, split):
     from medmnist import OrganAMNIST, OrganCMNIST, INFO
     if INFO['organamnist']['label'] != INFO['organcmnist']['label']:
         raise ValueError('The two releases use different class mappings.')
+    ROOT.mkdir(exist_ok=True, parents=True)
     dataset = {'axial': OrganAMNIST, 'coronal': OrganCMNIST}[view](
         split=split, size=28, download=True, root=str(ROOT))
     labels = dataset.labels.ravel()
@@ -72,13 +62,6 @@ def features(kind, view, split):
                             for i in range(0, len(y), 16)])
     np.savez_compressed(path, X=X, y=y, ids=ids)
     return X, y
-
-def metrics(y, pred):
-    return dict(balanced_accuracy=float(balanced_accuracy_score(y, pred)),
-                macro_f1=float(f1_score(y, pred, average='macro', zero_division=0)))
-
-def probe(X, y, C=1.):
-    return make_pipeline(StandardScaler(), LogisticRegression(C=C, max_iter=1000)).fit(X, y)
 
 def tune(mode, epochs=2):
     from torch import nn

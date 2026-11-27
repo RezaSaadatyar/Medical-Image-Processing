@@ -23,3 +23,7 @@ PCA is a training-fitted projection for visual inspection. A useful representati
 - [DINOv3](https://github.com/facebookresearch/dinov3) extends self-supervised visual representation learning. A controlled extension would repeat the frozen probe protocol with a specified checkpoint.
 - [RETFound](https://github.com/rmaphoh/RETFound_MAE) specialises in retinal imaging. [UNI](https://github.com/mahmoodlab/UNI) specialises in computational pathology. To study domain alignment, use the appropriate modality, check access and licence conditions, and compare against a general encoder on identical splits. These models are contextual examples here.
 - [LoRA](https://arxiv.org/abs/2106.09685) describes factorised updates to pretrained weights.
+
+## Domain-specific transfer experiment
+
+Notebook 06 uses PathMNIST at 64 pixels. Compare Kaiko ViT-S/16 with DINOv2-small on identical tissue patches. Use up to 24 training and 16 validation images per class and nested 1/4/16/24-shot probes. Kaiko receives bilinearly resized RGB inputs and its supplied normalisation; DINOv2 uses its checkpoint processor. Report macro F1, balanced accuracy and individual disagreements. Pathology data, patch size, objectives and model configurations constrain interpretation of any advantage. See the [official Kaiko checkpoint release](https://github.com/kaiko-ai/towards_large_pathology_fms).
