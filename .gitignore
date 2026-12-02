@@ -8,3 +8,19 @@ medical_image_classification/output/*.npz
 medical_image_classification/output/*.zip
 Data/raw/pathmnist/
 Data/processed/pathmnist/
+
+# Runtime medical data; retain the tracked historical inventory.
+/Data/*
+!/Data/README.md
+
+# Local model weights and transfer archives across active study outputs.
+**/output/**/*.pt
+**/output/**/*.pth
+**/output/**/*.ckpt
+**/output/**/*.safetensors
+**/output/**/*.zip
+
+# Local credentials and environment files.
+.env
+.env.*
+!.env.example
