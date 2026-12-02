@@ -7,3 +7,4 @@ nibabel>=5,<6
 scikit-image>=0.23
 opencv-python-headless
 h5py
+PyWavelets
