@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc"><title id="title">FOURIER, WAVELET AND MULTISCALE IMAGE PROCESSING</title><desc id="desc">MIP01.05 | Frequency, basis and scale representations with known-reference reconstruction. Conceptual methods, not measured results.</desc><defs><style>text{font-family:DejaVu Sans,Arial,sans-serif}</style><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#245E9D"/></marker></defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc"><title id="title">FOURIER, WAVELET AND MULTISCALE IMAGE PROCESSING</title><desc id="desc">MIP01.05 | Frequency, basis and scale representations with known-reference reconstruction. Method schematics and recorded spectral evidence.</desc><defs><style>text{font-family:DejaVu Sans,Arial,sans-serif}</style><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#245E9D"/></marker></defs>
 <rect x="0" y="0" width="1700" height="816" rx="20" fill="#F4F9FD" stroke="none" stroke-width="1"/>
 <g id="band-0-header">
 <text x="30" y="38" font-size="23" font-weight="700" fill="#173453" text-anchor="start">FOURIER, WAVELET AND MULTISCALE IMAGE PROCESSING</text>
@@ -47,14 +47,14 @@
 <rect x="24" y="258" width="1652" height="314" rx="16" fill="#EDF6FB" stroke="#B4CFE0" stroke-width="1.5"/>
 <g id="analysis-focus">
 <rect x="38" y="272" width="238" height="32" rx="9" fill="#173453" stroke="#173453" stroke-width="1.5"/>
-<text x="157" y="293" font-size="13.2" font-weight="700" fill="#FFFFFF" text-anchor="middle">SCIENTIFIC METHODS</text>
+<text x="157" y="293" font-size="13.2" font-weight="700" fill="#FFFFFF" text-anchor="middle">SYNTHETIC EVIDENCE</text>
 <rect x="38" y="312" width="238" height="215" rx="10" fill="#F7FAFD" stroke="#DFEAF0" stroke-width="1.5"/>
 <text x="54" y="344" font-size="16.5" font-weight="700" fill="#173453" text-anchor="start">Analysis focus</text>
 <text x="54" y="389" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Distinguish exact transforms</text>
 <text x="54" y="416" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Inspect lost frequencies</text>
 <text x="54" y="443" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Compare approximation error</text>
 <text x="54" y="470" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Retain scale conventions</text>
-<text x="54" y="508" font-size="11.5" font-weight="700" fill="#506C7E" text-anchor="start">Conceptual; not measured</text>
+<text x="54" y="508" font-size="11.5" font-weight="700" fill="#506C7E" text-anchor="start">Fixed synthetic inputs</text>
 </g>
 <g id="evidence-panel-1">
 <rect x="292" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
@@ -76,9 +76,9 @@
 <path d="M500.33333333333337 409.5L510.33333333333337 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
 <rect x="513.3333333333334" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
 <text x="556.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Signal</text>
-<text x="308" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Complex magnitude and phase</text>
-<text x="308" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Frequency coordinates</text>
-<text x="308" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Direct and library agreement</text>
+<text x="308" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Direct DFT: [0, 2, 0, 2]</text>
+<text x="308" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">DC / 5 Hz / 17 Hz: 1.2 / 1 / 0.5</text>
+<text x="308" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">DFT–FFT error: 3.67 × 10⁻¹⁶</text>
 </g>
 <g id="evidence-panel-2">
 <rect x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
@@ -100,9 +100,9 @@
 <path d="M838.3333333333333 409.5L848.3333333333333 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
 <rect x="851.3333333333334" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
 <text x="894.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Inverse FFT</text>
-<text x="646" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Aliasing and spectral leakage</text>
-<text x="646" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Sharp and Gaussian responses</text>
-<text x="646" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Signed high-pass residual</text>
+<text x="646" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Alias SD: 0.34910 to 0.000407</text>
+<text x="646" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Gaussian 0.12: MSE 0.001596</text>
+<text x="646" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Gaussian 0.25: edge MSE 0.02451</text>
 </g>
 <g id="evidence-panel-3">
 <rect x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
@@ -124,9 +124,9 @@
 <path d="M1176.3333333333335 409.5L1186.3333333333335 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
 <rect x="1189.3333333333333" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
 <text x="1232.6666666666665" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Sub-bands</text>
-<text x="984" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Separable basis representation</text>
-<text x="984" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Approximation and detail bands</text>
-<text x="984" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Thresholding and reconstruction</text>
+<text x="984" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">DCT 4 × 4: MSE 0.01490</text>
+<text x="984" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">DCT 16 × 16: MSE 0.0003968</text>
+<text x="984" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Sym4: MSE 0.001968</text>
 </g>
 <g id="evidence-panel-4">
 <rect x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
@@ -148,12 +148,12 @@
 <path d="M1535.6666666666665 409.5L1545.6666666666665 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
 <rect x="1548.6666666666667" y="388" width="97.33333333333333" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
 <text x="1597.3333333333335" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Residual</text>
-<text x="1322" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Gaussian and Laplacian pyramids</text>
-<text x="1322" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Recompose retained components</text>
-<text x="1322" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Compare errors on aligned arrays</text>
+<text x="1322" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Grid sides: 192, 96, 48, 24</text>
+<text x="1322" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">All residuals retained</text>
+<text x="1322" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Maximum error: 5.55 × 10⁻¹⁷</text>
 </g>
 <rect x="301" y="540" width="1361" height="25" rx="12" fill="#E0F2EC" stroke="#D3EAE2" stroke-width="1.5"/>
-<text x="316" y="557" font-size="12.1" font-weight="700" fill="#173453" text-anchor="start">Conceptual method schematic. Actual numerical results and figures are produced by the notebook and reviewed after execution.</text>
+<text x="316" y="557" font-size="12.1" font-weight="700" fill="#173453" text-anchor="start">Recorded synthetic evidence: exact inverse identities are distinct from deliberate truncation and filtering errors.</text>
 </g>
 <g id="band-3-workflow">
 <rect x="24" y="588" width="1652" height="174" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
