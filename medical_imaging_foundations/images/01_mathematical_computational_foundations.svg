@@ -11,7 +11,7 @@
 <ellipse cx="80" cy="158" rx="17" ry="20" fill="#D9E7F1" stroke="#7298B0" stroke-width="2"/><ellipse cx="112" cy="165" rx="13.5" ry="16" fill="#D9E7F1" stroke="#7298B0" stroke-width="2"/>
 <text x="153" y="110" class="source-heading" text-anchor="start">SYNTHETIC SOURCE</text>
 <text x="153" y="143" class="source-label" text-anchor="start">Two-region phantom</text>
-<text x="153" y="165" class="source-label" text-anchor="start">Clean, noisy and mask</text>
+<text x="153" y="165" class="source-label" text-anchor="start">6,371 foreground pixels</text>
 <text x="153" y="187" class="source-label" text-anchor="start">192 × 192 pixels</text>
 <text x="153" y="209" class="source-label" text-anchor="start">Schematic illustration</text>
 </g>
@@ -28,9 +28,9 @@
 <text x="1020" y="174" class="context-body" text-anchor="start">Interpolation and noise</text>
 <text x="1020" y="200" class="context-body" text-anchor="start">Gradient-based optimisation</text>
 <text x="1360" y="115" class="context-heading" text-anchor="start">Reference verification</text>
-<text x="1360" y="148" class="context-body" text-anchor="start">Analytic and library checks</text>
-<text x="1360" y="174" class="context-body" text-anchor="start">Analytical reference values</text>
-<text x="1360" y="200" class="context-body" text-anchor="start">Numerical error comparisons</text>
+<text x="1360" y="148" class="context-body" text-anchor="start">72 / 72 reference comparisons</text>
+<text x="1360" y="174" class="context-body" text-anchor="start">27 descriptive observations</text>
+<text x="1360" y="200" class="context-body" text-anchor="start">99 CSV rows; 15 saved files</text>
 </g>
 <g id="band-2-analysis">
 <rect x="24" y="258" width="1652" height="314" rx="16" fill="#EDF6FB" stroke="#B4CFE0" stroke-width="1.5"/>
@@ -67,8 +67,8 @@
 <path d="M307 409L601 409" fill="none" stroke="#D9E6EF" stroke-width="1" stroke-linecap="round"/>
 <text x="310" y="431" class="card-body" text-anchor="start">Volume: 21 × 51 × 81 (D,H,W)</text>
 <text x="310" y="453" class="card-body" text-anchor="start">Voxel volume: 0.8 mm³</text>
-<text x="310" y="475" class="card-body" text-anchor="start">Grey tensor: (1,1,192,192)</text>
-<text x="310" y="497" class="card-body" text-anchor="start">3D tensor: (1,1,21,51,81)</text>
+<text x="310" y="475" class="card-body" text-anchor="start">Sampled volume: 6,282.40 mm³</text>
+<text x="310" y="497" class="card-body" text-anchor="start">Volume discretisation error: 0.806%</text>
 </g>
 <g id="evidence-panel-2">
 <rect x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
@@ -94,7 +94,7 @@
 <text x="805" y="451" class="chart-label" text-anchor="start">1 cycle/mm</text>
 <text x="648" y="473" class="card-body" text-anchor="start">4 samples/mm: identical cosine samples</text>
 <text x="648" y="492" class="card-body" text-anchor="start">2-bit example: 0.6 maps to 2/3</text>
-<text x="648" y="511" class="card-body" text-anchor="start">Position sampling differs from value coding</text>
+<text x="648" y="511" class="card-body" text-anchor="start">8-bit ramp MSE: 1.28 × 10⁻⁶</text>
 </g>
 <g id="evidence-panel-3">
 <rect x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
@@ -120,8 +120,8 @@
 <rect x="1177" y="403" width="37" height="33" rx="3" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
 <text x="1195.5" y="424" class="card-body" text-anchor="middle">20</text>
 <text x="986" y="463" class="card-body" text-anchor="start">Asymmetric kernel: reversal matters</text>
-<text x="986" y="485" class="card-body" text-anchor="start">Constant-image corner: 4/9 (zero padding)</text>
-<text x="986" y="507" class="card-body" text-anchor="start">Edge/reflect padding: preserves 1</text>
+<text x="986" y="485" class="card-body" text-anchor="start">Zero-padded corner: 4/9; edge: 1</text>
+<text x="986" y="507" class="card-body" text-anchor="start">Mean-filter MSE reduction: 78.77%</text>
 </g>
 <g id="evidence-panel-4">
 <rect x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
@@ -138,12 +138,12 @@
 <text x="1516" y="364" class="chart-label" text-anchor="end">Analytic target</text>
 <text x="1324" y="469" class="card-body" text-anchor="start">Fitted slope: 1.499975 (target 1.5)</text>
 <text x="1324" y="489" class="card-body" text-anchor="start">Fitted intercept: −0.199987 (target −0.2)</text>
-<text x="1324" y="509" class="card-body" text-anchor="start">Gradient and ridge-solution reference checks</text>
+<text x="1324" y="509" class="card-body" text-anchor="start">Ridge maximum error: 1.22 × 10⁻¹⁰</text>
 </g>
 <rect x="301" y="540" width="1361" height="25" rx="12" fill="#E0F2EC" stroke="#D3EAE2" stroke-width="1.5"/>
 <circle cx="324" cy="552" r="9" fill="#23749A"/>
 <text x="324" y="556" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">i</text>
-<text x="342" y="556" class="scientific-note" text-anchor="start">Panels combine labelled analytical examples and values recorded in the executed notebook; synthetic measurements do not establish clinical performance.</text>
+<text x="342" y="556" class="scientific-note" text-anchor="start">Analytical diagrams and recorded numerical results; all 72 reference rows satisfy their stated tolerances. No clinical performance is inferred.</text>
 </g>
 <g id="band-3-workflow">
 <rect x="24" y="588" width="1652" height="174" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>

@@ -6,7 +6,7 @@
 
 A reproducible educational reference for the mathematical, physical and computational foundations of medical imaging. Controlled synthetic examples provide known answers; optional public teaching files demonstrate real-world metadata and file conventions. The programme does not train a diagnostic model or establish clinical validity.
 
-**Status:** All seven V9 notebooks are implemented. MIP01.01 has recorded CPU execution results in Git; the standalone exported numerical arrays and tables have not yet been received for verification. MIP01.02–07 require execution.
+**Status:** All seven V9 notebooks are implemented. MIP01.01 has been executed, its saved scientific evidence reviewed, and its introductory figure and scientific interpretation refined. MIP01.02 is prepared for initial execution; stages 02–07 have not yet been executed.
 
 **Detailed methods and evidence:** [RESEARCH_METHODS_AND_EVIDENCE.md](RESEARCH_METHODS_AND_EVIDENCE.md).
 
@@ -25,7 +25,7 @@ Synthetic data have no patient labels or scanner calibration unless explicitly c
 
 | Stage | Notebook | Main methods | Execution status |
 | --- | --- | --- | --- |
-| 01 | [Mathematical and Computational Foundations of Digital Images](code/notebooks/01_mathematical_computational_foundations.ipynb) | Python/NumPy, arrays, geometry, sampling, linear algebra, calculus, probability, convolution and optimisation | Initial CPU execution recorded; exports pending review |
+| 01 | [Mathematical and Computational Foundations of Digital Images](code/notebooks/01_mathematical_computational_foundations.ipynb) | Python/NumPy, arrays, geometry, sampling, linear algebra, calculus, probability, convolution and optimisation | Executed; saved evidence reviewed |
 | 02 | [Medical Imaging Physics, Modalities and Image Formation](code/notebooks/02_imaging_physics_and_formation.ipynb) | X-ray/CT, MRI, ultrasound, PET/SPECT, OCT/OCTA and microscopy | Implemented; execution pending |
 | 03 | [Medical Image Formats, Coordinate Systems and Data Engineering](code/notebooks/03_image_formats_coordinates_and_data.ipynb) | DICOM/NIfTI, raster formats, affines, annotations, metadata, identities and grouped splits | Implemented; execution pending |
 | 04 | [Intensity Transformations, Spatial Filtering and Image Enhancement](code/notebooks/04_intensity_filtering_and_enhancement.ipynb) | Histogram, windowing, gamma, CLAHE, spatial filters, edges and noise-specific comparisons | Implemented; execution pending |
@@ -37,7 +37,7 @@ Each notebook begins with a scientific overview, a separate Colab setup, grouped
 
 ## 3. Main Results
 
-MIP01.01's committed initial execution contains 20 executed code cells without recorded errors, 13 computed plots and a 99-row numerical-example table display. The valid correlation and convolution matrices differ as expected for an asymmetric kernel; the deterministic least-squares and intensity-mapping exercises agree with their stated mathematical references within the implemented tolerances. The full exported CSV and NPZ files are not yet present in Git, so their contents, completeness and reproducibility have not been independently verified. The download-only cell was subsequently added and has not been executed in that recorded notebook version.
+MIP01.01's [committed execution](https://github.com/RezaSaadatyar/Medical-Image-Processing/commit/6fe52dde9b89357955075e86076126d2837f541d) contains 21 executed code cells without recorded errors and 15 saved files, including 13 computed plots, the [numerical table](output/01_numerical_examples.csv) and the [synthetic arrays](output/01_synthetic_images.npz). All 72 reference comparisons in the 99-row table satisfy their specified tolerances; 27 rows are descriptive. The stored arrays contain 6,371 foreground pixels on the 192 × 192 phantom grid and 7,853 foreground voxels in the independent ellipsoid. The ellipsoid volume differs from its analytical reference by 0.806%. Mean filtering reduces MSE from 0.00884035 to 0.00187678 (78.77%) under the defined synthetic noise condition, while visibly softening the boundaries. The recorded regularised solution agrees with its direct reference to a maximum component error of approximately 1.22 × 10⁻¹⁰. These are results of the specified mathematical examples, not clinical performance estimates. The archive was decoded and its array shapes, finite values, masks, geometry and noisy-reference MSE reviewed; the notebook was not independently rerun.
 
 No measured results are asserted for stages 02–07. Their figures describe intended methods, not observed outcomes.
 
