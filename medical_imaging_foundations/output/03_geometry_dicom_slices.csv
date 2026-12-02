@@ -1,0 +1,13 @@
+slice_index,projected_position_mm,row_spacing_mm,column_spacing_mm,stored_min,stored_max,modality_min,modality_max,source
+0,30.0,0.8,0.5,100,100,-800.0,-800.0,synthetic
+1,32.0,0.8,0.5,100,100,-800.0,-800.0,synthetic
+2,34.0,0.8,0.5,100,520,-800.0,40.0,synthetic
+3,36.0,0.8,0.5,100,520,-800.0,40.0,synthetic
+4,38.0,0.8,0.5,100,520,-800.0,40.0,synthetic
+5,40.0,0.8,0.5,100,520,-800.0,40.0,synthetic
+6,42.0,0.8,0.5,100,520,-800.0,40.0,synthetic
+7,44.0,0.8,0.5,100,520,-800.0,40.0,synthetic
+8,46.0,0.8,0.5,100,520,-800.0,40.0,synthetic
+9,48.0,0.8,0.5,100,520,-800.0,40.0,synthetic
+10,50.0,0.8,0.5,100,100,-800.0,-800.0,synthetic
+11,52.0,0.8,0.5,100,100,-800.0,-800.0,synthetic

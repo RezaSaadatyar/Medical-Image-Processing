@@ -1,0 +1,2 @@
+source,schema_version,array_axes,nifti_axes,shape,spacing_zyx_mm,voxel_volume_mm3,mask_volume_mm3,dicom_nifti_max_error,finite,source_type
+generated_DICOM_NIfTI,1.0,"depth,row,column","column,row,depth","(12, 48, 64)","(np.float64(2.0), np.float64(0.8), np.float64(0.5))",0.8,4051.2000000000003,0.0,True,synthetic
