@@ -60,25 +60,25 @@
 <rect x="292" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
 <path d="M304 272H604Q616 272 616 284V305H292V284Q292 272 304 272Z" fill="#174B70"/>
 <text x="454" y="294" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">Binary morphology</text>
-<rect x="308" y="326" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
-<text x="351.3333333333333" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Binary mask</text>
-<path d="M397.6666666666667 347.5L407.6666666666667 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="410.6666666666667" y="326" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
-<text x="454" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Structuring</text>
-<path d="M500.33333333333337 347.5L510.33333333333337 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="513.3333333333334" y="326" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
-<text x="556.6666666666667" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">New mask</text>
-<rect x="308" y="388" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
-<text x="351.3333333333333" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Intensity</text>
-<path d="M397.6666666666667 409.5L407.6666666666667 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="410.6666666666667" y="388" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
-<text x="454" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Threshold</text>
-<path d="M500.33333333333337 409.5L510.33333333333337 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="513.3333333333334" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
-<text x="556.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Regions</text>
-<text x="308" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Corrupted / cleaned Dice: 0.980 / 0.994</text>
-<text x="308" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Otsu Dice 0.9989; local 0.5169</text>
-<text x="308" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Binary overlap, not instance accuracy</text>
+<text x="306" y="323" font-size="11.8" font-weight="700" fill="#506C7E" text-anchor="start">Binary Dice (known synthetic mask)</text>
+<text x="306" y="350" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">Fixed threshold</text>
+<rect x="422" y="339" width="127" height="12" rx="2" fill="#EAF3FA"/>
+<rect x="422" y="339" width="126.50297280000001" height="12" rx="2" fill="#236CDE"/>
+<text x="602" y="350" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="end">0.9961</text>
+<text x="306" y="381" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">Otsu</text>
+<rect x="422" y="370" width="127" height="12" rx="2" fill="#EAF3FA"/>
+<rect x="422" y="370" width="126.8605286" height="12" rx="2" fill="#236CDE"/>
+<text x="602" y="381" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="end">0.9989</text>
+<text x="306" y="412" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">Local threshold</text>
+<rect x="422" y="401" width="127" height="12" rx="2" fill="#EAF3FA"/>
+<rect x="422" y="401" width="65.64706199999999" height="12" rx="2" fill="#236CDE"/>
+<text x="602" y="412" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="end">0.5169</text>
+<text x="306" y="443" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">One-seed flood</text>
+<rect x="422" y="432" width="127" height="12" rx="2" fill="#EAF3FA"/>
+<rect x="422" y="432" width="124.7484424" height="12" rx="2" fill="#236CDE"/>
+<text x="602" y="443" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="end">0.9823</text>
+<text x="306" y="466" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Flood uses a reference-selected seed</text>
+<text x="306" y="486" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Not instance-level evaluation</text>
 </g>
 <g id="evidence-panel-2">
 <rect x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
@@ -108,25 +108,22 @@
 <rect x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
 <path d="M980 272H1280Q1292 272 1292 284V305H968V284Q968 272 980 272Z" fill="#174B70"/>
 <text x="1130" y="294" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">Orthogonal reconstruction</text>
-<rect x="984" y="326" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
-<text x="1027.3333333333333" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Image</text>
-<path d="M1073.6666666666667 347.5L1083.6666666666667 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="1086.6666666666667" y="326" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
-<text x="1130" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Basis</text>
-<path d="M1176.3333333333335 347.5L1186.3333333333335 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="1189.3333333333333" y="326" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
-<text x="1232.6666666666665" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Coefficients</text>
-<rect x="984" y="388" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
-<text x="1027.3333333333333" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Truncate</text>
-<path d="M1073.6666666666667 409.5L1083.6666666666667 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="1086.6666666666667" y="388" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
-<text x="1130" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Inverse basis</text>
-<path d="M1176.3333333333335 409.5L1186.3333333333335 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="1189.3333333333333" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
-<text x="1232.6666666666665" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Approximation</text>
-<text x="984" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">64 coefficients: Hahn global MSE 0.00434</text>
-<text x="984" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">256: Krawtchouk global MSE 0.000493</text>
-<text x="984" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Fixed 24 × 24 reconstruction grid</text>
+<text x="982" y="323" font-size="11.8" font-weight="700" fill="#506C7E" text-anchor="start">Global MSE at 256 coefficients</text>
+<text x="982" y="350" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">Tchebichef</text>
+<rect x="1082" y="339" width="124" height="12" rx="2" fill="#EAF3FA"/>
+<rect x="1082" y="339" width="115.15499319999999" height="12" rx="2" fill="#236CDE"/>
+<text x="1278" y="350" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="end">0.000929</text>
+<text x="982" y="388" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">Krawtchouk</text>
+<rect x="1082" y="377" width="124" height="12" rx="2" fill="#EAF3FA"/>
+<rect x="1082" y="377" width="61.13543479999999" height="12" rx="2" fill="#E87929"/>
+<text x="1278" y="388" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="end">0.000493</text>
+<text x="982" y="426" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">Hahn</text>
+<rect x="1082" y="415" width="124" height="12" rx="2" fill="#EAF3FA"/>
+<rect x="1082" y="415" width="105.6732588" height="12" rx="2" fill="#168C5B"/>
+<text x="1278" y="426" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="end">0.000852</text>
+<text x="982" y="466" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Fixed 24 × 24 reference grid</text>
+<text x="982" y="486" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Low-order QR-derived functions</text>
+<text x="982" y="506" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Krawtchouk ROI MSE: 0.001568</text>
 </g>
 <g id="evidence-panel-4">
 <rect x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
