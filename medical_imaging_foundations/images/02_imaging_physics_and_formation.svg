@@ -1,0 +1,211 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc"><title id="title">MEDICAL IMAGING PHYSICS, MODALITIES AND IMAGE FORMATION</title><desc id="desc">MIP01.02 | Synthetic modality-specific forward models and physical reference checks. Conceptual methods, not measured results.</desc><defs><style>text{font-family:DejaVu Sans,Arial,sans-serif}</style><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#245E9D"/></marker></defs>
+<rect x="0" y="0" width="1700" height="816" rx="20" fill="#F4F9FD" stroke="none" stroke-width="1"/>
+<g id="band-0-header">
+<text x="30" y="38" font-size="23" font-weight="700" fill="#173453" text-anchor="start">MEDICAL IMAGING PHYSICS, MODALITIES AND IMAGE FORMATION</text>
+<text x="30" y="67" font-size="15" font-weight="400" fill="#54738A" text-anchor="start">MIP01.02 | Synthetic modality-specific forward models and physical reference checks</text>
+</g>
+<g id="band-1-context">
+<rect x="24" y="84" width="1652" height="160" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+<g id="source-schematic">
+<rect x="42" y="111" width="100" height="100" rx="8" fill="#173453" stroke="#7298B0" stroke-width="2"/>
+<rect x="51" y="120" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="72" y="120" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="93" y="120" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="114" y="120" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="51" y="141" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="72" y="141" width="19" height="19" rx="1" fill="#F4F9FD" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="93" y="141" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="114" y="141" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="51" y="162" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="72" y="162" width="19" height="19" rx="1" fill="#ADC9D9" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="93" y="162" width="19" height="19" rx="1" fill="#F4F9FD" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="114" y="162" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="51" y="183" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="72" y="183" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="93" y="183" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="114" y="183" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<text x="153" y="110" font-size="11.5" font-weight="700" fill="#53738A" text-anchor="start">PHANTOM INPUT</text>
+<text x="153" y="143" font-size="13" font-weight="400" fill="#173453" text-anchor="start">Analytical phantoms</text>
+<text x="153" y="165" font-size="13" font-weight="400" fill="#173453" text-anchor="start">Known physical parameters</text>
+<text x="153" y="187" font-size="13" font-weight="400" fill="#173453" text-anchor="start">No patient acquisitions</text>
+<text x="153" y="209" font-size="11.5" font-weight="400" fill="#506C7E" text-anchor="start">Schematic illustration</text>
+</g>
+<text x="358" y="115" font-size="15" font-weight="700" fill="#173453" text-anchor="start">X-ray and CT</text>
+<text x="358" y="148" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Attenuation and projections</text>
+<text x="358" y="174" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Angular reconstruction</text>
+<text x="690" y="115" font-size="15" font-weight="700" fill="#173453" text-anchor="start">MRI and ultrasound</text>
+<text x="690" y="148" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Relaxation and encoding</text>
+<text x="690" y="174" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Echo time and Doppler</text>
+<text x="1020" y="115" font-size="15" font-weight="700" fill="#173453" text-anchor="start">Nuclear and optical</text>
+<text x="1020" y="148" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">PET/SPECT counting</text>
+<text x="1020" y="174" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">OCT/OCTA and microscopy</text>
+<text x="1360" y="115" font-size="15" font-weight="700" fill="#173453" text-anchor="start">Evaluation</text>
+<text x="1360" y="148" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Reference values and units</text>
+<text x="1360" y="174" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Resolution, contrast, noise</text>
+</g>
+<g id="band-2-analysis">
+<rect x="24" y="258" width="1652" height="314" rx="16" fill="#EDF6FB" stroke="#B4CFE0" stroke-width="1.5"/>
+<g id="analysis-focus">
+<rect x="38" y="272" width="238" height="32" rx="9" fill="#173453" stroke="#173453" stroke-width="1.5"/>
+<text x="157" y="293" font-size="13.2" font-weight="700" fill="#FFFFFF" text-anchor="middle">SCIENTIFIC METHODS</text>
+<rect x="38" y="312" width="238" height="215" rx="10" fill="#F7FAFD" stroke="#DFEAF0" stroke-width="1.5"/>
+<text x="54" y="344" font-size="16.5" font-weight="700" fill="#173453" text-anchor="start">Analysis focus</text>
+<text x="54" y="389" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Define a forward model</text>
+<text x="54" y="416" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Keep units explicit</text>
+<text x="54" y="443" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Compare within modalities</text>
+<text x="54" y="470" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Separate physics from noise</text>
+<text x="54" y="508" font-size="11.5" font-weight="700" fill="#506C7E" text-anchor="start">Conceptual; not measured</text>
+</g>
+<g id="evidence-panel-1">
+<rect x="292" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path d="M304 272H604Q616 272 616 284V305H292V284Q292 272 304 272Z" fill="#174B70"/>
+<text x="454" y="294" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">X-ray and CT</text>
+<rect x="308" y="326" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="351.3333333333333" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Incident I₀</text>
+<path d="M397.6666666666667 347.5L407.6666666666667 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="410.6666666666667" y="326" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
+<text x="454" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Attenuation</text>
+<path d="M500.33333333333337 347.5L510.33333333333337 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="513.3333333333334" y="326" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
+<text x="556.6666666666667" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Detector I</text>
+<rect x="308" y="388" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="351.3333333333333" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Projections</text>
+<path d="M397.6666666666667 409.5L407.6666666666667 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="410.6666666666667" y="388" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
+<text x="454" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Radon / FBP</text>
+<path d="M500.33333333333337 409.5L510.33333333333337 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="513.3333333333334" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
+<text x="556.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Image</text>
+<text x="308" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Beer–Lambert transmission</text>
+<text x="308" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Line integrals and angular sampling</text>
+<text x="308" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Reconstruction error on a known grid</text>
+</g>
+<g id="evidence-panel-2">
+<rect x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path d="M642 272H942Q954 272 954 284V305H630V284Q630 272 642 272Z" fill="#174B70"/>
+<text x="792" y="294" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">MRI and ultrasound</text>
+<rect x="646" y="326" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="689.3333333333334" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Relaxation</text>
+<path d="M735.6666666666666 347.5L745.6666666666666 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="748.6666666666666" y="326" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
+<text x="792" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">k-space</text>
+<path d="M838.3333333333333 347.5L848.3333333333333 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="851.3333333333334" y="326" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
+<text x="894.6666666666667" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Image</text>
+<rect x="646" y="388" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="689.3333333333334" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Echo delay</text>
+<path d="M735.6666666666666 409.5L745.6666666666666 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="748.6666666666666" y="388" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
+<text x="792" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">c × t / 2</text>
+<path d="M838.3333333333333 409.5L848.3333333333333 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="851.3333333333334" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
+<text x="894.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Depth</text>
+<text x="646" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">T₁/T₂ contrast and spatial encoding</text>
+<text x="646" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Doppler angle and echo timing</text>
+<text x="646" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Rayleigh speckle surrogate</text>
+</g>
+<g id="evidence-panel-3">
+<rect x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path d="M980 272H1280Q1292 272 1292 284V305H968V284Q968 272 980 272Z" fill="#174B70"/>
+<text x="1130" y="294" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">PET and SPECT</text>
+<rect x="984" y="326" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1027.3333333333333" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Activity</text>
+<path d="M1073.6666666666667 347.5L1083.6666666666667 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="1086.6666666666667" y="326" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1130" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Projection</text>
+<path d="M1176.3333333333335 347.5L1186.3333333333335 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="1189.3333333333333" y="326" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1232.6666666666665" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Counts</text>
+<rect x="984" y="388" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1027.3333333333333" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Emission</text>
+<path d="M1073.6666666666667 409.5L1083.6666666666667 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="1086.6666666666667" y="388" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1130" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Attenuation</text>
+<path d="M1176.3333333333335 409.5L1186.3333333333335 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="1189.3333333333333" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1232.6666666666665" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Detector</text>
+<text x="984" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Coincidence / directional detection</text>
+<text x="984" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Poisson counting variability</text>
+<text x="984" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Separate modality assumptions</text>
+</g>
+<g id="evidence-panel-4">
+<rect x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path d="M1318 272H1650Q1662 272 1662 284V305H1306V284Q1306 272 1318 272Z" fill="#174B70"/>
+<text x="1484" y="294" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">OCT and microscopy</text>
+<rect x="1322" y="326" width="97.33333333333333" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1370.6666666666667" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Interference</text>
+<path d="M1422.3333333333333 347.5L1432.3333333333333 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="1435.3333333333333" y="326" width="97.33333333333333" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1484" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Spectrum</text>
+<path d="M1535.6666666666665 347.5L1545.6666666666665 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="1548.6666666666667" y="326" width="97.33333333333333" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1597.3333333333335" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Depth</text>
+<rect x="1322" y="388" width="97.33333333333333" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1370.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Point source</text>
+<path d="M1422.3333333333333 409.5L1432.3333333333333 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="1435.3333333333333" y="388" width="97.33333333333333" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1484" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Optical PSF</text>
+<path d="M1535.6666666666665 409.5L1545.6666666666665 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="1548.6666666666667" y="388" width="97.33333333333333" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1597.3333333333335" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Image</text>
+<text x="1322" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Depth-resolved optical signal</text>
+<text x="1322" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">OCTA temporal-change surrogate</text>
+<text x="1322" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Resolution and contrast checks</text>
+</g>
+<rect x="301" y="540" width="1361" height="25" rx="12" fill="#E0F2EC" stroke="#D3EAE2" stroke-width="1.5"/>
+<text x="316" y="557" font-size="12.1" font-weight="700" fill="#173453" text-anchor="start">Conceptual method schematic. Actual numerical results and figures are produced by the notebook and reviewed after execution.</text>
+</g>
+<g id="band-3-workflow">
+<rect x="24" y="588" width="1652" height="174" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+<g id="workflow-node-0">
+<rect x="38" y="613" width="247.33333333333334" height="132" rx="15" fill="#173453" stroke="#173453" stroke-width="1.8"/>
+<text x="161.66666666666669" y="636" font-size="12.5" font-weight="700" fill="#DBF2EF" text-anchor="middle">INPUT</text>
+<text x="161.66666666666669" y="662" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Synthetic sources</text>
+<text x="161.66666666666669" y="684" font-size="12.1" font-weight="400" fill="#DBF2EF" text-anchor="middle">Phantoms and parameters</text>
+<text x="161.66666666666669" y="704" font-size="12.1" font-weight="400" fill="#DBF2EF" text-anchor="middle">Known reference</text>
+</g>
+<path d="M291.33333333333337 679L305.33333333333337 679" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<g id="workflow-node-1">
+<rect x="313.33333333333337" y="613" width="247.33333333333334" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text x="437.00000000000006" y="636" font-size="12.5" font-weight="700" fill="#506C7E" text-anchor="middle">01</text>
+<text x="437.00000000000006" y="662" font-size="15" font-weight="700" fill="#173453" text-anchor="middle">Define physics</text>
+<text x="437.00000000000006" y="684" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Geometry and units</text>
+<text x="437.00000000000006" y="704" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Modality assumptions</text>
+</g>
+<path d="M566.6666666666667 679L580.6666666666667 679" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<g id="workflow-node-2">
+<rect x="588.6666666666667" y="613" width="247.33333333333334" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text x="712.3333333333334" y="636" font-size="12.5" font-weight="700" fill="#506C7E" text-anchor="middle">02</text>
+<text x="712.3333333333334" y="662" font-size="15" font-weight="700" fill="#173453" text-anchor="middle">Forward models</text>
+<text x="712.3333333333334" y="684" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Independent modalities</text>
+<text x="712.3333333333334" y="704" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Signals and projections</text>
+</g>
+<path d="M842.0000000000001 679L856.0000000000001 679" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<g id="workflow-node-3">
+<rect x="864.0000000000001" y="613" width="247.33333333333334" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text x="987.6666666666667" y="636" font-size="12.5" font-weight="700" fill="#506C7E" text-anchor="middle">03</text>
+<text x="987.6666666666667" y="662" font-size="15" font-weight="700" fill="#173453" text-anchor="middle">Reconstruct / inspect</text>
+<text x="987.6666666666667" y="684" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Known-reference examples</text>
+<text x="987.6666666666667" y="704" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Contrast and resolution</text>
+</g>
+<path d="M1117.3333333333335 679L1131.3333333333335 679" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<g id="workflow-node-4">
+<rect x="1139.3333333333335" y="613" width="247.33333333333334" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text x="1263.0000000000002" y="636" font-size="12.5" font-weight="700" fill="#506C7E" text-anchor="middle">04</text>
+<text x="1263.0000000000002" y="662" font-size="15" font-weight="700" fill="#173453" text-anchor="middle">Verify</text>
+<text x="1263.0000000000002" y="684" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Errors and limitations</text>
+<text x="1263.0000000000002" y="704" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Within each modality</text>
+</g>
+<path d="M1392.6666666666667 679L1406.6666666666667 679" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<g id="workflow-node-5">
+<rect x="1414.666666666667" y="613" width="247.33333333333334" height="132" rx="15" fill="#176363" stroke="#176363" stroke-width="1.8"/>
+<text x="1538.3333333333337" y="636" font-size="12.5" font-weight="700" fill="#DBF2EF" text-anchor="middle">OUTPUT</text>
+<text x="1538.3333333333337" y="662" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Physical evidence</text>
+<text x="1538.3333333333337" y="684" font-size="12.1" font-weight="400" fill="#DBF2EF" text-anchor="middle">NPZ and CSV</text>
+<text x="1538.3333333333337" y="704" font-size="12.1" font-weight="400" fill="#DBF2EF" text-anchor="middle">Computed figures</text>
+</g>
+</g>
+<g id="band-4-summary">
+<text x="30" y="792" font-size="13.3" font-weight="400" fill="#54738A" text-anchor="start">Modality-specific experiments are independent branches; shared mathematics does not make scanner measurements interchangeable.</text>
+</g>
+</svg>

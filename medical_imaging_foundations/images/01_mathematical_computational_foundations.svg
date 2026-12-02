@@ -1,0 +1,209 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc"><title id="title">Mathematical and computational foundations of digital images</title><desc id="desc">Synthetic sources, mathematical representations, numerical examples and optimisation evidence from MIP01.01. Diagrams are schematic or analytical; numerical examples are from the executed notebook.</desc><defs><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#245E9D"/></marker><style>text{font-family:DejaVu Sans,Arial,sans-serif;font-weight:400}.figure-title{font-size:23px;font-weight:700;fill:#173453}.subtitle{font-size:15px;font-weight:400;fill:#54738A}.source-heading{font-size:11.5px;font-weight:700;fill:#53738A}.source-label{font-size:13px;font-weight:400;fill:#173453}.context-heading{font-size:15px;font-weight:700;fill:#173453}.context-body{font-size:13.5px;font-weight:400;fill:#506C7E}.section-label{font-size:13.2px;font-weight:700;fill:#FFFFFF}.focus-heading{font-size:16.5px;font-weight:700;fill:#173453}.focus-body{font-size:13.1px;font-weight:400;fill:#506C7E}.qualification{font-size:11.5px;font-weight:700;fill:#506C7E}.card-heading{font-size:13.5px;font-weight:700;fill:#FFFFFF}.card-body{font-size:12.1px;font-weight:400;fill:#506C7E}.chart-label{font-size:11.8px;font-weight:400;fill:#506C7E}.scientific-note{font-size:12.1px;font-weight:700;fill:#173453}.workflow-id{font-size:12.5px;font-weight:700;fill:#506C7E}.workflow-heading{font-size:15px;font-weight:700;fill:#173453}.workflow-body{font-size:12.1px;font-weight:400;fill:#506C7E}.terminal-id{font-size:12.5px;font-weight:700;fill:#DBF2EF}.terminal-heading{font-size:15px;font-weight:700;fill:#FFFFFF}.terminal-body{font-size:12.1px;font-weight:400;fill:#DBF2EF}.footer{font-size:13.3px;font-weight:400;fill:#54738A}</style></defs>
+<rect x="0" y="0" width="1700" height="816" rx="20" fill="#F4F9FD" stroke="none" stroke-width="1"/>
+<g id="band-0-header">
+<text x="30" y="38" class="figure-title" text-anchor="start">MATHEMATICAL AND COMPUTATIONAL FOUNDATIONS OF DIGITAL IMAGES</text>
+<text x="30" y="67" class="subtitle" text-anchor="start">MIP01.01 | Synthetic digital images, first-principles numerical operators and reference-based verification</text>
+</g>
+<g id="band-1-context">
+<rect x="24" y="84" width="1652" height="160" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+<g id="source-schematic">
+<rect x="42" y="111" width="100" height="100" rx="8" fill="#173453" stroke="#7298B0" stroke-width="2"/>
+<ellipse cx="80" cy="158" rx="17" ry="20" fill="#D9E7F1" stroke="#7298B0" stroke-width="2"/><ellipse cx="112" cy="165" rx="13.5" ry="16" fill="#D9E7F1" stroke="#7298B0" stroke-width="2"/>
+<text x="153" y="110" class="source-heading" text-anchor="start">SYNTHETIC SOURCE</text>
+<text x="153" y="143" class="source-label" text-anchor="start">Two-region phantom</text>
+<text x="153" y="165" class="source-label" text-anchor="start">Clean, noisy and mask</text>
+<text x="153" y="187" class="source-label" text-anchor="start">192 × 192 pixels</text>
+<text x="153" y="209" class="source-label" text-anchor="start">Schematic illustration</text>
+</g>
+<text x="358" y="115" class="context-heading" text-anchor="start">Image representations</text>
+<text x="358" y="148" class="context-body" text-anchor="start">2D grey-scale and RGB</text>
+<text x="358" y="174" class="context-body" text-anchor="start">3D ellipsoid volume</text>
+<text x="358" y="200" class="context-body" text-anchor="start">Physical spacing and affine</text>
+<text x="690" y="115" class="context-heading" text-anchor="start">Mathematical foundations</text>
+<text x="690" y="148" class="context-body" text-anchor="start">Linear algebra and SVD</text>
+<text x="690" y="174" class="context-body" text-anchor="start">Calculus and probability</text>
+<text x="690" y="200" class="context-body" text-anchor="start">Discrete spatial operators</text>
+<text x="1020" y="115" class="context-heading" text-anchor="start">Controlled experiments</text>
+<text x="1020" y="148" class="context-body" text-anchor="start">Sampling and quantisation</text>
+<text x="1020" y="174" class="context-body" text-anchor="start">Interpolation and noise</text>
+<text x="1020" y="200" class="context-body" text-anchor="start">Gradient-based optimisation</text>
+<text x="1360" y="115" class="context-heading" text-anchor="start">Reference verification</text>
+<text x="1360" y="148" class="context-body" text-anchor="start">Analytic and library checks</text>
+<text x="1360" y="174" class="context-body" text-anchor="start">Analytical reference values</text>
+<text x="1360" y="200" class="context-body" text-anchor="start">Numerical error comparisons</text>
+</g>
+<g id="band-2-analysis">
+<rect x="24" y="258" width="1652" height="314" rx="16" fill="#EDF6FB" stroke="#B4CFE0" stroke-width="1.5"/>
+<g id="analysis-focus">
+<rect x="38" y="272" width="238" height="32" rx="9" fill="#173453" stroke="#173453" stroke-width="1.5"/>
+<text x="157" y="293" class="section-label" text-anchor="middle">NUMERICAL FOUNDATIONS</text>
+<rect x="38" y="312" width="238" height="215" rx="10" fill="#F7FAFD" stroke="#DFEAF0" stroke-width="1.5"/>
+<text x="54" y="344" class="focus-heading" text-anchor="start">Analysis focus</text>
+<text x="54" y="382" class="focus-body" text-anchor="start">Represent spatial samples</text>
+<text x="54" y="409" class="focus-body" text-anchor="start">Derive and check operators</text>
+<text x="54" y="436" class="focus-body" text-anchor="start">Separate error sources</text>
+<text x="54" y="463" class="focus-body" text-anchor="start">Interpret numerical behaviour</text>
+<text x="54" y="508" class="qualification" text-anchor="start">Synthetic; no clinical claims</text>
+</g>
+<g id="evidence-panel-1">
+<rect x="292" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path d="M304 272H604Q616 272 616 284V305H292V284Q292 272 304 272Z" fill="#174B70"/>
+<text x="454.0" y="294" class="card-heading" text-anchor="middle">Spatial geometry and tensors</text>
+<rect x="312" y="326" width="32" height="32" rx="3" fill="#D9E7F1" stroke="#B8CFDE" stroke-width="1"/>
+<text x="328" y="347" class="card-body" text-anchor="middle">1</text>
+<rect x="346" y="326" width="32" height="32" rx="3" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
+<text x="362" y="347" class="card-body" text-anchor="middle">0</text>
+<rect x="380" y="326" width="32" height="32" rx="3" fill="#D9E7F1" stroke="#B8CFDE" stroke-width="1"/>
+<text x="396" y="347" class="card-body" text-anchor="middle">1</text>
+<rect x="312" y="360" width="32" height="32" rx="3" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
+<text x="328" y="381" class="card-body" text-anchor="middle">0</text>
+<rect x="346" y="360" width="32" height="32" rx="3" fill="#D9E7F1" stroke="#B8CFDE" stroke-width="1"/>
+<text x="362" y="381" class="card-body" text-anchor="middle">1</text>
+<rect x="380" y="360" width="32" height="32" rx="3" fill="#D9E7F1" stroke="#B8CFDE" stroke-width="1"/>
+<text x="396" y="381" class="card-body" text-anchor="middle">1</text>
+<text x="424" y="342" class="card-body" text-anchor="start">4 foreground pixels</text>
+<text x="424" y="364" class="card-body" text-anchor="start">0.5 × 0.8 mm per pixel</text>
+<text x="424" y="386" class="card-body" text-anchor="start">Region area: 1.6 mm²</text>
+<path d="M307 409L601 409" fill="none" stroke="#D9E6EF" stroke-width="1" stroke-linecap="round"/>
+<text x="310" y="431" class="card-body" text-anchor="start">Volume: 21 × 51 × 81 (D,H,W)</text>
+<text x="310" y="453" class="card-body" text-anchor="start">Voxel volume: 0.8 mm³</text>
+<text x="310" y="475" class="card-body" text-anchor="start">Grey tensor: (1,1,192,192)</text>
+<text x="310" y="497" class="card-body" text-anchor="start">3D tensor: (1,1,21,51,81)</text>
+</g>
+<g id="evidence-panel-2">
+<rect x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path d="M642 272H942Q954 272 954 284V305H630V284Q630 272 642 272Z" fill="#174B70"/>
+<text x="792.0" y="294" class="card-heading" text-anchor="middle">Sampling and quantisation</text>
+<path d="M673 375.0L928 375.0" fill="none" stroke="#D9E6EF" stroke-width="1" stroke-linecap="round"/>
+<path d="M673 335L673 415" fill="none" stroke="#66879D" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M673 415L928 415" fill="none" stroke="#66879D" stroke-width="1.5" stroke-linecap="round"/>
+<polyline points="673.00,340.60 677.25,342.28 681.50,347.17 685.75,354.78 690.00,364.37 694.25,375.00 698.50,385.63 702.75,395.22 707.00,402.83 711.25,407.72 715.50,409.40 719.75,407.72 724.00,402.83 728.25,395.22 732.50,385.63 736.75,375.00 741.00,364.37 745.25,354.78 749.50,347.17 753.75,342.28 758.00,340.60 762.25,342.28 766.50,347.17 770.75,354.78 775.00,364.37 779.25,375.00 783.50,385.63 787.75,395.22 792.00,402.83 796.25,407.72 800.50,409.40 804.75,407.72 809.00,402.83 813.25,395.22 817.50,385.63 821.75,375.00 826.00,364.37 830.25,354.78 834.50,347.17 838.75,342.28 843.00,340.60 847.25,342.28 851.50,347.17 855.75,354.78 860.00,364.37 864.25,375.00 868.50,385.63 872.75,395.22 877.00,402.83 881.25,407.72 885.50,409.40 889.75,407.72 894.00,402.83 898.25,395.22 902.50,385.63 906.75,375.00 911.00,364.37 915.25,354.78 919.50,347.17 923.75,342.28 928.00,340.60" stroke="#236CDE" stroke-width="1.8" fill="none"/>
+<polyline points="673.00,340.60 677.25,340.79 681.50,341.35 685.75,342.28 690.00,343.57 694.25,345.21 698.50,347.17 702.75,349.44 707.00,351.98 711.25,354.78 715.50,357.80 719.75,361.01 724.00,364.37 728.25,367.85 732.50,371.40 736.75,375.00 741.00,378.60 745.25,382.15 749.50,385.63 753.75,388.99 758.00,392.20 762.25,395.22 766.50,398.02 770.75,400.56 775.00,402.83 779.25,404.79 783.50,406.43 787.75,407.72 792.00,408.65 796.25,409.21 800.50,409.40 804.75,409.21 809.00,408.65 813.25,407.72 817.50,406.43 821.75,404.79 826.00,402.83 830.25,400.56 834.50,398.02 838.75,395.22 843.00,392.20 847.25,388.99 851.50,385.63 855.75,382.15 860.00,378.60 864.25,375.00 868.50,371.40 872.75,367.85 877.00,364.37 881.25,361.01 885.50,357.80 889.75,354.78 894.00,351.98 898.25,349.44 902.50,347.17 906.75,345.21 911.00,343.57 915.25,342.28 919.50,341.35 923.75,340.79 928.00,340.60" stroke="#E87929" stroke-width="1.8" fill="none" stroke-dasharray="5 4"/>
+<circle cx="673.0" cy="340.6" r="3" fill="#173453"/>
+<circle cx="736.75" cy="375.0" r="3" fill="#173453"/>
+<circle cx="800.5" cy="409.4" r="3" fill="#173453"/>
+<circle cx="864.25" cy="375.0" r="3" fill="#173453"/>
+<circle cx="928.0" cy="340.6" r="3" fill="#173453"/>
+<text x="673" y="429" class="chart-label" text-anchor="middle">0</text>
+<text x="928" y="429" class="chart-label" text-anchor="middle">1 mm</text>
+<text x="666" y="339" class="chart-label" text-anchor="end">1</text>
+<text x="666" y="415" class="chart-label" text-anchor="end">−1</text>
+<path d="M648 447L667 447" fill="none" stroke="#236CDE" stroke-width="2.2" stroke-linecap="round"/>
+<text x="673" y="451" class="chart-label" text-anchor="start">3 cycles/mm</text>
+<path d="M780 447L799 447" fill="none" stroke="#E87929" stroke-width="2.2" stroke-linecap="round"/>
+<text x="805" y="451" class="chart-label" text-anchor="start">1 cycle/mm</text>
+<text x="648" y="473" class="card-body" text-anchor="start">4 samples/mm: identical cosine samples</text>
+<text x="648" y="492" class="card-body" text-anchor="start">2-bit example: 0.6 maps to 2/3</text>
+<text x="648" y="511" class="card-body" text-anchor="start">Position sampling differs from value coding</text>
+</g>
+<g id="evidence-panel-3">
+<rect x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path d="M980 272H1280Q1292 272 1292 284V305H968V284Q968 272 980 272Z" fill="#174B70"/>
+<text x="1130.0" y="294" class="card-heading" text-anchor="middle">Convolution and boundaries</text>
+<text x="985" y="333" class="card-body" text-anchor="start">Observed valid 2 × 2 outputs</text>
+<text x="1033" y="356" class="chart-label" text-anchor="middle">Cross-correlation</text>
+<rect x="995" y="368" width="37" height="33" rx="3" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1013.5" y="389" class="card-body" text-anchor="middle">0</text>
+<rect x="1034" y="368" width="37" height="33" rx="3" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1052.5" y="389" class="card-body" text-anchor="middle">2</text>
+<rect x="995" y="403" width="37" height="33" rx="3" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1013.5" y="424" class="card-body" text-anchor="middle">6</text>
+<rect x="1034" y="403" width="37" height="33" rx="3" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1052.5" y="424" class="card-body" text-anchor="middle">8</text>
+<text x="1176" y="356" class="chart-label" text-anchor="middle">Convolution</text>
+<rect x="1138" y="368" width="37" height="33" rx="3" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1156.5" y="389" class="card-body" text-anchor="middle">12</text>
+<rect x="1177" y="368" width="37" height="33" rx="3" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1195.5" y="389" class="card-body" text-anchor="middle">14</text>
+<rect x="1138" y="403" width="37" height="33" rx="3" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1156.5" y="424" class="card-body" text-anchor="middle">18</text>
+<rect x="1177" y="403" width="37" height="33" rx="3" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1195.5" y="424" class="card-body" text-anchor="middle">20</text>
+<text x="986" y="463" class="card-body" text-anchor="start">Asymmetric kernel: reversal matters</text>
+<text x="986" y="485" class="card-body" text-anchor="start">Constant-image corner: 4/9 (zero padding)</text>
+<text x="986" y="507" class="card-body" text-anchor="start">Edge/reflect padding: preserves 1</text>
+</g>
+<g id="evidence-panel-4">
+<rect x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path d="M1318 272H1650Q1662 272 1662 284V305H1306V284Q1306 272 1318 272Z" fill="#174B70"/>
+<text x="1484.0" y="294" class="card-heading" text-anchor="middle">Optimisation and verification</text>
+<text x="1324" y="333" class="card-body" text-anchor="start">Linear intensity mapping: y = ax + b</text>
+<path d="M1361 352L1361 430" fill="none" stroke="#66879D" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M1361 430L1611 430" fill="none" stroke="#66879D" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M1361 430L1611 352" fill="none" stroke="#236CDE" stroke-width="2.2" stroke-linecap="round"/>
+<text x="1353" y="356" class="chart-label" text-anchor="end">1.3</text>
+<text x="1353" y="434" class="chart-label" text-anchor="end">−0.2</text>
+<text x="1361" y="444" class="chart-label" text-anchor="middle">0</text>
+<text x="1611" y="444" class="chart-label" text-anchor="middle">1</text>
+<text x="1516" y="364" class="chart-label" text-anchor="end">Analytic target</text>
+<text x="1324" y="469" class="card-body" text-anchor="start">Fitted slope: 1.499975 (target 1.5)</text>
+<text x="1324" y="489" class="card-body" text-anchor="start">Fitted intercept: −0.199987 (target −0.2)</text>
+<text x="1324" y="509" class="card-body" text-anchor="start">Gradient and ridge-solution reference checks</text>
+</g>
+<rect x="301" y="540" width="1361" height="25" rx="12" fill="#E0F2EC" stroke="#D3EAE2" stroke-width="1.5"/>
+<circle cx="324" cy="552" r="9" fill="#23749A"/>
+<text x="324" y="556" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">i</text>
+<text x="342" y="556" class="scientific-note" text-anchor="start">Panels combine labelled analytical examples and values recorded in the executed notebook; synthetic measurements do not establish clinical performance.</text>
+</g>
+<g id="band-3-workflow">
+<rect x="24" y="588" width="1652" height="174" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+<g id="workflow-node-0">
+<rect x="38" y="613" width="208" height="132" rx="15" fill="#173453" stroke="#173453" stroke-width="1.8"/>
+<text x="142" y="636" class="terminal-id" text-anchor="middle">INPUT</text>
+<text x="142" y="662" class="terminal-heading" text-anchor="middle">Synthetic arrays</text>
+<text x="142" y="684" class="terminal-body" text-anchor="middle">Phantom and mask</text>
+<text x="142" y="704" class="terminal-body" text-anchor="middle">Analytical examples</text>
+</g>
+<path d="M252 679L266 679" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-node-1">
+<rect x="274" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text x="378" y="636" class="workflow-id" text-anchor="middle">01</text>
+<text x="378" y="662" class="workflow-heading" text-anchor="middle">Represent</text>
+<text x="378" y="684" class="workflow-body" text-anchor="middle">Pixels and voxels</text>
+<text x="378" y="704" class="workflow-body" text-anchor="middle">Arrays and tensors</text>
+</g>
+<path d="M488 679L502 679" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-node-2">
+<rect x="510" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text x="614" y="636" class="workflow-id" text-anchor="middle">02</text>
+<text x="614" y="662" class="workflow-heading" text-anchor="middle">Discretise</text>
+<text x="614" y="684" class="workflow-body" text-anchor="middle">Sampling, bit depth</text>
+<text x="614" y="704" class="workflow-body" text-anchor="middle">Interpolation</text>
+</g>
+<path d="M724 679L738 679" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-node-3">
+<rect x="746" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text x="850" y="636" class="workflow-id" text-anchor="middle">03</text>
+<text x="850" y="662" class="workflow-heading" text-anchor="middle">Transform</text>
+<text x="850" y="684" class="workflow-body" text-anchor="middle">Linear algebra, SVD</text>
+<text x="850" y="704" class="workflow-body" text-anchor="middle">Finite differences</text>
+</g>
+<path d="M960 679L974 679" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-node-4">
+<rect x="982" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text x="1086" y="636" class="workflow-id" text-anchor="middle">04</text>
+<text x="1086" y="662" class="workflow-heading" text-anchor="middle">Analyse</text>
+<text x="1086" y="684" class="workflow-body" text-anchor="middle">Probability, noise</text>
+<text x="1086" y="704" class="workflow-body" text-anchor="middle">Spatial kernels</text>
+</g>
+<path d="M1196 679L1210 679" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-node-5">
+<rect x="1218" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text x="1322" y="636" class="workflow-id" text-anchor="middle">05</text>
+<text x="1322" y="662" class="workflow-heading" text-anchor="middle">Optimise</text>
+<text x="1322" y="684" class="workflow-body" text-anchor="middle">Gradient descent</text>
+<text x="1322" y="704" class="workflow-body" text-anchor="middle">Least squares, autograd</text>
+</g>
+<path d="M1432 679L1446 679" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-node-6">
+<rect x="1454" y="613" width="208" height="132" rx="15" fill="#176363" stroke="#176363" stroke-width="1.8"/>
+<text x="1558" y="636" class="terminal-id" text-anchor="middle">OUTPUT</text>
+<text x="1558" y="662" class="terminal-heading" text-anchor="middle">Numerical evidence</text>
+<text x="1558" y="684" class="terminal-body" text-anchor="middle">Synthetic NPZ and CSV</text>
+<text x="1558" y="704" class="terminal-body" text-anchor="middle">Computed figures</text>
+</g>
+</g>
+<g id="band-4-summary">
+<text x="30" y="792" class="footer" text-anchor="start">Learning progression: from discrete image representations to numerical operators, mathematical verification and reusable synthetic evidence.</text>
+</g>
+</svg>
