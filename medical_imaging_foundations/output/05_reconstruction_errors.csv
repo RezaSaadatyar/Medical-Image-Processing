@@ -1,0 +1,26 @@
+experiment,condition,quantity,value,unit
+DFT,direct versus FFT,max absolute error,3.6739403974420594e-16,1
+aliasing,naive,interior residual modulation SD,0.3490965728951706,1
+aliasing,anti-aliased,interior residual modulation SD,0.0004069838965493662,1
+frequency filter,gaussian_0p04,MSE,0.003719483715048038,1
+frequency filter,gaussian_0p04,edge MSE,0.07962863855495361,1
+frequency filter,ideal_0p04,MSE,0.005127007377664012,1
+frequency filter,ideal_0p04,edge MSE,0.08171825939585456,1
+frequency filter,gaussian_0p12,MSE,0.0015963421987381134,1
+frequency filter,gaussian_0p12,edge MSE,0.05267596237873064,1
+frequency filter,ideal_0p12,MSE,0.0020767027059801334,1
+frequency filter,ideal_0p12,edge MSE,0.06042601764021435,1
+frequency filter,gaussian_0p25,MSE,0.0021559107409706442,1
+frequency filter,gaussian_0p25,edge MSE,0.024512516646540645,1
+frequency filter,ideal_0p25,MSE,0.002519087652762148,1
+frequency filter,ideal_0p25,edge MSE,0.0355089888789872,1
+DCT,4×4,MSE,0.014899571612347555,1
+DCT,8×8,MSE,0.003578903615873376,1
+DCT,16×16,MSE,0.0003968018396907922,1
+wavelet denoising,haar,MSE,0.0020457721628705646,1
+wavelet denoising,haar,threshold,0.4316446070091998,1
+wavelet denoising,db2,MSE,0.0021567206763427405,1
+wavelet denoising,db2,threshold,0.44997990928083104,1
+wavelet denoising,sym4,MSE,0.001968381355442713,1
+wavelet denoising,sym4,threshold,0.4416111822114722,1
+pyramid,all residuals,max error,5.551115123125783e-17,1

@@ -1,0 +1,4 @@
+pairs,mean_difference,difference_sd,within_object_sd,repeatability_coefficient,lower_agreement_limit,upper_agreement_limit,cv_percent,method,measurement,n_acquisitions,lower_95,upper_95
+40.0,-0.00027392117403036986,0.0018416686110347428,0.0013022563635610768,0.003609670477628096,-0.003883591651658466,0.0033357493035977262,0.171783677052819,Bland-Altman repeat differences,ROI mean,,,
+,-0.0002671824231267572,,,,,,,paired t,paired MSE difference,60.0,-0.0002723199787242621,-0.0002620448675292523
+,-0.0002671824231267572,,,,,,,paired percentile bootstrap,paired MSE difference,60.0,-0.00027215415083696877,-0.00026226084484847194
