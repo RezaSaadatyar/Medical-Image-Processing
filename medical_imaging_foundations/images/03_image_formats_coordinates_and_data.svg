@@ -67,7 +67,7 @@
 <text x="454" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Slope / offset</text>
 <path d="M500.33333333333337 347.5L510.33333333333337 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
 <rect x="513.3333333333334" y="326" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
-<text x="556.6666666666667" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Modality</text>
+<text x="556.6666666666667" y="344" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle"><tspan x="556.6666666666667">Modality</tspan><tspan x="556.6666666666667" dy="14">value</tspan></text>
 <rect x="308" y="388" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
 <text x="351.3333333333333" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Pixels</text>
 <path d="M397.6666666666667 409.5L407.6666666666667 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
@@ -75,7 +75,7 @@
 <text x="454" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">File format</text>
 <path d="M500.33333333333337 409.5L510.33333333333337 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
 <rect x="513.3333333333334" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
-<text x="556.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Decoded array</text>
+<text x="556.6666666666667" y="406" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle"><tspan x="556.6666666666667">Decoded</tspan><tspan x="556.6666666666667" dy="14">array</tspan></text>
 <text x="308" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Codes 100 / 520 map to −800 / 40</text>
 <text x="308" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">12 slices; 2 mm slice spacing</text>
 <text x="308" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Zero recorded intensity difference</text>
@@ -99,7 +99,7 @@
 <text x="792" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Axis map</text>
 <path d="M838.3333333333333 409.5L848.3333333333333 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
 <rect x="851.3333333333334" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
-<text x="894.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">NIfTI RAS</text>
+<text x="894.6666666666667" y="406" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle"><tspan x="894.6666666666667">NIfTI</tspan><tspan x="894.6666666666667" dy="14">RAS world</tspan></text>
 <text x="646" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Grid: 12 × 48 × 64 (z, row, col)</text>
 <text x="646" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Voxel volume: 0.8 mm³</text>
 <text x="646" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Mask volume: 4,051.2 mm³</text>
