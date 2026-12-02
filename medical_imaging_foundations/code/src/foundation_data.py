@@ -81,8 +81,9 @@ def medmnist_example(flag, index=0):
     dataset = cls(split="train", root=str(root), size=size, download=True)
     if not 0 <= index < len(dataset):
         raise IndexError("Teaching sample index is outside Train.")
-    image = np.asarray(dataset.images[index]).copy()
-    label = int(np.asarray(dataset.labels[index]).reshape(-1)[0])
+    sample, target = dataset[index]
+    image = np.asarray(sample).copy()
+    label = int(np.asarray(target).reshape(-1)[0])
     return image, {"source": flag, "split": "train", "index": index,
                    "size": size, "class": info["label"][str(label)],
                    "archive_train_rows": len(dataset),
