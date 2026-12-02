@@ -6,7 +6,7 @@
 
 A reproducible educational reference for the mathematical, physical and computational foundations of medical imaging. Controlled synthetic examples provide known answers; optional public teaching files demonstrate real-world metadata and file conventions. The programme does not train a diagnostic model or establish clinical validity.
 
-**Status:** All seven V9 notebooks are implemented. MIP01.01 has been executed, its saved scientific evidence reviewed, and its introductory figure and scientific interpretation refined. MIP01.02 is prepared for initial execution; stages 02–07 have not yet been executed.
+**Status:** All seven V9 notebooks are implemented. MIP01.01 and MIP01.02 have been executed, their saved scientific evidence reviewed, and their introductory figures and scientific interpretation refined. Stages 03–07 have not yet been executed.
 
 **Detailed methods and evidence:** [RESEARCH_METHODS_AND_EVIDENCE.md](RESEARCH_METHODS_AND_EVIDENCE.md).
 
@@ -26,7 +26,7 @@ Synthetic data have no patient labels or scanner calibration unless explicitly c
 | Stage | Notebook | Main methods | Execution status |
 | --- | --- | --- | --- |
 | 01 | [Mathematical and Computational Foundations of Digital Images](code/notebooks/01_mathematical_computational_foundations.ipynb) | Python/NumPy, arrays, geometry, sampling, linear algebra, calculus, probability, convolution and optimisation | Executed; saved evidence reviewed |
-| 02 | [Medical Imaging Physics, Modalities and Image Formation](code/notebooks/02_imaging_physics_and_formation.ipynb) | X-ray/CT, MRI, ultrasound, PET/SPECT, OCT/OCTA and microscopy | Implemented; execution pending |
+| 02 | [Medical Imaging Physics, Modalities and Image Formation](code/notebooks/02_imaging_physics_and_formation.ipynb) | X-ray/CT, MRI, ultrasound, PET/SPECT, OCT/OCTA and microscopy | Executed; saved evidence reviewed |
 | 03 | [Medical Image Formats, Coordinate Systems and Data Engineering](code/notebooks/03_image_formats_coordinates_and_data.ipynb) | DICOM/NIfTI, raster formats, affines, annotations, metadata, identities and grouped splits | Implemented; execution pending |
 | 04 | [Intensity Transformations, Spatial Filtering and Image Enhancement](code/notebooks/04_intensity_filtering_and_enhancement.ipynb) | Histogram, windowing, gamma, CLAHE, spatial filters, edges and noise-specific comparisons | Implemented; execution pending |
 | 05 | [Fourier, Wavelet and Multiscale Image Processing](code/notebooks/05_fourier_wavelet_multiscale.ipynb) | Direct DFT, FFT, sampling, frequency filters, DCT, wavelets and pyramids | Implemented; execution pending |
@@ -39,7 +39,9 @@ Each notebook begins with a scientific overview, a separate Colab setup, grouped
 
 MIP01.01's [committed execution](https://github.com/RezaSaadatyar/Medical-Image-Processing/commit/6fe52dde9b89357955075e86076126d2837f541d) contains 21 executed code cells without recorded errors and 15 saved files, including 13 computed plots, the [numerical table](output/01_numerical_examples.csv) and the [synthetic arrays](output/01_synthetic_images.npz). All 72 reference comparisons in the 99-row table satisfy their specified tolerances; 27 rows are descriptive. The stored arrays contain 6,371 foreground pixels on the 192 × 192 phantom grid and 7,853 foreground voxels in the independent ellipsoid. The ellipsoid volume differs from its analytical reference by 0.806%. Mean filtering reduces MSE from 0.00884035 to 0.00187678 (78.77%) under the defined synthetic noise condition, while visibly softening the boundaries. The recorded regularised solution agrees with its direct reference to a maximum component error of approximately 1.22 × 10⁻¹⁰. These are results of the specified mathematical examples, not clinical performance estimates. The archive was decoded and its array shapes, finite values, masks, geometry and noisy-reference MSE reviewed; the notebook was not independently rerun.
 
-No measured results are asserted for stages 02–07. Their figures describe intended methods, not observed outcomes.
+MIP01.02's [committed execution](https://github.com/RezaSaadatyar/Medical-Image-Processing/commit/e5c95bb57108a26418ee117c8b2777428c275f86) contains 10 executed code cells without recorded errors and 10 saved files, including eight computed plots, the [physical parameter table](output/02_physical_parameter_errors.csv) and the [phantom measurement archive](output/02_phantom_measurements.npz). The 42 numerical records distinguish analytical references (13), population expectations (6), generating parameters (5) and descriptive observations (18). The sampled Gaussian PSF FWHM is 2.355336 mm versus 2.354820 mm analytically. For the dimensionless CT phantom, FBP MSE decreases from 0.0179681 (15 views) to 0.00101076 (180 views), a 94.37% reduction. The symmetric central MRI frequency mask retains 1,089 coefficients; its reconstructed image has MSE 0.00835605 and maximum imaginary residual 1.61 × 10⁻¹⁶. The three sampled ultrasound depth errors are at most 0.03003 mm, while the OCT peaks at 31.41593 and 76.29582 µm are consistent with the 4.48799 µm depth grid and prescribed search neighbourhoods. The decoded archive contains 30 named entries; saved array shapes, numerical finiteness, CT/MRI MSEs, count means and sampled peak locations were reviewed. These are controlled synthetic results, not scanner or clinical validation. The notebook was not independently rerun.
+
+No observed results are asserted for stages 03–07. Their figures describe intended methods, not observed outcomes.
 
 ## 4. Running and Reviewing the Study
 

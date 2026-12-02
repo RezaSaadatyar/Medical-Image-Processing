@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc"><title id="title">MEDICAL IMAGING PHYSICS, MODALITIES AND IMAGE FORMATION</title><desc id="desc">MIP01.02 | Synthetic modality-specific forward models and physical reference checks. Conceptual methods, not measured results.</desc><defs><style>text{font-family:DejaVu Sans,Arial,sans-serif}</style><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#245E9D"/></marker></defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc"><title id="title">MEDICAL IMAGING PHYSICS, MODALITIES AND IMAGE FORMATION</title><desc id="desc">MIP01.02 | Synthetic forward models, physical references and recorded numerical evidence. Method schematics and recorded synthetic results.</desc><defs><style>text{font-family:DejaVu Sans,Arial,sans-serif}</style><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#245E9D"/></marker></defs>
 <rect x="0" y="0" width="1700" height="816" rx="20" fill="#F4F9FD" stroke="none" stroke-width="1"/>
 <g id="band-0-header">
 <text x="30" y="38" font-size="23" font-weight="700" fill="#173453" text-anchor="start">MEDICAL IMAGING PHYSICS, MODALITIES AND IMAGE FORMATION</text>
-<text x="30" y="67" font-size="15" font-weight="400" fill="#54738A" text-anchor="start">MIP01.02 | Synthetic modality-specific forward models and physical reference checks</text>
+<text x="30" y="67" font-size="15" font-weight="400" fill="#54738A" text-anchor="start">MIP01.02 | Synthetic forward models, physical references and recorded numerical evidence</text>
 </g>
 <g id="band-1-context">
 <rect x="24" y="84" width="1652" height="160" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
@@ -25,8 +25,8 @@
 <rect x="93" y="183" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
 <rect x="114" y="183" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
 <text x="153" y="110" font-size="11.5" font-weight="700" fill="#53738A" text-anchor="start">PHANTOM INPUT</text>
-<text x="153" y="143" font-size="13" font-weight="400" fill="#173453" text-anchor="start">Analytical phantoms</text>
-<text x="153" y="165" font-size="13" font-weight="400" fill="#173453" text-anchor="start">Known physical parameters</text>
+<text x="153" y="143" font-size="13" font-weight="400" fill="#173453" text-anchor="start">128 × 128 phantom</text>
+<text x="153" y="165" font-size="13" font-weight="400" fill="#173453" text-anchor="start">Gaussian PSF and signals</text>
 <text x="153" y="187" font-size="13" font-weight="400" fill="#173453" text-anchor="start">No patient acquisitions</text>
 <text x="153" y="209" font-size="11.5" font-weight="400" fill="#506C7E" text-anchor="start">Schematic illustration</text>
 </g>
@@ -40,8 +40,8 @@
 <text x="1020" y="148" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">PET/SPECT counting</text>
 <text x="1020" y="174" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">OCT/OCTA and microscopy</text>
 <text x="1360" y="115" font-size="15" font-weight="700" fill="#173453" text-anchor="start">Evaluation</text>
-<text x="1360" y="148" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Reference values and units</text>
-<text x="1360" y="174" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Resolution, contrast, noise</text>
+<text x="1360" y="148" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">42 numerical records</text>
+<text x="1360" y="174" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">30 archive entries; 8 plots</text>
 </g>
 <g id="band-2-analysis">
 <rect x="24" y="258" width="1652" height="314" rx="16" fill="#EDF6FB" stroke="#B4CFE0" stroke-width="1.5"/>
@@ -54,7 +54,7 @@
 <text x="54" y="416" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Keep units explicit</text>
 <text x="54" y="443" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Compare within modalities</text>
 <text x="54" y="470" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Separate physics from noise</text>
-<text x="54" y="508" font-size="11.5" font-weight="700" fill="#506C7E" text-anchor="start">Conceptual; not measured</text>
+<text x="54" y="508" font-size="11.5" font-weight="700" fill="#506C7E" text-anchor="start">Synthetic; no clinical claims</text>
 </g>
 <g id="evidence-panel-1">
 <rect x="292" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
@@ -68,17 +68,20 @@
 <path d="M500.33333333333337 347.5L510.33333333333337 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
 <rect x="513.3333333333334" y="326" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
 <text x="556.6666666666667" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Detector I</text>
-<rect x="308" y="388" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
-<text x="351.3333333333333" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Projections</text>
-<path d="M397.6666666666667 409.5L407.6666666666667 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="410.6666666666667" y="388" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
-<text x="454" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Radon / FBP</text>
-<path d="M500.33333333333337 409.5L510.33333333333337 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="513.3333333333334" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
-<text x="556.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Image</text>
-<text x="308" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Beer–Lambert transmission</text>
-<text x="308" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Line integrals and angular sampling</text>
-<text x="308" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Reconstruction error on a known grid</text>
+<text x="308" y="382" font-size="11.8" font-weight="400" fill="#506C7E">FBP MSE (intensity²), by views</text>
+<path d="M346 389V440" stroke="#66879D" stroke-width="1.5" fill="none"/>
+<text x="337" y="399" font-size="11.8" fill="#506C7E" text-anchor="end">15</text>
+<rect x="346" y="390" width="157" height="11" rx="2" fill="#236CDE"/>
+<text x="510" y="399" font-size="11.8" fill="#506C7E">0.017968</text>
+<text x="337" y="418" font-size="11.8" fill="#506C7E" text-anchor="end">45</text>
+<rect x="346" y="409" width="14.26" height="11" rx="2" fill="#236CDE"/>
+<text x="510" y="418" font-size="11.8" fill="#506C7E">0.001632</text>
+<text x="337" y="437" font-size="11.8" fill="#506C7E" text-anchor="end">180</text>
+<rect x="346" y="428" width="8.83" height="11" rx="2" fill="#236CDE"/>
+<text x="510" y="437" font-size="11.8" fill="#506C7E">0.001011</text>
+<text x="308" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Transmission: 0.367879 (μL = 1)</text>
+<text x="308" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">15 to 180 views: MSE falls 94.37%</text>
+<text x="308" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Same dimensionless reference grid</text>
 </g>
 <g id="evidence-panel-2">
 <rect x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
@@ -100,9 +103,9 @@
 <path d="M838.3333333333333 409.5L848.3333333333333 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
 <rect x="851.3333333333334" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
 <text x="894.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Depth</text>
-<text x="646" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">T₁/T₂ contrast and spatial encoding</text>
-<text x="646" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Doppler angle and echo timing</text>
-<text x="646" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Rayleigh speckle surrogate</text>
+<text x="646" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">MRI 3 T: 127.74 MHz</text>
+<text x="646" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">MRI 33 × 33: MSE 0.008356</text>
+<text x="646" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Echo depth error ≤ 0.031 mm</text>
 </g>
 <g id="evidence-panel-3">
 <rect x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
@@ -124,9 +127,9 @@
 <path d="M1176.3333333333335 409.5L1186.3333333333335 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
 <rect x="1189.3333333333333" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
 <text x="1232.6666666666665" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Detector</text>
-<text x="984" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Coincidence / directional detection</text>
-<text x="984" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Poisson counting variability</text>
-<text x="984" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Separate modality assumptions</text>
+<text x="984" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">One / two half-lives: 0.50 / 0.25</text>
+<text x="984" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Mean counts: PET 315.38; SPECT 89.33</text>
+<text x="984" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Different models; not sensitivity estimates</text>
 </g>
 <g id="evidence-panel-4">
 <rect x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
@@ -148,12 +151,12 @@
 <path d="M1535.6666666666665 409.5L1545.6666666666665 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
 <rect x="1548.6666666666667" y="388" width="97.33333333333333" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
 <text x="1597.3333333333335" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Image</text>
-<text x="1322" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Depth-resolved optical signal</text>
-<text x="1322" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">OCTA temporal-change surrogate</text>
-<text x="1322" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Resolution and contrast checks</text>
+<text x="1322" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">OCT peaks: 31.416 and 76.296 µm</text>
+<text x="1322" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Depth grid: 4.488 µm; not optical PSF</text>
+<text x="1322" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">OCTA surrogate; microscopy blur</text>
 </g>
 <rect x="301" y="540" width="1361" height="25" rx="12" fill="#E0F2EC" stroke="#D3EAE2" stroke-width="1.5"/>
-<text x="316" y="557" font-size="12.1" font-weight="700" fill="#173453" text-anchor="start">Conceptual method schematic. Actual numerical results and figures are produced by the notebook and reviewed after execution.</text>
+<text x="316" y="557" font-size="12.1" font-weight="700" fill="#173453" text-anchor="start">Method schematics and recorded synthetic evidence. PSF FWHM: 2.355336 mm (reference 2.354820 mm). No scanner or clinical validation.</text>
 </g>
 <g id="band-3-workflow">
 <rect x="24" y="588" width="1652" height="174" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
@@ -201,8 +204,8 @@
 <rect x="1414.666666666667" y="613" width="247.33333333333334" height="132" rx="15" fill="#176363" stroke="#176363" stroke-width="1.8"/>
 <text x="1538.3333333333337" y="636" font-size="12.5" font-weight="700" fill="#DBF2EF" text-anchor="middle">OUTPUT</text>
 <text x="1538.3333333333337" y="662" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Physical evidence</text>
-<text x="1538.3333333333337" y="684" font-size="12.1" font-weight="400" fill="#DBF2EF" text-anchor="middle">NPZ and CSV</text>
-<text x="1538.3333333333337" y="704" font-size="12.1" font-weight="400" fill="#DBF2EF" text-anchor="middle">Computed figures</text>
+<text x="1538.3333333333337" y="684" font-size="12.1" font-weight="400" fill="#DBF2EF" text-anchor="middle">30 NPZ entries; 42 CSV rows</text>
+<text x="1538.3333333333337" y="704" font-size="12.1" font-weight="400" fill="#DBF2EF" text-anchor="middle">8 computed plots; 10 files</text>
 </g>
 </g>
 <g id="band-4-summary">
