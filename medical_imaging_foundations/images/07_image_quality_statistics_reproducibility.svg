@@ -60,25 +60,25 @@
 <rect x="292" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
 <path d="M304 272H604Q616 272 616 284V305H292V284Q292 272 304 272Z" fill="#174B70"/>
 <text x="454" y="294" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">Reference fidelity</text>
-<rect x="308" y="326" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
-<text x="351.3333333333333" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Reference</text>
-<path d="M397.6666666666667 347.5L407.6666666666667 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="410.6666666666667" y="326" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
-<text x="454" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Estimate</text>
-<path d="M500.33333333333337 347.5L510.33333333333337 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="513.3333333333334" y="326" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
-<text x="556.6666666666667" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Error</text>
-<rect x="308" y="388" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
-<text x="351.3333333333333" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Two ROIs</text>
-<path d="M397.6666666666667 409.5L407.6666666666667 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="410.6666666666667" y="388" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
-<text x="454" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Statistics</text>
-<path d="M500.33333333333337 409.5L510.33333333333337 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="513.3333333333334" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
-<text x="556.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">SNR / CNR</text>
-<text x="308" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Identity: MSE 0; SSIM 1</text>
-<text x="308" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Noise SD 0.02 to 0.20: SSIM 0.725 to 0.092</text>
-<text x="308" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Bias: CNR unchanged; MSE 0.0064</text>
+<text x="306" y="323" font-size="11.8" font-weight="700" fill="#506C7E" text-anchor="start">SSIM under shared Gaussian noise field</text>
+<text x="306" y="350" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">Noise SD 0.02</text>
+<rect x="410" y="339" width="138" height="12" rx="2" fill="#EAF3FA"/>
+<rect x="410" y="339" width="100.01259786" height="12" rx="2" fill="#236CDE"/>
+<text x="602" y="350" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="end">0.7247</text>
+<text x="306" y="381" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">Noise SD 0.05</text>
+<rect x="410" y="370" width="138" height="12" rx="2" fill="#EAF3FA"/>
+<rect x="410" y="370" width="46.102692239999996" height="12" rx="2" fill="#236CDE"/>
+<text x="602" y="381" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="end">0.3341</text>
+<text x="306" y="412" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">Noise SD 0.10</text>
+<rect x="410" y="401" width="138" height="12" rx="2" fill="#EAF3FA"/>
+<rect x="410" y="401" width="22.49406348" height="12" rx="2" fill="#236CDE"/>
+<text x="602" y="412" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="end">0.1630</text>
+<text x="306" y="443" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">Noise SD 0.20</text>
+<rect x="410" y="432" width="138" height="12" rx="2" fill="#EAF3FA"/>
+<rect x="410" y="432" width="12.66098526" height="12" rx="2" fill="#236CDE"/>
+<text x="602" y="443" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="end">0.0917</text>
+<text x="306" y="466" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Identity: MSE 0; SSIM 1</text>
+<text x="306" y="486" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Bias can raise ROI SNR, not fidelity</text>
 </g>
 <g id="evidence-panel-2">
 <rect x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
@@ -108,25 +108,28 @@
 <rect x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
 <path d="M980 272H1280Q1292 272 1292 284V305H968V284Q968 272 980 272Z" fill="#174B70"/>
 <text x="1130" y="294" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">Paired uncertainty</text>
-<rect x="984" y="326" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
-<text x="1027.3333333333333" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Same input</text>
-<path d="M1073.6666666666667 347.5L1083.6666666666667 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="1086.6666666666667" y="326" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
-<text x="1130" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Two filters</text>
-<path d="M1176.3333333333335 347.5L1186.3333333333335 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="1189.3333333333333" y="326" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
-<text x="1232.6666666666665" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Difference</text>
-<rect x="984" y="388" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
-<text x="1027.3333333333333" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Differences</text>
-<path d="M1073.6666666666667 409.5L1083.6666666666667 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="1086.6666666666667" y="388" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
-<text x="1130" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Resample</text>
-<path d="M1176.3333333333335 409.5L1186.3333333333335 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="1189.3333333333333" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
-<text x="1232.6666666666665" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Interval</text>
-<text x="984" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">60 paired noise realisations</text>
-<text x="984" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Mean MSE difference: −0.00026718</text>
-<text x="984" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">95% t CI: [−0.0002723, −0.0002620]</text>
+<text x="982" y="324" font-size="11.8" font-weight="700" fill="#506C7E" text-anchor="start">Mean difference (×10⁻⁴ MSE)</text>
+<line x1="1068" y1="342" x2="1068" y2="421" stroke="#D9E6EF" stroke-width="1"/>
+<text x="1068" y="437" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="middle">-2.75</text>
+<line x1="1134.6666666666665" y1="342" x2="1134.6666666666665" y2="421" stroke="#D9E6EF" stroke-width="1"/>
+<text x="1134.6666666666665" y="437" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="middle">-2.70</text>
+<line x1="1201.3333333333335" y1="342" x2="1201.3333333333335" y2="421" stroke="#D9E6EF" stroke-width="1"/>
+<text x="1201.3333333333335" y="437" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="middle">-2.65</text>
+<line x1="1268" y1="342" x2="1268" y2="421" stroke="#D9E6EF" stroke-width="1"/>
+<text x="1268" y="437" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="middle">-2.60</text>
+<text x="982" y="363" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">Paired t</text>
+<line x1="1103.7336170098388" y1="359" x2="1240.7350996099697" y2="359" stroke="#236CDE" stroke-width="2.5"/>
+<line x1="1103.7336170098388" y1="354" x2="1103.7336170098388" y2="364" stroke="#236CDE" stroke-width="1.5"/>
+<line x1="1240.7350996099697" y1="354" x2="1240.7350996099697" y2="364" stroke="#236CDE" stroke-width="1.5"/>
+<circle cx="1172.2343583099039" cy="359" r="4" fill="#236CDE"/>
+<text x="982" y="403" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">Bootstrap</text>
+<line x1="1105.9446555070829" y1="399" x2="1237.8554020203746" y2="399" stroke="#E87929" stroke-width="2.5"/>
+<line x1="1105.9446555070829" y1="394" x2="1105.9446555070829" y2="404" stroke="#E87929" stroke-width="1.5"/>
+<line x1="1237.8554020203746" y1="394" x2="1237.8554020203746" y2="404" stroke="#E87929" stroke-width="1.5"/>
+<circle cx="1172.2343583099039" cy="399" r="4" fill="#E87929"/>
+<text x="982" y="466" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">60 paired noise realisations</text>
+<text x="982" y="486" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Negative: Gaussian has lower MSE</text>
+<text x="982" y="506" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Fixed phantom; 95% intervals</text>
 </g>
 <g id="evidence-panel-4">
 <rect x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
