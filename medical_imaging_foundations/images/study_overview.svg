@@ -1,5 +1,235 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc">
-<title id="title">Medical Imaging Foundations | Research and Learning Module</title><desc id="desc">Conceptual learning workflow with schematic representations. No measured results.</desc>
-<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#245E9D"/></marker><style>text{font-family:DejaVu Sans,Arial,sans-serif;fill:#173453}.title{font-size:25px;font-weight:700}.subtitle{font-size:16px;fill:#54738A}.label{font-size:15px;font-weight:700}.body{font-size:14px;fill:#506C7E}.micro{font-size:12px;fill:#506C7E}.white{fill:#FFFFFF}.pale{fill:#DBF2EF}</style></defs>
-<rect width="1700" height="816" rx="20" fill="#F4F9FD"/><text class="title" x="30" y="42">Medical Imaging Foundations | Research and Learning Module</text><text class="subtitle" x="30" y="70">Medical imaging | Educational methods | Conceptual workflow before execution</text>
-<rect x="24" y="86" width="1652" height="156" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/><rect x="40" y="102" width="392" height="124" rx="11" fill="#FFFFFF" stroke="#B8CFDE"/><text class="label" x="57" y="132">SOURCE EXAMPLES</text><text class="body" x="57" y="165">DICOM / NIfTI</text><text class="body" x="57" y="189">MedMNIST training samples</text><rect x="450" y="102" width="392" height="124" rx="11" fill="#FFFFFF" stroke="#B8CFDE"/><text class="label" x="467" y="132">REPRESENTATION</text><text class="body" x="467" y="165">Pixels, voxels and intensities</text><text class="body" x="467" y="189">Known geometry where available</text><rect x="860" y="102" width="392" height="124" rx="11" fill="#FFFFFF" stroke="#B8CFDE"/><text class="label" x="877" y="132">LEARNING DESIGN</text><text class="body" x="877" y="165">Real examples for inspection</text><text class="body" x="877" y="189">Synthetic references for metrics</text><rect x="1270" y="102" width="392" height="124" rx="11" fill="#FFFFFF" stroke="#B8CFDE"/><text class="label" x="1287" y="132">COMPUTATION</text><text class="body" x="1287" y="165">CPU-compatible notebooks</text><text class="body" x="1287" y="189">Cache data within Colab</text><rect x="24" y="260" width="1652" height="320" rx="16" fill="#FFFFFF" stroke="#C7D9E6"/><rect x="40" y="274" width="1620" height="34" rx="7" fill="#174B70"/><text class="label white" x="57" y="297">SCIENTIFIC FOCUS | SCHEMATIC REPRESENTATIONS</text><rect x="42" y="325" width="525" height="235" rx="13" fill="#EDF6FB" stroke="#B8CFDE"/><text class="label" x="61" y="355">PHYSICAL FOUNDATIONS</text><rect x="107" y="382" width="120" height="58" rx="4" fill="#EAF3FA" stroke="#B8CFDE"/><rect x="127" y="391" width="120" height="58" rx="4" fill="#EAF3FA" stroke="#B8CFDE"/><rect x="147" y="400" width="120" height="58" rx="4" fill="#EAF3FA" stroke="#B8CFDE"/><path d="M285 413 L329 413" stroke="#245E9D" stroke-width="2" fill="none" marker-end="url(#arrow)"/><rect x="337" y="378" width="128" height="68" rx="4" fill="#FFFFFF" stroke="#B8CFDE"/><text x="401" y="407" class="micro" text-anchor="middle">Array + affine</text><text x="401" y="426" class="micro" text-anchor="middle">Geometry</text><text x="197" y="464" class="micro" text-anchor="middle">Image volume</text><text class="body" x="62" y="491">Image formation and modalities</text><text class="body" x="62" y="513">Data formats and geometry</text><text class="body" x="62" y="535">Intensity and frequency domains</text><rect x="585" y="325" width="525" height="235" rx="13" fill="#EDF6FB" stroke="#B8CFDE"/><text class="label" x="604" y="355">CLASSICAL VISION</text><rect x="635" y="378" width="105" height="76" rx="4" fill="#263747" stroke="#263747"/><ellipse cx="668" cy="411" rx="15" ry="18" fill="#EAF3FA"/><ellipse cx="710" cy="418" rx="12" ry="14" fill="#82A9CC"/><path d="M750 415 L798 415" stroke="#245E9D" stroke-width="2" fill="none" marker-end="url(#arrow)"/><rect x="810" y="378" width="105" height="76" rx="4" fill="#263747" stroke="#263747"/><ellipse cx="843" cy="411" rx="16" ry="19" fill="#EAF3FA"/><ellipse cx="885" cy="418" rx="14" ry="16" fill="#82A9CC"/><text x="687" y="468" class="micro" text-anchor="middle">Input mask</text><text x="862" y="468" class="micro" text-anchor="middle">Transformed mask</text><text class="body" x="605" y="491">Enhancement and filtering</text><text class="body" x="605" y="513">Morphology and segmentation</text><text class="body" x="605" y="535">Feature extraction and texture</text><rect x="1128" y="325" width="525" height="235" rx="13" fill="#EDF6FB" stroke="#B8CFDE"/><text class="label" x="1147" y="355">QUANTITATIVE EVIDENCE</text><rect x="1175" y="382" width="110" height="67" rx="4" fill="#FFFFFF" stroke="#B8CFDE"/><text x="1230" y="409" class="micro" text-anchor="middle">Reference</text><text x="1230" y="428" class="micro" text-anchor="middle">image</text><path d="M1293 415 L1331 415" stroke="#245E9D" stroke-width="2" fill="none" marker-end="url(#arrow)"/><rect x="1343" y="382" width="100" height="67" rx="4" fill="#EAF3FA" stroke="#B8CFDE"/><text x="1393" y="410" class="micro" text-anchor="middle">Perturb</text><path d="M1451 415 L1488 415" stroke="#245E9D" stroke-width="2" fill="none" marker-end="url(#arrow)"/><rect x="1500" y="382" width="72" height="67" rx="4" fill="#FFFFFF" stroke="#B8CFDE"/><text x="1536" y="410" class="micro" text-anchor="middle">Metric</text><text class="body" x="1148" y="491">Known synthetic references</text><text class="body" x="1148" y="513">Real-image inspection</text><text class="body" x="1148" y="535">Limits and reproducibility</text><text class="label" x="31" y="615">WORKFLOW</text><rect x="30" y="632" width="304" height="110" rx="10" fill="#FFFFFF" stroke="#B8CFDE"/><text class="label " x="44" y="664">01 · Sources</text><text class="body " x="44" y="692">Modalities and geometry</text><path d="M335 685 H359" stroke="#245E9D" stroke-width="2" marker-end="url(#arrow)"/><rect x="362" y="632" width="304" height="110" rx="10" fill="#FFFFFF" stroke="#B8CFDE"/><text class="label " x="376" y="664">02 · Enhance</text><text class="body " x="376" y="692">Spatial and FFT methods</text><path d="M667 685 H691" stroke="#245E9D" stroke-width="2" marker-end="url(#arrow)"/><rect x="694" y="632" width="304" height="110" rx="10" fill="#FFFFFF" stroke="#B8CFDE"/><text class="label " x="708" y="664">03 · Segment</text><text class="body " x="708" y="692">Morphology / masks</text><path d="M999 685 H1023" stroke="#245E9D" stroke-width="2" marker-end="url(#arrow)"/><rect x="1026" y="632" width="304" height="110" rx="10" fill="#FFFFFF" stroke="#B8CFDE"/><text class="label " x="1040" y="664">04 · Describe</text><text class="body " x="1040" y="692">Radiomics-style features</text><path d="M1331 685 H1355" stroke="#245E9D" stroke-width="2" marker-end="url(#arrow)"/><rect x="1358" y="632" width="304" height="110" rx="10" fill="#176363" stroke="#B8CFDE"/><text class="label white" x="1372" y="664">NEXT</text><text class="body pale" x="1372" y="692">Classification / segmentation</text><text class="subtitle" x="31" y="783">Conceptual illustrations only; measured plots and numerical observations are produced during notebook execution.</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc"><title id="title">MEDICAL IMAGING FOUNDATIONS</title><desc id="desc">MIP01 | Seven scientific learning stages, from discrete images to quantitative evaluation. Conceptual methods, not measured results.</desc><defs><style>text{font-family:DejaVu Sans,Arial,sans-serif}</style><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#245E9D"/></marker></defs>
+<rect x="0" y="0" width="1700" height="816" rx="20" fill="#F4F9FD" stroke="none" stroke-width="1"/>
+<g id="band-0-header">
+<text x="30" y="38" font-size="23" font-weight="700" fill="#173453" text-anchor="start">MEDICAL IMAGING FOUNDATIONS</text>
+<text x="30" y="67" font-size="15" font-weight="400" fill="#54738A" text-anchor="start">MIP01 | Seven scientific learning stages, from discrete images to quantitative evaluation</text>
+</g>
+<g id="band-1-context">
+<rect x="24" y="84" width="1652" height="160" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+<g id="source-schematic">
+<rect x="42" y="111" width="100" height="100" rx="8" fill="#173453" stroke="#7298B0" stroke-width="2"/>
+<rect x="51" y="120" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="72" y="120" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="93" y="120" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="114" y="120" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="51" y="141" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="72" y="141" width="19" height="19" rx="1" fill="#F4F9FD" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="93" y="141" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="114" y="141" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="51" y="162" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="72" y="162" width="19" height="19" rx="1" fill="#ADC9D9" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="93" y="162" width="19" height="19" rx="1" fill="#F4F9FD" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="114" y="162" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="51" y="183" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="72" y="183" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="93" y="183" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<rect x="114" y="183" width="19" height="19" rx="1" fill="#345B74" stroke="#7298B0" stroke-width="0.5"/>
+<text x="153" y="110" font-size="11.5" font-weight="700" fill="#53738A" text-anchor="start">TEACHING SOURCES</text>
+<text x="153" y="143" font-size="13" font-weight="400" fill="#173453" text-anchor="start">Synthetic images and masks</text>
+<text x="153" y="165" font-size="13" font-weight="400" fill="#173453" text-anchor="start">Generated medical files</text>
+<text x="153" y="187" font-size="13" font-weight="400" fill="#173453" text-anchor="start">Optional public examples</text>
+<text x="153" y="209" font-size="11.5" font-weight="400" fill="#506C7E" text-anchor="start">Schematic illustration</text>
+</g>
+<text x="358" y="115" font-size="15" font-weight="700" fill="#173453" text-anchor="start">Foundations 01–03</text>
+<text x="358" y="148" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Mathematics and physics</text>
+<text x="358" y="174" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Formats and geometry</text>
+<text x="690" y="115" font-size="15" font-weight="700" fill="#173453" text-anchor="start">Processing 04–05</text>
+<text x="690" y="148" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Intensity and spatial kernels</text>
+<text x="690" y="174" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Frequency and multiscale</text>
+<text x="1020" y="115" font-size="15" font-weight="700" fill="#173453" text-anchor="start">Descriptors 06</text>
+<text x="1020" y="148" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Morphology and moments</text>
+<text x="1020" y="174" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Classical feature extraction</text>
+<text x="1360" y="115" font-size="15" font-weight="700" fill="#173453" text-anchor="start">Quality 07</text>
+<text x="1360" y="148" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Fidelity and repeatability</text>
+<text x="1360" y="174" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Statistical reproducibility</text>
+</g>
+<g id="band-2-analysis">
+<rect x="24" y="258" width="1652" height="314" rx="16" fill="#EDF6FB" stroke="#B4CFE0" stroke-width="1.5"/>
+<g id="analysis-focus">
+<rect x="38" y="272" width="238" height="32" rx="9" fill="#173453" stroke="#173453" stroke-width="1.5"/>
+<text x="157" y="293" font-size="13.2" font-weight="700" fill="#FFFFFF" text-anchor="middle">SCIENTIFIC METHODS</text>
+<rect x="38" y="312" width="238" height="215" rx="10" fill="#F7FAFD" stroke="#DFEAF0" stroke-width="1.5"/>
+<text x="54" y="344" font-size="16.5" font-weight="700" fill="#173453" text-anchor="start">Analysis focus</text>
+<text x="54" y="389" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Teach from first principles</text>
+<text x="54" y="416" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Use known references</text>
+<text x="54" y="443" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Retain units and identity</text>
+<text x="54" y="470" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Separate evidence types</text>
+<text x="54" y="508" font-size="11.5" font-weight="700" fill="#506C7E" text-anchor="start">Conceptual; not measured</text>
+</g>
+<g id="evidence-panel-1">
+<rect x="292" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path d="M304 272H604Q616 272 616 284V305H292V284Q292 272 304 272Z" fill="#174B70"/>
+<text x="454" y="294" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">01–03 Representation</text>
+<rect x="308" y="326" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="351.3333333333333" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Images</text>
+<path d="M397.6666666666667 347.5L407.6666666666667 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="410.6666666666667" y="326" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
+<text x="454" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Maths</text>
+<path d="M500.33333333333337 347.5L510.33333333333337 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="513.3333333333334" y="326" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
+<text x="556.6666666666667" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Arrays</text>
+<rect x="308" y="388" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="351.3333333333333" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Physics</text>
+<path d="M397.6666666666667 409.5L407.6666666666667 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="410.6666666666667" y="388" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
+<text x="454" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Formats</text>
+<path d="M500.33333333333337 409.5L510.33333333333337 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="513.3333333333334" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
+<text x="556.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Geometry</text>
+<text x="308" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Sample, quantise and transform</text>
+<text x="308" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Modality forward operators</text>
+<text x="308" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Physical coordinates and data QC</text>
+</g>
+<g id="evidence-panel-2">
+<rect x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path d="M642 272H942Q954 272 954 284V305H630V284Q630 272 642 272Z" fill="#174B70"/>
+<text x="792" y="294" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">04–05 Processing</text>
+<rect x="646" y="326" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="689.3333333333334" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Image</text>
+<path d="M735.6666666666666 347.5L745.6666666666666 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="748.6666666666666" y="326" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
+<text x="792" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Spatial filter</text>
+<path d="M838.3333333333333 347.5L848.3333333333333 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="851.3333333333334" y="326" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
+<text x="894.6666666666667" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Estimate</text>
+<rect x="646" y="388" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="689.3333333333334" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Image</text>
+<path d="M735.6666666666666 409.5L745.6666666666666 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="748.6666666666666" y="388" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
+<text x="792" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Frequency</text>
+<path d="M838.3333333333333 409.5L848.3333333333333 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="851.3333333333334" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
+<text x="894.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Scale</text>
+<text x="646" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Histogram and contrast</text>
+<text x="646" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Noise, edge and frequency methods</text>
+<text x="646" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Wavelets and reconstruction</text>
+</g>
+<g id="evidence-panel-3">
+<rect x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path d="M980 272H1280Q1292 272 1292 284V305H968V284Q968 272 980 272Z" fill="#174B70"/>
+<text x="1130" y="294" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">06 Region descriptors</text>
+<rect x="984" y="326" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1027.3333333333333" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Mask</text>
+<path d="M1073.6666666666667 347.5L1083.6666666666667 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="1086.6666666666667" y="326" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1130" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Morphology</text>
+<path d="M1176.3333333333335 347.5L1186.3333333333335 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="1189.3333333333333" y="326" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1232.6666666666665" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Regions</text>
+<rect x="984" y="388" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1027.3333333333333" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Region</text>
+<path d="M1073.6666666666667 409.5L1083.6666666666667 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="1086.6666666666667" y="388" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1130" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Moments</text>
+<path d="M1176.3333333333335 409.5L1186.3333333333335 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="1189.3333333333333" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1232.6666666666665" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Features</text>
+<text x="984" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Hu and orthogonal moments</text>
+<text x="984" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">HOG, LBP and texture</text>
+<text x="984" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Controlled transformation tests</text>
+</g>
+<g id="evidence-panel-4">
+<rect x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path d="M1318 272H1650Q1662 272 1662 284V305H1306V284Q1306 272 1318 272Z" fill="#174B70"/>
+<text x="1484" y="294" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">07 Scientific assurance</text>
+<rect x="1322" y="326" width="97.33333333333333" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1370.6666666666667" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Reference</text>
+<path d="M1422.3333333333333 347.5L1432.3333333333333 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="1435.3333333333333" y="326" width="97.33333333333333" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1484" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Estimate</text>
+<path d="M1535.6666666666665 347.5L1545.6666666666665 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="1548.6666666666667" y="326" width="97.33333333333333" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1597.3333333333335" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Quality</text>
+<rect x="1322" y="388" width="97.33333333333333" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1370.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Repeats</text>
+<path d="M1422.3333333333333 409.5L1432.3333333333333 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="1435.3333333333333" y="388" width="97.33333333333333" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1484" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Statistics</text>
+<path d="M1535.6666666666665 409.5L1545.6666666666665 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<rect x="1548.6666666666667" y="388" width="97.33333333333333" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
+<text x="1597.3333333333335" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Intervals</text>
+<text x="1322" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Alignment and valid metrics</text>
+<text x="1322" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Independent-unit comparison</text>
+<text x="1322" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Reproducible measurement</text>
+</g>
+<rect x="301" y="540" width="1361" height="25" rx="12" fill="#E0F2EC" stroke="#D3EAE2" stroke-width="1.5"/>
+<text x="316" y="557" font-size="12.1" font-weight="700" fill="#173453" text-anchor="start">Conceptual method schematic. Actual numerical results and figures are produced by the notebook and reviewed after execution.</text>
+</g>
+<g id="band-3-workflow">
+<rect x="24" y="588" width="1652" height="174" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+<g id="workflow-node-0">
+<rect x="38" y="613" width="155.55555555555554" height="132" rx="15" fill="#173453" stroke="#173453" stroke-width="1.8"/>
+<text x="115.77777777777777" y="636" font-size="12.5" font-weight="700" fill="#DBF2EF" text-anchor="middle">INPUT</text>
+<text x="115.77777777777777" y="662" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Teaching sources</text>
+<text x="115.77777777777777" y="684" font-size="12.1" font-weight="400" fill="#DBF2EF" text-anchor="middle">Synthetic references</text>
+<text x="115.77777777777777" y="704" font-size="12.1" font-weight="400" fill="#DBF2EF" text-anchor="middle">Permitted examples</text>
+</g>
+<path d="M199.55555555555554 679L213.55555555555554 679" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<g id="workflow-node-1">
+<rect x="221.55555555555554" y="613" width="155.55555555555554" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text x="299.3333333333333" y="636" font-size="12.5" font-weight="700" fill="#506C7E" text-anchor="middle">01</text>
+<text x="299.3333333333333" y="662" font-size="15" font-weight="700" fill="#173453" text-anchor="middle">Mathematics</text>
+<text x="299.3333333333333" y="684" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Arrays and operators</text>
+<text x="299.3333333333333" y="704" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Numerical checks</text>
+</g>
+<path d="M383.1111111111111 679L397.1111111111111 679" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<g id="workflow-node-2">
+<rect x="405.1111111111111" y="613" width="155.55555555555554" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text x="482.88888888888886" y="636" font-size="12.5" font-weight="700" fill="#506C7E" text-anchor="middle">02</text>
+<text x="482.88888888888886" y="662" font-size="15" font-weight="700" fill="#173453" text-anchor="middle">Physics</text>
+<text x="482.88888888888886" y="684" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Forward models</text>
+<text x="482.88888888888886" y="704" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Units and signals</text>
+</g>
+<path d="M566.6666666666666 679L580.6666666666666 679" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<g id="workflow-node-3">
+<rect x="588.6666666666666" y="613" width="155.55555555555554" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text x="666.4444444444443" y="636" font-size="12.5" font-weight="700" fill="#506C7E" text-anchor="middle">03</text>
+<text x="666.4444444444443" y="662" font-size="15" font-weight="700" fill="#173453" text-anchor="middle">Geometry</text>
+<text x="666.4444444444443" y="684" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Formats and data</text>
+<text x="666.4444444444443" y="704" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Alignment</text>
+</g>
+<path d="M750.2222222222222 679L764.2222222222222 679" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<g id="workflow-node-4">
+<rect x="772.2222222222222" y="613" width="155.55555555555554" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text x="850" y="636" font-size="12.5" font-weight="700" fill="#506C7E" text-anchor="middle">04</text>
+<text x="850" y="662" font-size="15" font-weight="700" fill="#173453" text-anchor="middle">Enhancement</text>
+<text x="850" y="684" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Intensity / spatial</text>
+<text x="850" y="704" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Noise and edges</text>
+</g>
+<path d="M933.7777777777777 679L947.7777777777777 679" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<g id="workflow-node-5">
+<rect x="955.7777777777777" y="613" width="155.55555555555554" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text x="1033.5555555555554" y="636" font-size="12.5" font-weight="700" fill="#506C7E" text-anchor="middle">05</text>
+<text x="1033.5555555555554" y="662" font-size="15" font-weight="700" fill="#173453" text-anchor="middle">Multiscale</text>
+<text x="1033.5555555555554" y="684" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Fourier / wavelet</text>
+<text x="1033.5555555555554" y="704" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Reconstruction</text>
+</g>
+<path d="M1117.3333333333333 679L1131.3333333333333 679" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<g id="workflow-node-6">
+<rect x="1139.3333333333333" y="613" width="155.55555555555554" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text x="1217.111111111111" y="636" font-size="12.5" font-weight="700" fill="#506C7E" text-anchor="middle">06</text>
+<text x="1217.111111111111" y="662" font-size="15" font-weight="700" fill="#173453" text-anchor="middle">Features</text>
+<text x="1217.111111111111" y="684" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Masks and moments</text>
+<text x="1217.111111111111" y="704" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Texture</text>
+</g>
+<path d="M1300.8888888888887 679L1314.8888888888887 679" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<g id="workflow-node-7">
+<rect x="1322.8888888888887" y="613" width="155.55555555555554" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text x="1400.6666666666665" y="636" font-size="12.5" font-weight="700" fill="#506C7E" text-anchor="middle">07</text>
+<text x="1400.6666666666665" y="662" font-size="15" font-weight="700" fill="#173453" text-anchor="middle">Quality</text>
+<text x="1400.6666666666665" y="684" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Metrics and repeats</text>
+<text x="1400.6666666666665" y="704" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Statistics</text>
+</g>
+<path d="M1484.4444444444443 679L1498.4444444444443 679" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
+<g id="workflow-node-8">
+<rect x="1506.4444444444443" y="613" width="155.55555555555554" height="132" rx="15" fill="#176363" stroke="#176363" stroke-width="1.8"/>
+<text x="1584.2222222222222" y="636" font-size="12.5" font-weight="700" fill="#DBF2EF" text-anchor="middle">OUTPUT</text>
+<text x="1584.2222222222222" y="662" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Foundations</text>
+<text x="1584.2222222222222" y="684" font-size="12.1" font-weight="400" fill="#DBF2EF" text-anchor="middle">Reusable methods</text>
+<text x="1584.2222222222222" y="704" font-size="12.1" font-weight="400" fill="#DBF2EF" text-anchor="middle">Task preparation</text>
+</g>
+</g>
+<g id="band-4-summary">
+<text x="30" y="792" font-size="13.3" font-weight="400" fill="#54738A" text-anchor="start">The seven stages form a learning sequence; only compatible saved arrays establish computational dependencies.</text>
+</g>
+</svg>
