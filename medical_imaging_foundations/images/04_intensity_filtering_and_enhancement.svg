@@ -32,7 +32,7 @@
 </g>
 <text x="358" y="115" font-size="15" font-weight="700" fill="#173453" text-anchor="start">Intensity transforms</text>
 <text x="358" y="148" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Histogram and windowing</text>
-<text x="358" y="174" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Gamma 1.6: difference 0.5925</text>
+<text x="358" y="174" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Gamma, equalisation and CLAHE</text>
 <text x="690" y="115" font-size="15" font-weight="700" fill="#173453" text-anchor="start">Spatial filtering</text>
 <text x="690" y="148" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Mean, Gaussian, median</text>
 <text x="690" y="174" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Bilateral and boundaries</text>
@@ -75,10 +75,10 @@
 <text x="454" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">CLAHE</text>
 <path d="M500.33333333333337 409.5L510.33333333333337 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
 <rect x="513.3333333333334" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
-<text x="556.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Local contrast</text>
-<text x="308" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Input mean difference: 0.6140</text>
-<text x="308" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Gamma and equalisation</text>
-<text x="308" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">CLAHE (24 × 24): difference 0.2292</text>
+<text x="556.6666666666667" y="406" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle"><tspan x="556.6666666666667">Local</tspan><tspan x="556.6666666666667" dy="14">contrast</tspan></text>
+<text x="308" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Input FG–BG mean gap: 0.6140</text>
+<text x="308" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Gamma 1.6: gap 0.5925</text>
+<text x="308" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">CLAHE (24 × 24): gap 0.2292</text>
 </g>
 <g id="evidence-panel-2">
 <rect x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
@@ -123,7 +123,7 @@
 <text x="1130" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Laplacian</text>
 <path d="M1176.3333333333335 409.5L1186.3333333333335 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
 <rect x="1189.3333333333333" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
-<text x="1232.6666666666665" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Signed response</text>
+<text x="1232.6666666666665" y="406" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle"><tspan x="1232.6666666666665">Signed</tspan><tspan x="1232.6666666666665" dy="14">response</tspan></text>
 <text x="984" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Canny: 100% boundary coverage</text>
 <text x="984" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">60.54% detections outside tolerance</text>
 <text x="984" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Two grid steps; not physical mm</text>
@@ -147,7 +147,7 @@
 <text x="1648" y="426" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="end">0.003065</text>
 <text x="1320" y="466" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Gaussian σ=1 has lowest global MSE</text>
 <text x="1320" y="486" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Bilateral has lowest boundary MSE</text>
-<text x="1320" y="506" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Gaussian σ=2: highest SSIM 0.8652</text>
+<text x="1320" y="506" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">σ=2: best SSIM 0.8652; edge MSE 0.04575</text>
 </g>
 <rect x="301" y="540" width="1361" height="25" rx="12" fill="#E0F2EC" stroke="#D3EAE2" stroke-width="1.5"/>
 <text x="316" y="557" font-size="12.1" font-weight="700" fill="#173453" text-anchor="start">Recorded synthetic comparisons: global MSE, SSIM and boundary fidelity support different interpretations.</text>
