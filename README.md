@@ -2,13 +2,13 @@
 
 A research and learning programme in medical imaging, from first principles of image formation and classical computer vision to advanced recognition, registration, temporal imaging, inverse problems, reconstruction, quantitative imaging, scientific modelling, computational pathology, foundation models and trustworthy AI. The programme combines mathematical and biomedical foundations, explanatory notebooks, reusable Python code and task-specific scientific evaluation.
 
-**Status:** Blueprint V9 scientific architecture approved: 12 active subprojects and 77 planned notebooks. Stage B establishes the repository scaffold and shared engineering infrastructure only. Planned V9 notebooks are not yet implemented as V9 stages. The 39 newer notebooks are preserved implementation candidates, with no recorded execution counts or stored outputs in the Stage A inspection; they are not verified V9 results. Nine original Keras notebooks have historical recorded outputs, not independently reproduced results.
+**Status:** Blueprint V9 defines 12 active studies and 77 planned notebooks. The seven MIP01 foundations notebooks provide current scientific implementations and saved synthetic numerical evidence. Other V9 studies retain their own development status; the preserved earlier notebooks are implementation references, not automatically V9 evidence.
 
 ## Research and learning programme
 
 | ID | Approved study | Planned notebooks | Existing material / status | Study documentation |
 | --- | --- | ---: | --- | --- |
-| MIP01 | Medical Imaging Foundations | 7 | Seven V9 notebooks implemented; stages 01–02 executed and saved evidence reviewed; stages 03–07 await execution. | [README](medical_imaging_foundations/README.md) · [Methods](medical_imaging_foundations/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_imaging_foundations/images/study_overview.svg) |
+| MIP01 | Medical Imaging Foundations | 7 | Seven V9 notebooks with saved numerical evidence; controlled synthetic foundations programme. | [README](medical_imaging_foundations/README.md) · [Methods](medical_imaging_foundations/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_imaging_foundations/images/study_overview.svg) |
 | MIP02 | Medical Image Classification | 5 | Four preserved notebooks; PathMNIST class prior, HOG/colour, CNN, ResNet-18, ViT and DINOv2 candidates. | [README](medical_image_classification/README.md) · [Methods](medical_image_classification/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_image_classification/images/study_overview.svg) |
 | MIP03 | Medical Image Segmentation | 7 | Original nine Keras notebooks preserved independently; new PyTorch programme planned. | [README](medical_image_segmentation/README.md) · [Methods](medical_image_segmentation/RESEARCH_METHODS_AND_EVIDENCE.md) |
 | MIP04 | Medical Object Detection & Landmark Localisation | 5 | Four preserved notebooks; Kvasir-SEG HOG, Faster R-CNN, RetinaNet, YOLO11n and DETR candidates. | [README](medical_object_detection/README.md) · [Methods](medical_object_detection/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_object_detection/images/study_overview.svg) |
@@ -59,7 +59,7 @@ Each active study has a README and principal research methods and evidence docum
 
 ## Getting started
 
-The V9 development programme is planned, not runnable as a completed pipeline. Readers may inspect the existing implementation candidates using the following links. Their experimental protocols and environment requirements are historical to the current plan; no new execution or result is implied.
+The V9 programme is developed study by study rather than as a single pipeline. Begin with the foundations notebooks; the remaining links identify existing implementations or planned study entry points according to each study's current documentation.
 
 - MIP01: [Mathematical and Computational Foundations of Digital Images](medical_imaging_foundations/code/notebooks/01_mathematical_computational_foundations.ipynb).
 - MIP02: [Medical Image Classification, existing Notebook 01](medical_image_classification/code/notebooks/01_data_inspection_and_protocol.ipynb).
