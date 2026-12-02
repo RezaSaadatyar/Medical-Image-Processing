@@ -22,7 +22,7 @@ This repository contains code and resources for processing and analyzing medical
    - Begin with `01_fundamental.ipynb` for basics.
    - Progress through the U-Net (`02_unet.ipynb`, `03_projects_unet.ipynb`) and ResUNet (`06_resunet.ipynb`, `07_projects_resunet.ipynb`) notebooks for model training and projects.
    - Use `04_unet++.ipynb` and `08_resunet++.ipynb` for advanced implementations.
-3. Use the Data/ directory datasets for training and evaluation.
+3. Acquire the permitted datasets for training and evaluation; restore the historical dataset layout under the current `data/` directory. See [dataset inventory and access guidance](../data/README.md).
 4. Utility scripts in Code/Functions/ can be imported into notebooks for preprocessing, evaluation, and visualization.
 
 ## Overview

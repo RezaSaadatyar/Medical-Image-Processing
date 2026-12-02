@@ -4,11 +4,11 @@ This account indexes the existing segmentation implementation without claiming n
 
 ## 1. Research Objective and Scope
 
-Explore medical image segmentation using U-Net-family architectures. The historical notebooks and artefacts are retained unchanged.
+Explore medical image segmentation using U-Net-family architectures. The historical algorithms and artefacts are retained; only the dataset-root casing in notebook sources has been corrected.
 
 ## 2. Data Sources, Cohort and Target Definitions
 
-The existing repository contains image and mask collections in [Data](../Data/). Original sources, patient-level identities, licences and label definitions have not been fully audited.
+The historical [data inventory](../data/README.md) describes image and mask collections; no original datasets are tracked. Original sources, patient-level identities, licences and label definitions have not been fully audited.
 
 ## 3. Data Preparation and Representations
 
@@ -24,7 +24,7 @@ The repository retains U-Net, U-Net++, ResUNet and ResUNet++ implementations in 
 
 ## 6. Results and Comparative Analysis
 
-Existing training logs and Keras models are retained in [Results](../Results/). No new numerical comparisons are reported.
+Existing historical training logs are retained in [Results](../Results/); model weights are not tracked. No new numerical comparisons are reported.
 
 ## 7. Robustness, Uncertainty and Additional Analyses
 
@@ -32,7 +32,7 @@ No additional robustness, uncertainty or external evaluation has been performed 
 
 ## 8. Current Outputs and Reproducibility
 
-Original code, datasets, figures and model artefacts are preserved. Several notebook dependencies require further inspection before moving files or establishing a portable execution path. Historical documentation is retained separately.
+Original scientific code, figures and historical results are preserved; permitted original datasets must be acquired separately. Several notebook dependencies require further inspection before moving files or establishing a portable execution path. Historical documentation is retained separately.
 
 ## 9. Discussion, Limitations and Future Work
 

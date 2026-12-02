@@ -1,0 +1,3 @@
+# Study-specific package already specified by the preserved notebooks.
+-r ../requirements.txt
+medmnist==3.0.2

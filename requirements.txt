@@ -1,13 +1,16 @@
-# Classification study only; legacy TensorFlow notebooks have separate needs.
-# Use the existing compatible Colab PyTorch/torchvision pair.
-torch
-torchvision
-medmnist==3.0.2
-transformers>=4.40,<5
+# Common scientific and notebook environment for MIP and MMAI.
+# Use the existing compatible Colab PyTorch/CUDA and torchvision installation.
+# This is a dependency specification, not an instruction to reinstall or upgrade.
+# Install only missing, compatible dependencies required by the current stage.
 numpy
 pandas
 scipy
 scikit-learn
 matplotlib
-Pillow
+ipython
 psutil
+torch
+torchvision
+Pillow
+pyarrow
+pytest

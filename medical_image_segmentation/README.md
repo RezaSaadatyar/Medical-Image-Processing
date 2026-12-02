@@ -8,7 +8,7 @@ This existing TensorFlow/Keras project contains U-Net, U-Net++, ResUNet and ResU
 
 ## 1. Dataset and Experimental Protocol
 
-The original [Data directory](../Data/) includes brain tumour, breast cancer, membrane, polyp and retinal vessel image/mask collections, grayscale images and augmentation files. Dataset provenance, licensing and independent split definitions need verification before comparative scientific claims.
+The historical inventory in [data/README.md](../data/README.md) describes brain tumour, breast cancer, membrane, polyp and retinal vessel image/mask collections, grayscale images and augmentation files. Dataset provenance, licensing and independent split definitions need verification before comparative scientific claims.
 
 ## 2. Experimental Programme
 
@@ -16,16 +16,16 @@ The [nine original notebooks](../Code/) progress from image fundamentals to U-Ne
 
 ## 3. Main Results
 
-Existing [Results](../Results/) contains training logs and model artefacts for the membrane examples. No new segmentation results have been calculated or verified.
+Existing [Results](../Results/) contains historical training logs for the membrane examples. No new segmentation results have been calculated or verified.
 
 ## 4. Running and Reviewing the Study
 
-Use the original notebook paths and the legacy TensorFlow/Keras environment. Some notebook paths are Windows-specific; they have not been rewritten. See [original repository documentation](ORIGINAL_README.md) for historical context. This study is not part of the new classification Colab pipeline.
+Use the original notebook paths and the legacy TensorFlow/Keras environment. Some notebook paths are Windows-specific; only the dataset-root casing has been corrected. The historical environment is separate from new PyTorch development; permitted datasets must be acquired before any rerun. See [original repository documentation](ORIGINAL_README.md) for historical context. This study is not part of the new classification Colab pipeline.
 
 ## 5. Files and Saved Outputs
 
-[Code](../Code/), [Data](../Data/), [Image](../Image/), and [Results](../Results/) retain the original assets.
+[Code](../Code/), [data](../data/), [Image](../Image/), and [Results](../Results/) retain the original assets.
 
 ## 6. Interpretation and Scope
 
-This is existing segmentation implementation evidence. A future dependency-aware migration will require inspecting all notebook code and verifying portable paths, imports, data provenance and evaluation before changing their location.
+This is existing segmentation implementation evidence. The original implementation remains independent until relevant PyTorch replacements have been completed and verified. Any later removal needs separate approval after checking useful content and replacement coverage; portable paths, data provenance and evaluation still require verification.

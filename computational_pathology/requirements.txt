@@ -1,14 +1,8 @@
-torch
-torchvision
-numpy
-pandas
-scipy
-scikit-learn
+# Study-specific dependencies; preserve the compatible Colab runtime.
+# The root file supplies common scientific and notebook dependencies.
+-r ../requirements.txt
 scikit-image
-Pillow
-matplotlib
 huggingface-hub
 joblib
 openslide-python>=1.4
 openslide-bin
-psutil

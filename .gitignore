@@ -1,26 +1,61 @@
-__pycache__/
-.ipynb_checkpoints/
-*.py[cod]
-.venv/
-medical_image_classification/output/*.pt
-medical_image_classification/output/*.pth
-medical_image_classification/output/*.npz
-medical_image_classification/output/*.zip
-Data/raw/pathmnist/
-Data/processed/pathmnist/
+# Runtime-only data and caches. Track only the reviewed data guide.
+# The case-insensitive pattern also protects any obsolete local Data directory.
+/[Dd]ata/*
+!/data/README.md
+**/data/raw/
+**/data/processed/
+**/.cache/
+**/checkpoints/
+**/models/
+**/wandb/
+**/runs/
+**/lightning_logs/
+**/restricted/
+**/private/
 
-# Runtime medical data; retain the tracked historical inventory.
-/Data/*
-!/Data/README.md
-
-# Local model weights and transfer archives across active study outputs.
-**/output/**/*.pt
-**/output/**/*.pth
-**/output/**/*.ckpt
-**/output/**/*.safetensors
-**/output/**/*.zip
-
-# Local credentials and environment files.
+# Credentials and local configuration
 .env
 .env.*
 !.env.example
+.netrc
+credentials*
+secrets*
+*.pem
+*.key
+*.p12
+*.token
+
+# Python, notebook and environment caches
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.envrc
+
+# Model weights, local serialised models, transfer archives and temporary files
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.pkl
+*.pickle
+*.joblib
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db
+
+# Study output/ directories are not blanket-ignored.
+# Track only reviewed, permitted, relevant artefacts <= 50,000,000 bytes.
+# File size, licensing, privacy and content require explicit pre-commit review.
+# Keep directory markers trackable; do not force-add excluded data.

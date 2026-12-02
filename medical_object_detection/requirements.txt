@@ -1,14 +1,8 @@
-# Retain a compatible Colab PyTorch/torchvision pair.
-torch
-torchvision
-numpy
-pandas
-scipy
-scikit-learn
+# Study-specific dependencies; preserve the compatible Colab runtime.
+# The root file supplies common scientific and notebook dependencies.
+-r ../requirements.txt
 scikit-image
 opencv-python-headless
-matplotlib
-Pillow
 joblib
 pycocotools
 transformers>=4.46,<5

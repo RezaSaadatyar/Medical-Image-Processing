@@ -25,16 +25,16 @@ A research and learning programme in medical imaging, from first principles of i
 
 ## Preserved independent implementations
 
-- [Original segmentation notebooks](Code/), [functions](Code/Functions/), [original README](medical_image_segmentation/ORIGINAL_README.md), [original images](Image/), [historical data inventory](Data/README.md) and [historical training logs](Results/) stay in place. The remote baseline contains the historical CSV logs, not tracked raw datasets or model weights. Historical outputs are not results of V9 protocols.
+- [Original segmentation notebooks](Code/), [functions](Code/Functions/), [original README](medical_image_segmentation/ORIGINAL_README.md), [original images](Image/), [historical data inventory](data/README.md) and [historical training logs](Results/) stay in place. The remote baseline contains the historical CSV logs, not tracked raw datasets or model weights. Historical outputs are not results of V9 protocols.
 - [Volumetric Medical Image Analysis](volumetric_medical_image_analysis/README.md) ([methods](volumetric_medical_image_analysis/RESEARCH_METHODS_AND_EVIDENCE.md), [workflow](volumetric_medical_image_analysis/images/study_overview.svg)) remains a separate preserved implementation: four MSD spleen CT candidates comparing 2D, 2.5D, 3D U-Net and UNETR with native-grid metrics; execution pending at Stage A. Its science may later inform MIP03 and MIP05; it is not a thirteenth active V9 study.
-- Existing study notebooks, source modules, tests, figures, requirements and documentation are retained in place. Do not treat matching stage numbers as compatible output contracts. Review dependencies and avoid overlapping output/ZIP prefixes before developing corresponding V9 notebooks.
+- Existing study notebooks, source modules, tests, figures and documentation are retained in place, with only necessary data-path and infrastructure documentation corrections. Study-specific requirements are separated from the common environment. Do not treat matching stage numbers as compatible output contracts. Review dependencies and avoid overlapping output/ZIP prefixes before developing corresponding V9 notebooks.
 
 ## Repository structure
 
 ```text
 Medical-Image-Processing/
 ├── Code/                         # Original segmentation notebooks and functions
-├── Data/                         # Historical inventory; retain exact casing
+├── data/                         # Historical inventory and runtime data guidance
 ├── Image/                        # Original segmentation graphics
 ├── Results/                      # Historical training logs
 ├── python_modules/core/          # Shared setup, sync, device, plotting, ZIP helpers
@@ -51,7 +51,7 @@ Medical-Image-Processing/
 ├── medical_vision_foundation_models/  # MIP11
 ├── trustworthy_medical_imaging_ai/  # MIP12
 ├── volumetric_medical_image_analysis/  # Independently preserved
-├── requirements.txt              # Existing classification environment
+├── requirements.txt              # Common scientific and notebook environment
 └── LICENSE
 ```
 
@@ -71,11 +71,13 @@ The V9 development programme is planned, not runnable as a completed pipeline. R
 - MIP12: [Trustworthy & Explainable Medical Imaging AI, existing Notebook 01](trustworthy_medical_imaging_ai/code/notebooks/01_protocol_and_reference.ipynb).
 - Preserved volumetric reference: [existing Notebook 01](volumetric_medical_image_analysis/code/notebooks/01_volumetric_geometry_and_data_protocol.ipynb).
 
-For future authorised development, use Colab or VS Code connected to Colab, with separate repository setup and grouped imports. Reuse the seven shared modules from the pinned [engineering reference](https://github.com/RezaSaadatyar/Eye-Tracking-Neurocognitive-Intelligence/tree/a65444782cf109d041eebadd7a364aa703f34ab2/python_modules/core). Use `setup_colab` from `python_modules.core.colab_setup` and the established helper imports; keep one import namespace per module, especially the stateful setup/synchronisation helpers. Retain compatible runtime PyTorch/torchvision pairs; the existing root requirements are classification-specific and study requirements remain separate. PyTorch is the exclusive framework for new deep learning; appropriate NumPy, SciPy, pandas, scikit-learn, OpenCV, SimpleITK, NiBabel and other scientific libraries remain valid for classical methods. Original TensorFlow/Keras implementations retain their historical environment.
+For future authorised development, use Colab or VS Code connected to Colab, with separate repository setup and grouped imports. Select CPU or GPU according to the actual computation. The infrastructure harmonisation has not executed research notebooks or validated the GPU runtime. Reuse the seven shared modules from the pinned [engineering reference](https://github.com/RezaSaadatyar/Eye-Tracking-Neurocognitive-Intelligence/tree/a65444782cf109d041eebadd7a364aa703f34ab2/python_modules/core). Use `setup_colab` from `python_modules.core.colab_setup` and the established helper imports; keep one import namespace per module, especially the stateful setup/synchronisation helpers. Use the [common requirements](requirements.txt) and existing study-specific requirements where needed. Preserve compatible Colab PyTorch/CUDA and torchvision installations; install only missing compatible packages required by the current stage, without routine upgrades. PyTorch is the exclusive framework for new deep learning; appropriate NumPy, SciPy, pandas, scikit-learn, OpenCV, SimpleITK, NiBabel and other scientific libraries remain valid for classical methods. Original TensorFlow/Keras implementations retain their historical environment.
 
-Acquire verified, licensed data at runtime; use compatible shared raw caches and distinct task-specific splits and preprocessing. Existing PathMNIST, Kvasir-SEG, paired CT, MSD, CAMUS and CAMELYON17-WILDS examples require their respective source terms, access and storage checks. Keep `Data/` casing, raw medical data, restricted derivatives, credentials and checkpoints out of public Git. Colab access is not permission to process restricted data. Keep flat stage-prefixed restorable outputs; use permitted caches for large or multi-file assets and publish only authorised, non-sensitive results. Reruns replace owned current outputs; downstream stages read compatible files explicitly.
+Acquire verified, licensed data at runtime; use compatible shared raw caches and distinct task-specific splits and preprocessing. Existing PathMNIST, Kvasir-SEG, paired CT, MSD, CAMUS and CAMELYON17-WILDS examples require their respective source terms, access and storage checks. Use lowercase `data/`; see the [data guide](data/README.md). Keep original and processed datasets, patient-identifiable information, restricted artefacts, credentials, checkpoints and temporary ZIPs out of Git. Colab access is not permission to process restricted data. Keep flat stage-prefixed restorable outputs; use permitted caches for large or multi-file assets and publish eligible figures, tables, metrics and derived features only after checking actual content, permissions, privacy, relevance and size. Every newly committed or updated file must be at most **50,000,000 bytes** (inclusive); review actual staged sizes before commit and push. Larger files remain in permitted storage. Git ignore rules do not enforce size or grant publication permission. Reruns replace owned current outputs; downstream stages read compatible files explicitly.
 
 ## Related programme and scientific boundary
+
+Complete Medical Image Processing, then perform its final scientific and repository review, before beginning scientific development of Multimodal Medical AI. Reuse suitable validated imaging methods and artefacts under the agreed interface; no speculative integration pipeline is created. The historical Keras segmentation implementation remains independent until its relevant PyTorch replacements are completed and verified; any later removal needs separate approval.
 
 [Multimodal Medical AI](https://github.com/RezaSaadatyar/Multimodal-Medical-AI) owns matched image–text, image–clinical and image–omics fusion, language, outcome/state modelling, evidence and agent orchestration. MIP owns imaging physics, image-only models and encoders, geometry, reconstruction and quantitative imaging. Planned versioned exports will carry permitted study/subject keys, modality, acquisition and available-at times, physical frames and units, feature/model/data versions, QC, uncertainty and observed/estimated/simulated status. No interface exporter, consumer or clinical pipeline is implemented by the scaffold.
 

@@ -1,14 +1,7 @@
-# Study-specific dependencies; use Colab's compatible torch/torchvision pair.
+# Study-specific dependencies; preserve the compatible Colab runtime.
+# The root file supplies common scientific and notebook dependencies.
+-r ../requirements.txt
 medmnist==3.0.2
 transformers>=4.40,<5
 scikit-image>=0.23
-scikit-learn
 joblib
-numpy
-pandas
-scipy
-matplotlib
-Pillow
-psutil
-torch
-torchvision

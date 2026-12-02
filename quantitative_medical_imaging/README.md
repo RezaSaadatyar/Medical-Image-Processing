@@ -41,7 +41,7 @@ Begin with [Medical Imaging Foundations](../medical_imaging_foundations/README.m
 - `images/` and `output/`: curated figures and stage-owned outputs when available; none generated yet.
 - `tests/`: future study-specific checks.
 
-Use flat, stage-prefixed restorable output files; keep restricted or large artefacts in permitted caches. See the [data guide](../Data/README.md) for historical inventory only and the [repository overview](../README.md) for current policy.
+Use flat, stage-prefixed restorable output files; keep restricted or large artefacts in permitted caches. See the [data guide](../data/README.md) for historical inventory, acquisition and publication policy and the [repository overview](../README.md) for current policy.
 
 ## 6. Interpretation and Scope
 

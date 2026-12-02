@@ -1,12 +1,9 @@
-# CPU-compatible educational imaging tools; retain compatible Colab NumPy.
+# Study-specific dependencies; preserve the compatible Colab runtime.
+# The root file supplies common scientific and notebook dependencies.
+-r ../requirements.txt
 medmnist==3.0.2
 pydicom>=3,<4
 nibabel>=5,<6
-numpy
-scipy
 scikit-image>=0.23
 opencv-python-headless
-pandas
-matplotlib
-Pillow
 h5py

@@ -1,0 +1,6 @@
+# Study-specific packages already specified by the preserved notebooks.
+-r ../requirements.txt
+medmnist==3.0.2
+transformers==4.48.3
+peft==0.14.0
+timm
