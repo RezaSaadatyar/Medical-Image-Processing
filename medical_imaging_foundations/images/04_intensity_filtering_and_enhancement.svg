@@ -84,25 +84,25 @@
 <rect x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
 <path d="M642 272H942Q954 272 954 284V305H630V284Q630 272 642 272Z" fill="#174B70"/>
 <text x="792" y="294" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">Spatial neighbourhoods</text>
-<rect x="646" y="326" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
-<text x="689.3333333333334" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Noisy image</text>
-<path d="M735.6666666666666 347.5L745.6666666666666 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="748.6666666666666" y="326" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
-<text x="792" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Local kernel</text>
-<path d="M838.3333333333333 347.5L848.3333333333333 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="851.3333333333334" y="326" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
-<text x="894.6666666666667" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Estimate</text>
-<rect x="646" y="388" width="86.66666666666667" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
-<text x="689.3333333333334" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Noisy image</text>
-<path d="M735.6666666666666 409.5L745.6666666666666 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="748.6666666666666" y="388" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
-<text x="792" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Median filter</text>
-<path d="M838.3333333333333 409.5L848.3333333333333 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="851.3333333333334" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
-<text x="894.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Estimate</text>
-<text x="646" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Gaussian σ=1: MSE 0.001572</text>
-<text x="646" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Impulse median: MSE 0.0002873</text>
-<text x="646" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Identical input within each condition</text>
+<text x="644" y="323" font-size="11.8" font-weight="700" fill="#506C7E" text-anchor="start">Global MSE (lower is better)</text>
+<text x="644" y="350" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">Gaussian input</text>
+<rect x="757" y="339" width="113" height="12" rx="2" fill="#EAF3FA"/>
+<rect x="757" y="339" width="49.947978064999994" height="12" rx="2" fill="#236CDE"/>
+<text x="940" y="350" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="end">0.008840</text>
+<text x="644" y="381" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">Gaussian σ=1</text>
+<rect x="757" y="370" width="113" height="12" rx="2" fill="#EAF3FA"/>
+<rect x="757" y="370" width="8.88100335" height="12" rx="2" fill="#236CDE"/>
+<text x="940" y="381" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="end">0.001572</text>
+<text x="644" y="412" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">Impulse input</text>
+<rect x="757" y="401" width="113" height="12" rx="2" fill="#EAF3FA"/>
+<rect x="757" y="401" width="105.72645893999999" height="12" rx="2" fill="#E87929"/>
+<text x="940" y="412" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="end">0.018713</text>
+<text x="644" y="443" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">Impulse median</text>
+<rect x="757" y="432" width="113" height="12" rx="2" fill="#EAF3FA"/>
+<rect x="757" y="432" width="1.6232291799999998" height="12" rx="2" fill="#E87929"/>
+<text x="940" y="443" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="end">0.000287</text>
+<text x="644" y="466" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Fixed reference within each noise type</text>
+<text x="644" y="486" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Noise powers are not matched</text>
 </g>
 <g id="evidence-panel-3">
 <rect x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
@@ -132,25 +132,22 @@
 <rect x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
 <path d="M1318 272H1650Q1662 272 1662 284V305H1306V284Q1306 272 1318 272Z" fill="#174B70"/>
 <text x="1484" y="294" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">Fidelity and detail</text>
-<rect x="1322" y="326" width="97.33333333333333" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
-<text x="1370.6666666666667" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Reference</text>
-<path d="M1422.3333333333333 347.5L1432.3333333333333 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="1435.3333333333333" y="326" width="97.33333333333333" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
-<text x="1484" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Difference</text>
-<path d="M1535.6666666666665 347.5L1545.6666666666665 347.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="1548.6666666666667" y="326" width="97.33333333333333" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
-<text x="1597.3333333333335" y="352" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">MSE / SSIM</text>
-<rect x="1322" y="388" width="97.33333333333333" height="43" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1"/>
-<text x="1370.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Known mask</text>
-<path d="M1422.3333333333333 409.5L1432.3333333333333 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="1435.3333333333333" y="388" width="97.33333333333333" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
-<text x="1484" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Edge band</text>
-<path d="M1535.6666666666665 409.5L1545.6666666666665 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
-<rect x="1548.6666666666667" y="388" width="97.33333333333333" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
-<text x="1597.3333333333335" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Local error</text>
-<text x="1322" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Gaussian: bilateral edge MSE 0.003065</text>
-<text x="1322" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Gaussian σ=2: SSIM 0.8652</text>
-<text x="1322" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Impulse median: SSIM 0.9951</text>
+<text x="1320" y="323" font-size="11.8" font-weight="700" fill="#506C7E" text-anchor="start">Gaussian-noise boundary-band MSE</text>
+<text x="1320" y="350" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">Noisy input</text>
+<rect x="1429" y="339" width="145" height="12" rx="2" fill="#EAF3FA"/>
+<rect x="1429" y="339" width="53.346892" height="12" rx="2" fill="#236CDE"/>
+<text x="1648" y="350" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="end">0.009198</text>
+<text x="1320" y="388" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">Gaussian σ=1</text>
+<rect x="1429" y="377" width="145" height="12" rx="2" fill="#EAF3FA"/>
+<rect x="1429" y="377" width="137.72349400000002" height="12" rx="2" fill="#E87929"/>
+<text x="1648" y="388" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="end">0.023745</text>
+<text x="1320" y="426" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="start">Bilateral</text>
+<rect x="1429" y="415" width="145" height="12" rx="2" fill="#EAF3FA"/>
+<rect x="1429" y="415" width="17.774215999999996" height="12" rx="2" fill="#168C5B"/>
+<text x="1648" y="426" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="end">0.003065</text>
+<text x="1320" y="466" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Gaussian σ=1 has lowest global MSE</text>
+<text x="1320" y="486" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Bilateral has lowest boundary MSE</text>
+<text x="1320" y="506" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Gaussian σ=2: highest SSIM 0.8652</text>
 </g>
 <rect x="301" y="540" width="1361" height="25" rx="12" fill="#E0F2EC" stroke="#D3EAE2" stroke-width="1.5"/>
 <text x="316" y="557" font-size="12.1" font-weight="700" fill="#173453" text-anchor="start">Recorded synthetic comparisons: global MSE, SSIM and boundary fidelity support different interpretations.</text>
