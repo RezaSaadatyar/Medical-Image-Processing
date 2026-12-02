@@ -1,0 +1,43 @@
+modality,condition,quantity,value,unit,reference,reference_kind,absolute_error
+generic,Sampled Gaussian PSF,FWHM,2.3553362802195856,mm,2.3548200450309493,analytical,0.0005162351886363048
+X-ray,"0.02 /mm, 50 mm",transmission fraction,0.36787944117144233,1,0.36787944117144233,analytical,0.0
+X-ray,I0=100,count mean,36.7166,counts,36.787944117144235,population,0.0713441171442355
+X-ray,I0=100,count SD,6.107580940846367,counts,6.065306597126335,population,0.042274343720031915
+X-ray,I0=100,zero fraction,0.0,1,,descriptive,
+X-ray,I0=1000,count mean,367.621,counts,367.87944117144235,population,0.2584411714423709
+X-ray,I0=1000,count SD,19.31415973717911,counts,19.1801835541645,population,0.13397618301461023
+X-ray,I0=1000,zero fraction,0.0,1,,descriptive,
+X-ray,I0=10000,count mean,3677.5372,counts,3678.7944117144234,population,1.2572117144231925
+X-ray,I0=10000,count SD,60.74435769319082,counts,60.653065971263345,population,0.09129172192747603
+X-ray,I0=10000,zero fraction,0.0,1,,descriptive,
+CT,15 views,MSE,0.017968075746618184,intensity^2,,descriptive,
+CT,45 views,MSE,0.0016316064779053976,intensity^2,,descriptive,
+CT,180 views,MSE,0.001010758305217595,intensity^2,,descriptive,
+MRI,3 T,Larmor frequency,127.74,MHz,127.74,analytical,0.0
+MRI,t=T1,recovery fraction,0.6321205588285577,1,0.6321205588285577,analytical,0.0
+MRI,t=T2,remaining fraction,0.36787944117144233,1,0.36787944117144233,analytical,0.0
+MRI,A; TR=500; TE=15,relative spin echo signal,0.46873454861899555,1,,descriptive,
+MRI,A; TR=2000; TE=100,relative spin echo signal,0.27628402664304375,1,,descriptive,
+MRI,A; TR=2500; TE=15,relative spin echo signal,0.8161759721028157,1,,descriptive,
+MRI,B; TR=500; TE=15,relative spin echo signal,0.25561122511856904,1,,descriptive,
+MRI,B; TR=2000; TE=100,relative spin echo signal,0.2996362284007025,1,,descriptive,
+MRI,B; TR=2500; TE=15,relative spin echo signal,0.656721277126969,1,,descriptive,
+MRI,TR=500; TE=15,signed A-B signal contrast,0.2131233235004265,1,,descriptive,
+MRI,TR=2000; TE=100,signed A-B signal contrast,-0.02335220175765873,1,,descriptive,
+MRI,TR=2500; TE=15,signed A-B signal contrast,0.15945469497584663,1,,descriptive,
+MRI,full Fourier coefficients,maximum reconstruction error,5.702980140125322e-16,intensity,0.0,analytical,5.702980140125322e-16
+MRI,central 33×33 coefficients,MSE,0.008356045066923988,intensity^2,,descriptive,
+MRI,central 33×33 coefficients,maximum imaginary residual,1.612903972947648e-16,intensity,0.0,analytical,1.612903972947648e-16
+ultrasound,15 mm reflector,sampled peak depth,15.03003003003003,mm,15.0,generating parameter,0.03003003003003002
+ultrasound,30 mm reflector,sampled peak depth,29.982982982982985,mm,30.0,generating parameter,0.017017017017014524
+ultrasound,45 mm reflector,sampled peak depth,45.013013013013015,mm,45.0,generating parameter,0.013013013013015495
+ultrasound,40 microseconds,depth,30.8,mm,30.8,analytical,0.0
+ultrasound,"5 MHz, 0.2 m/s, 60 deg",Doppler shift,649.3506493506494,Hz,649.3506493506494,analytical,0.0
+generic decay,1 half-lives,remaining activity fraction,0.5,1,0.5,analytical,0.0
+generic decay,2 half-lives,remaining activity fraction,0.25,1,0.25,analytical,0.0
+PET,synthetic count projection,mean count,315.37526041666666,counts,,descriptive,
+SPECT,synthetic count projection,mean count,89.326171875,counts,,descriptive,
+OCT,uniform k sampling,depth grid spacing,4.487989505129442,µm,4.487989505129442,analytical,0.0
+OCT,reflector 30,peak depth,31.415926535906095,µm,30.0,generating parameter,1.4159265359060953
+OCT,reflector 75,peak depth,76.29582158720052,µm,75.0,generating parameter,1.2958215872005212
+microscopy,550 nm; NA=1.2,Rayleigh lateral resolution,0.27958333333333335,µm,0.27958333333333335,analytical,0.0
