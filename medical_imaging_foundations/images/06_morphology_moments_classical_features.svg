@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc"><title id="title">MATHEMATICAL MORPHOLOGY, IMAGE MOMENTS AND CLASSICAL FEATURES</title><desc id="desc">MIP01.06 | Binary regions, invariant descriptors, orthogonal bases and texture. Conceptual methods, not measured results.</desc><defs><style>text{font-family:DejaVu Sans,Arial,sans-serif}</style><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#245E9D"/></marker></defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc"><title id="title">MATHEMATICAL MORPHOLOGY, IMAGE MOMENTS AND CLASSICAL FEATURES</title><desc id="desc">MIP01.06 | Binary regions, invariant descriptors, orthogonal bases and texture. Method schematics and recorded synthetic feature evidence.</desc><defs><style>text{font-family:DejaVu Sans,Arial,sans-serif}</style><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#245E9D"/></marker></defs>
 <rect x="0" y="0" width="1700" height="816" rx="20" fill="#F4F9FD" stroke="none" stroke-width="1"/>
 <g id="band-0-header">
 <text x="30" y="38" font-size="23" font-weight="700" fill="#173453" text-anchor="start">MATHEMATICAL MORPHOLOGY, IMAGE MOMENTS AND CLASSICAL FEATURES</text>
@@ -47,14 +47,14 @@
 <rect x="24" y="258" width="1652" height="314" rx="16" fill="#EDF6FB" stroke="#B4CFE0" stroke-width="1.5"/>
 <g id="analysis-focus">
 <rect x="38" y="272" width="238" height="32" rx="9" fill="#173453" stroke="#173453" stroke-width="1.5"/>
-<text x="157" y="293" font-size="13.2" font-weight="700" fill="#FFFFFF" text-anchor="middle">SCIENTIFIC METHODS</text>
+<text x="157" y="293" font-size="13.2" font-weight="700" fill="#FFFFFF" text-anchor="middle">SYNTHETIC EVIDENCE</text>
 <rect x="38" y="312" width="238" height="215" rx="10" fill="#F7FAFD" stroke="#DFEAF0" stroke-width="1.5"/>
 <text x="54" y="344" font-size="16.5" font-weight="700" fill="#173453" text-anchor="start">Analysis focus</text>
 <text x="54" y="389" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Separate image and mask</text>
 <text x="54" y="416" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Control descriptor settings</text>
 <text x="54" y="443" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Check transformation effects</text>
 <text x="54" y="470" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Compare reconstruction error</text>
-<text x="54" y="508" font-size="11.5" font-weight="700" fill="#506C7E" text-anchor="start">Conceptual; not measured</text>
+<text x="54" y="508" font-size="11.5" font-weight="700" fill="#506C7E" text-anchor="start">Fixed synthetic inputs</text>
 </g>
 <g id="evidence-panel-1">
 <rect x="292" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
@@ -76,9 +76,9 @@
 <path d="M500.33333333333337 409.5L510.33333333333337 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
 <rect x="513.3333333333334" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
 <text x="556.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Regions</text>
-<text x="308" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Erosion, dilation and opening</text>
-<text x="308" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Connected regions and watershed</text>
-<text x="308" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Overlap and local error maps</text>
+<text x="308" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Corrupted / cleaned Dice: 0.980 / 0.994</text>
+<text x="308" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Otsu Dice 0.9989; local 0.5169</text>
+<text x="308" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Binary overlap, not instance accuracy</text>
 </g>
 <g id="evidence-panel-2">
 <rect x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
@@ -100,9 +100,9 @@
 <path d="M838.3333333333333 409.5L848.3333333333333 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
 <rect x="851.3333333333334" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
 <text x="894.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Difference</text>
-<text x="646" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Central and normalised moments</text>
-<text x="646" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Hu and disc-moment magnitudes</text>
-<text x="646" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Discrete rotation / scale effects</text>
+<text x="646" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Hu translation: relative change 9.12 × 10⁻¹⁸</text>
+<text x="646" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Zernike rotation: change 0.0302%</text>
+<text x="646" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Zernike translation: change 57.76%</text>
 </g>
 <g id="evidence-panel-3">
 <rect x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
@@ -124,9 +124,9 @@
 <path d="M1176.3333333333335 409.5L1186.3333333333335 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
 <rect x="1189.3333333333333" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
 <text x="1232.6666666666665" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Approximation</text>
-<text x="984" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Legendre, Tchebichef, Krawtchouk</text>
-<text x="984" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Hahn and orthogonal projection</text>
-<text x="984" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Order-dependent reconstruction</text>
+<text x="984" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">64 coefficients: Hahn global MSE 0.00434</text>
+<text x="984" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">256: Krawtchouk global MSE 0.000493</text>
+<text x="984" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Fixed 24 × 24 reconstruction grid</text>
 </g>
 <g id="evidence-panel-4">
 <rect x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
@@ -148,12 +148,12 @@
 <path d="M1535.6666666666665 409.5L1545.6666666666665 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
 <rect x="1548.6666666666667" y="388" width="97.33333333333333" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
 <text x="1597.3333333333335" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">HOG</text>
-<text x="1322" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">LBP, Gabor and run lengths</text>
-<text x="1322" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Fixed ROI and settings</text>
-<text x="1322" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Noise, blur and gamma sensitivity</text>
+<text x="1322" y="455" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">HOG length: 19,044 elements</text>
+<text x="1322" y="476" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">GLCM contrast: 0.04885 to 5.03075</text>
+<text x="1322" y="497" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="start">Horizontal runs: 432 to 5,269</text>
 </g>
 <rect x="301" y="540" width="1361" height="25" rx="12" fill="#E0F2EC" stroke="#D3EAE2" stroke-width="1.5"/>
-<text x="316" y="557" font-size="12.1" font-weight="700" fill="#173453" text-anchor="start">Conceptual method schematic. Actual numerical results and figures are produced by the notebook and reviewed after execution.</text>
+<text x="316" y="557" font-size="12.1" font-weight="700" fill="#173453" text-anchor="start">Recorded synthetic evidence: overlap, invariance and texture sensitivity are conditional on the defined input and settings.</text>
 </g>
 <g id="band-3-workflow">
 <rect x="24" y="588" width="1652" height="174" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
