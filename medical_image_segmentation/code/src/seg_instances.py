@@ -1,0 +1,286 @@
+# ==================== Presented by: Reza Saadatyar (2026) ====================
+"""Independent microscopy instance and simulated label-efficiency experiments."""
+
+from copy import deepcopy
+from pathlib import Path
+from urllib.request import urlretrieve
+from zipfile import ZipFile
+import numpy as np
+import pandas as pd
+from scipy import ndimage as ndi
+from skimage import feature, filters, morphology, segmentation, draw, transform
+from PIL import Image
+import torch
+from torch import nn
+from torch.nn import functional as F
+from seg_models import UNet
+from seg_losses import loss_value
+from seg_metrics import binary_metrics,instance_metrics
+from seg_training import seed_all
+
+# =========== 01. Independent field images and instance annotations ===========
+def synthetic_field(index,size=64,seed=2026):
+    """Known non-overlapping discs; a teaching proxy for bright nuclei."""
+    rng=np.random.default_rng(seed+index)
+    yy,xx=np.ogrid[:size,:size]
+    labels=np.zeros((size,size),np.int32)
+    for i in range(1,10):
+        for _ in range(60):
+            radius=int(rng.integers(4,10))
+            cy,cx=rng.integers(radius,size-radius,2)
+            mask=(yy-cy)**2+(xx-cx)**2<=radius**2
+            if not np.any(labels[mask]):
+                labels[mask]=i
+                break
+    image=.12+.12*np.sin(xx/12)+.65*(labels>0)+rng.normal(0,.12,labels.shape)
+    return np.clip(image,0,1).astype(np.float32),labels
+
+def _read_bbbc(folder,size):
+    image_files=list((folder/"images").glob("*.png"))
+    if len(image_files)!=1:raise ValueError(f"Ambiguous field image: {folder.name}")
+    image=np.asarray(Image.open(image_files[0]).convert("L"),dtype=np.float32)/255
+    labels=np.zeros(image.shape,np.int32)
+    masks=sorted((folder/"masks").glob("*.png"))
+    if not masks: raise ValueError(f"Missing instance labels: {folder.name}")
+    for i,path in enumerate(masks,1):
+        mask=np.asarray(Image.open(path).convert("L"))>0
+        if mask.shape!=image.shape or np.any(labels[mask]):
+            raise ValueError(f"Misaligned or overlapping annotation: {path.name}")
+        labels[mask]=i
+    x=transform.resize(image,(size,size),order=1,preserve_range=True,anti_aliasing=True)
+    y=transform.resize(labels,(size,size),order=0,preserve_range=True,anti_aliasing=False).astype(np.int32)
+    return x.astype(np.float32),y,len(masks)-len(np.unique(y[y>0]))
+
+def instance_cohort(root,profile="synthetic",limit=90,seed=2026):
+    """Separate image-field protocol; BBBC donor/experiment independence unverified."""
+    rng=np.random.default_rng(seed)
+    items=[]
+    if profile=="synthetic":
+        for i in range(60):
+            x,y=synthetic_field(i,seed=seed)
+            items.append((f"field_{i:03d}",x,y,0))
+    elif profile=="bbbc038":
+        raw=Path(root)/"data"/"raw"/"BBBC038v1"
+        raw.mkdir(parents=True,exist_ok=True)
+        archive=raw/"stage1_train.zip"
+        folder=raw/"stage1_train"
+        if not folder.is_dir():
+            if not archive.is_file():
+                temp=archive.with_suffix(".tmp")
+                urlretrieve("https://data.broadinstitute.org/bbbc/BBBC038/stage1_train.zip",temp)
+                temp.replace(archive)
+            folder.mkdir(exist_ok=True)
+            with ZipFile(archive) as z:
+                for name in z.namelist():
+                    path=(folder/name).resolve()
+                    if not path.is_relative_to(folder.resolve()):
+                        raise ValueError("Unsafe archive path.")
+                z.extractall(folder)
+        paths=sorted(p.parent for p in folder.rglob("images") if p.is_dir() and (p.parent/"masks").is_dir())
+        if len(paths)<5:raise ValueError("BBBC image/mask fields not found.")
+        if limit is not None:
+            paths=[paths[i] for i in sorted(rng.choice(len(paths),min(limit,len(paths)),replace=False))]
+        for p in paths:
+            x,y,lost=_read_bbbc(p,128)
+            items.append((p.name,x,y,lost))
+    else:raise ValueError("Expected synthetic or bbbc038.")
+    ids=[i[0] for i in items]
+    if len(ids)!=len(set(ids)):raise ValueError("Repeated image-field identifiers.")
+    order=rng.permutation(len(items))
+    n=max(1,round(.2*len(items)))
+    roles={int(i):"test" if k<n else "validation" if k<2*n else "train" for k,i in enumerate(order)}
+    table=pd.DataFrame([{"field_id":i[0],"split":roles[k],"source":profile,
+                         "lost_instances_after_resize":i[3]} for k,i in enumerate(items)])
+    parts={s:[(i,x,y) for k,(i,x,y,_) in enumerate(items) if roles[k]==s]
+           for s in ("train","validation","test")}
+    return table,parts
+
+# ======== 02. Classical instance separation and star-convex geometry =========
+def watershed_instances(image):
+    smooth=filters.gaussian(image,1)
+    foreground=smooth>filters.threshold_otsu(smooth)
+    distance=ndi.distance_transform_edt(foreground)
+    peaks=feature.peak_local_max(distance,min_distance=3,labels=foreground)
+    markers=np.zeros(image.shape,np.int32)
+    for i,p in enumerate(peaks,1):markers[tuple(p)]=i
+    return segmentation.watershed(-distance,markers,mask=foreground)
+
+def radial_targets(labels,rays=16,max_radius=64):
+    """Ray marching in pixel units; clipped for elongated non-star-convex objects."""
+    yy,xx=np.indices(labels.shape)
+    radii=np.zeros((rays,*labels.shape),np.float32)
+    obj=np.zeros(labels.shape,np.float32)
+    for i in np.unique(labels[labels>0]):
+        mask=labels==i
+        d=ndi.distance_transform_edt(mask)
+        obj[mask]=d[mask]/max(d.max(),1)
+    for k,theta in enumerate(np.linspace(0,2*np.pi,rays,endpoint=False)):
+        live=labels>0
+        for step in range(1,max_radius+1):
+            r=yy+round(step*np.sin(theta));c=xx+round(step*np.cos(theta))
+            valid=(r>=0)&(r<labels.shape[0])&(c>=0)&(c<labels.shape[1])
+            live &= valid & (labels[np.clip(r,0,labels.shape[0]-1),np.clip(c,0,labels.shape[1]-1)]==labels)
+            radii[k,live]=step
+            if not live.any():break
+    return obj,radii
+
+class RadialNet(nn.Module):
+    """PyTorch educational StarDist-inspired objectness/ray head."""
+    def __init__(self,rays=16):
+        super().__init__()
+        self.net=UNet(width=12,cout=rays+1)
+    def forward(self,x):
+        z=self.net(x)
+        return z[:,:1],F.softplus(z[:,1:])
+
+def decode_radial(objectness,radii,threshold=.35,nms=.3):
+    angles=np.linspace(0,2*np.pi,radii.shape[0],endpoint=False)
+    peaks=feature.peak_local_max(objectness,min_distance=3,threshold_abs=threshold,exclude_border=False)
+    peaks=sorted(peaks,key=lambda p:objectness[tuple(p)],reverse=True)
+    candidates=[];out=np.zeros(objectness.shape,np.int32)
+    for cy,cx in peaks:
+        dist=np.clip(radii[:,cy,cx],1,64)
+        rr,cc=draw.polygon(cy+dist*np.sin(angles),cx+dist*np.cos(angles),shape=out.shape)
+        mask=np.zeros(out.shape,bool);mask[rr,cc]=True
+        if not mask.any():continue
+        if any((mask&old).sum()/(mask|old).sum()>nms for old in candidates):continue
+        candidates.append(mask)
+        out[mask&(out==0)]=len(candidates)
+    return out
+
+@torch.no_grad()
+def radial_predict(model,image,device,threshold=.35):
+    model.eval()
+    p,r=model(torch.as_tensor(image[None,None],device=device))
+    return decode_radial(p[0,0].sigmoid().cpu().numpy(),r[0].cpu().numpy(),threshold)
+
+def train_radial(train,val,device,epochs=5,seed=2026):
+    seed_all(seed)
+    rng=np.random.default_rng(seed)
+    model=RadialNet().to(device)
+    opt=torch.optim.AdamW(model.parameters(),lr=.001)
+    targets=[radial_targets(y) for _,_,y in train]
+    history=[];best=-np.inf;state=None
+    for epoch in range(1,epochs+1):
+        model.train();losses=[]
+        for k in rng.permutation(len(train)):
+            _,x,y=train[k];obj,rad=targets[k]
+            image=torch.tensor(x[None,None],device=device)
+            target=torch.tensor(obj[None,None],device=device)
+            distance=torch.tensor(rad[None],device=device)
+            p,r=model(image)
+            foreground=torch.tensor((y>0)[None,None],device=device)
+            ray_error=(r-distance).abs()*foreground
+            loss=F.binary_cross_entropy_with_logits(p,target)+.1*ray_error.sum()/foreground.sum().clamp_min(1)/r.shape[1]
+            opt.zero_grad();loss.backward();opt.step();losses.append(float(loss.detach()))
+        metric=np.nanmean([instance_metrics(y,radial_predict(model,x,device))["object_f1"] for _,x,y in val])
+        history.append({"epoch":epoch,"loss":np.mean(losses),"validation_object_f1":metric})
+        if np.isfinite(metric) and metric>best:
+            best=metric;state=deepcopy(model.state_dict())
+    if state is None:raise ValueError("Undefined validation instance F1.")
+    model.load_state_dict(state)
+    return model,pd.DataFrame(history)
+
+# ============ 03. Sparse labels and simulated annotation budgets =============
+def scribble_mask(labels,seed=2026):
+    """Simulate foreground skeleton and sparse background labels."""
+    y=labels>0
+    scribble=morphology.skeletonize(y)
+    rng=np.random.default_rng(seed)
+    background=np.argwhere(~ndi.binary_dilation(y))
+    if len(background):
+        chosen=background[rng.choice(len(background),min(100,len(background)),replace=False)]
+        scribble[tuple(chosen.T)]=True
+    return y.astype(np.float32),scribble
+
+def boxes_from_instances(labels):
+    boxes=[]
+    for i in np.unique(labels[labels>0]):
+        points=np.argwhere(labels==i)
+        lo=points.min(0);hi=points.max(0)+1
+        boxes.append((int(lo[0]),int(hi[0]),int(lo[1]),int(hi[1])))
+    return boxes
+
+def box_loss(logits,boxes):
+    p=logits.sigmoid()
+    inside=torch.zeros_like(p,dtype=torch.bool)
+    positives=[]
+    for y0,y1,x0,x1 in boxes:
+        inside[:,:,y0:y1,x0:x1]=True
+        crop=p[:,:,y0:y1,x0:x1]
+        # At least one foreground element along each box projection.
+        positives.append(-torch.log(crop.amax(-1).clamp_min(1e-6)).mean()
+                         -torch.log(crop.amax(-2).clamp_min(1e-6)).mean())
+    outside=F.binary_cross_entropy_with_logits(logits[~inside],torch.zeros_like(logits[~inside])) if (~inside).any() else logits.sum()*0
+    return outside+(torch.stack(positives).mean() if positives else logits.sum()*0)
+
+@torch.no_grad()
+def semantic_probability(model,image,device):
+    model.eval()
+    return model(torch.tensor(image[None,None],device=device)).sigmoid()[0,0].cpu().numpy()
+
+def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026):
+    """Train-only oracle simulator; unlabelled masks never enter optimisation."""
+    seed_all(seed)
+    rng=np.random.default_rng(seed)
+    model=UNet(width=12).to(device)
+    teacher=deepcopy(model).eval()
+    opt=torch.optim.AdamW(model.parameters(),lr=.001)
+    labelled=set(labelled)
+    observed=[(i,x,y) for i,x,y in train if i in labelled]
+    unlabelled=[x for i,x,_ in train if i not in labelled]
+    if not observed:raise ValueError("No labelled development fields.")
+    annotations=0
+    for i,x,y in observed:
+        annotations+=int(scribble_mask(y)[1].sum()) if mode=="scribble" else len(boxes_from_instances(y)) if mode=="box" else y.size
+    history=[];best=-np.inf;state=None
+    for epoch in range(1,epochs+1):
+        model.train();losses=[]
+        for _ in range(steps):
+            i,x,y=observed[int(rng.integers(len(observed)))]
+            image=torch.tensor(x[None,None],device=device)
+            target=torch.tensor((y>0)[None,None],device=device,dtype=torch.float32)
+            logits=model(image)
+            if mode=="scribble":
+                _,valid=scribble_mask(y)
+                loss=loss_value(logits,target,"bce",torch.tensor(valid[None,None],device=device))
+            elif mode=="box":loss=box_loss(logits,boxes_from_instances(y))
+            else:loss=loss_value(logits,target)
+            if mode=="teacher" and epoch>1 and unlabelled:
+                u=torch.tensor(unlabelled[int(rng.integers(len(unlabelled)))][None,None],device=device)
+                with torch.no_grad():soft=teacher(u).sigmoid()
+                student=model((u+torch.randn_like(u)*.05).clamp(0,1))
+                confident=(soft>.9)|(soft<.1)
+                pseudo=F.binary_cross_entropy_with_logits(student[confident],(soft[confident]>.5).float()) if confident.any() else student.sum()*0
+                loss=loss+.3*pseudo+.2*F.mse_loss(student.sigmoid(),soft)
+            opt.zero_grad();loss.backward();opt.step()
+            with torch.no_grad():
+                for a,b in zip(teacher.parameters(),model.parameters()):
+                    a.mul_(.98).add_(b,alpha=.02)
+            losses.append(float(loss.detach()))
+        metric=np.nanmean([binary_metrics(y>0,semantic_probability(model,x,device)>.5)["dice"] for _,x,y in val])
+        history.append({"epoch":epoch,"train_loss":np.mean(losses),"validation_dice":metric})
+        if np.isfinite(metric) and metric>best:
+            best=metric;state=deepcopy(model.state_dict())
+    if state is None:raise ValueError("Undefined validation Dice.")
+    model.load_state_dict(state)
+    return model,pd.DataFrame(history),annotations
+
+def entropy_selection(model,train,initial,budget,device):
+    """Image-level uncertainty acquisition over the unlabelled training pool."""
+    scores=[]
+    for i,x,_ in train:
+        if i in initial:continue
+        p=np.clip(semantic_probability(model,x,device),1e-6,1-1e-6)
+        score=float((-p*np.log(p)-(1-p)*np.log(1-p)).mean())
+        scores.append((score,i))
+    return [i for _,i in sorted(scores,reverse=True)[:budget]]
+
+def cellpose_instances(images,device):
+    """Optional official Cellpose 3 pretrained nuclei inference."""
+    from importlib.metadata import version
+    if not version("cellpose").startswith("3."):
+        raise RuntimeError("This adapter expects Cellpose 3.x; use a separate compatible runtime.")
+    from cellpose import models
+    model=models.Cellpose(gpu=device.type=="cuda",model_type="nuclei")
+    return [model.eval(x,channels=[0,0],diameter=None)[0] for x in images]

@@ -1,39 +1,96 @@
-# Medical Image Segmentation: Research Methods and Evidence
+# Medical Image Segmentation — Research Methods and Evidence
 
-This account indexes the existing segmentation implementation without claiming new experiments. See the [study README](README.md).
+**MIP03 | Blueprint V9 | Initial implementation, empirical evaluation pending**
+
+This document describes the active PyTorch programme. The [original Keras study](ORIGINAL_README.md) and independent [volumetric study](../volumetric_medical_image_analysis/) remain historical or separate evidence, not outputs of this programme.
 
 ## 1. Research Objective and Scope
 
-Explore medical image segmentation using U-Net-family architectures. The historical algorithms and artefacts are retained; only the dataset-root casing in notebook sources has been corrected.
+Study spatial prediction from classical image-derived foreground proposals through encoder–decoder, residual, attention, nested, volumetric and transformer architectures. Compare semantic candidates using the same reference geometry and case assignment. Separately investigate object-level matching and simulated annotation-efficient learning in microscopy fields. Evaluate loss choice, uncertainty, boundary accuracy, topology and controlled distribution stress without conflating educational simulation and clinical validation.
+
+The [study overview](images/study_overview.svg) and stage diagrams explain the intended scientific flow. They are conceptual, not measured results.
 
 ## 2. Data Sources, Cohort and Target Definitions
 
-The historical [data inventory](../data/README.md) describes image and mask collections; no original datasets are tracked. Original sources, patient-level identities, licences and label definitions have not been fully audited.
+| Route | Source and target | Independent unit |
+| --- | --- | --- |
+| Semantic default | 30 seeded ellipsoid-based 3D phantoms; binary foreground, simulated physical affine | Synthetic case |
+| Semantic optional | MSD Task09 Spleen labelled training volumes; spleen foreground vs background; provider Test labels unavailable | Source-volume case, not independently established patient |
+| Instance/label budget default | 60 generated microscopy fields; discrete instance IDs and derived semantic foreground | Synthetic image field |
+| Instance/label budget optional | BBBC038v1 stage-1 labelled fields; individual binary object masks reconstructed as integer IDs; default deterministic subset up to 90 fields | Image field, not confirmed patient/donor |
+
+MSD is selected for aligned volumetric comparison rather than mixing unmatched 2D and 3D datasets. See [MSD](https://medicaldecathlon.com/), [AWS registry](https://registry.opendata.aws/msd/) and [MONAI DecathlonDataset](https://docs.monai.io/en/stable/apps.html#monai.apps.DecathlonDataset). MSD is distributed under CC BY-SA 4.0; verify access and source-specific conditions. [BBBC038v1](https://bbbc.broadinstitute.org/BBBC038) is supplied under CC0. It is selected for explicit instance masks. Inspect actual source metadata, licence and cloud-processing terms before use. BraTS, ACDC, retinal segmentation and Kvasir-SEG are not pooled or treated as acquired; a future source-specific protocol may extend the study with independently verified labels and units. Historical data counts and training logs are not imported.
 
 ## 3. Data Preparation and Representations
 
-The existing image and mask processing helpers are in [Code/Functions](../Code/Functions/). Detailed pipeline and preprocessing verification remain pending.
+The data module creates a seeded case manifest before any slice or patch extraction. The phantom intensity is a noisy heterogeneous field with known foreground ellipsoids; some phantoms contain a small disconnected object. Its spacing is simulated. MSD image and label are reoriented to canonical NIfTI coordinates, checked for matching shape and affine, and require explicit millimetre units. The working grid preserves the centre-to-centre extent of voxel axes. Intensities use linear interpolation and fixed CT clipping to [-150, 250] HU followed by scaling to [0, 1]. Labels use nearest-neighbour interpolation and binary-value checks. Arrays are ZYX; the affine remains XYZ. Physical spacing is obtained from affine axis norms; non-orthogonal geometry is rejected for spacing-only Euclidean distances.
+
+Training samples cases uniformly, may centre patches or slices on Train foreground, applies joint spatial flips and intensity-only perturbation. No reference-derived seeds are supplied to classical inference. 2D uses one slice; 2.5D uses the previous, central and next slices with clamped boundary indices and predicts the central target; 3D uses 32 × 64 × 64 patches and overlapping Gaussian-weighted sliding-window logit inference. Every semantic prediction returns to the common working grid. Native-grid boundary evaluation is not claimed.
+
+Microscopy masks retain object IDs using nearest-neighbour resizing; lost IDs are counted. No physical spacing is inferred. Scribbles and boxes are simulated from selected training references, not manually timed annotations.
 
 ## 4. Experimental Design and Evaluation
 
-The original notebooks include model training and segmentation evaluation. Independent split validity and full-cohort evaluation have not been independently established.
+The semantic case split is approximately 60/20/20 (Train/Validation/Test), deterministic seed 2026. Synthetic cases are independent generated examples; MSD grouping is by source case. Stage 01 stores the protocol and classical Validation evidence. Stages 02–05 train on Train and select checkpoint by case-mean Validation Dice; raw probability threshold is selected on Validation from {0.3, 0.4, 0.5, 0.6, 0.7}. Test is not used for tuning. Stage 07 checks and restores model configurations and weights, fits the loss candidates, then freezes the benchmark before evaluating Test. Calibration and alarm thresholds use Validation only.
+
+For binary reference R and prediction P, Dice = 2TP/(2TP+FP+FN), IoU = TP/(TP+FP+FN), sensitivity = TP/(TP+FN), specificity = TN/(TN+FP). Undefined denominators remain NaN; empty reference/prediction flags accompany scores. HD95 uses the maximum of the two directed 95th-percentile surface voxel-centre distances; ASSD is the equal-weight mean of the directed means. Valid spacing permits mm and, for 3D, absolute volume error in mm³. Results are on the declared working grid.
+
+Instance evaluation uses one-to-one assignment maximising valid-match cardinality and then IoU, at IoU ≥ 0.5. Report object sensitivity, precision, F1 and panoptic quality; unmatched objects are false positives/negatives. The field split is disjoint by source field, not verified patient/donor. Weak-supervision comparisons use the same initial labelled fields; active versus random acquisition uses equal additional field counts. Pixel and box counts describe simulated supervision, not equivalent labour costs.
 
 ## 5. Methods, Models and Configurations
 
-The repository retains U-Net, U-Net++, ResUNet and ResUNet++ implementations in the original code directory. Current settings remain unchanged; no new fitting or model comparison was performed.
+| Stage | Implemented methods and design |
+| --- | --- |
+| 01 | Otsu threshold, image-derived region-growing seed, watershed, contrast-sensitive binary graph cut, morphological Chan–Vese and morphology; annotation erosion/dilation and geometry QC. |
+| 02 | FCN and compact U-Net, no-skip ablation, pixel BCE/softmax CE equivalence, soft Dice and combined objective; validation-selected inference. |
+| 03 | U-Net++, deep supervision ablation, ResUNet, Attention U-Net, ResUNet++-inspired SE/ASPP and context ablation; approximate width matching using convolution/linear MAC proxy. |
+| 04 | 2D, 2.5D and 3D U-Net, sliding-window identity check and optional official nnU-Net v2 export, planning and fold-0 training. Official pipeline is separate from the compact benchmark; no official nnU-Net score assumed. |
+| 05 | MONAI UNETR and Swin UNETR; compact CNN–Transformer bottleneck and a 3D CNN reference using the same target grid. |
+| 06 | Watershed instances, PyTorch star-convex radial/objectness teaching model and polygon NMS; optional pretrained Cellpose 3, dense/scribble/box supervision, EMA teacher–student pseudo-label consistency and entropy acquisition vs random. Official StarDist is not installed because it relies on TensorFlow; promptable segmentation belongs to the MIP11 interface. |
+| 07 | Dice, Tversky, focal and normalised signed-distance boundary-assisted objectives; frozen benchmark, calibration, case alarms, topology and QC mask exports. |
+
+All new trainable models are PyTorch. Default compact semantic training uses AdamW, seed 2026, 3 epochs × 24 steps, learning rate 0.001, usually batch 2 for 2D and batch 1 for 3D. The dimensionality comparison uses batch 1 throughout; optional MSD configurations use 12 epochs × 80 steps. Exact candidate specifications are defined by each notebook and saved with model configurations, parameter counts, measured training duration, peak CUDA allocation when applicable, checkpoint, source/grid/case assignments, Git commit and software versions. CUDA AMP is used only on CUDA. These are bounded teaching runs, not claims of convergence or optimal hyperparameter search. Variants use compact channels; ResUNet++ and radial methods are adaptations rather than exact published architectures. MAC proxy excludes attention products, interpolation and normalisation; it is not an exact equal-FLOP comparison.
 
 ## 6. Results and Comparative Analysis
 
-Existing historical training logs are retained in [Results](../Results/); model weights are not tracked. No new numerical comparisons are reported.
+**Pending execution.** No results have been generated or independently verified for the active V9 pipeline. Stage 01 produces classical Validation metrics. Stages 02–05 produce case-level Validation metrics, training histories and configurations. Stage 06 produces independent instance and weak-supervision held-out tables. Stage 07 produces common-case held-out and stress-condition metrics and paired comparisons with the predefined 02_unet reference. Inspect per-case rows, missing/undefined metrics, paired sample counts and failure counts before drawing conclusions. Do not select a new winner on Test and represent the result as prospectively selected.
 
 ## 7. Robustness, Uncertainty and Additional Analyses
 
-No additional robustness, uncertainty or external evaluation has been performed in this extension.
+Stage 07 applies a seeded contrast/noise perturbation to the same held-out cases; this is controlled stress, not observed site or scanner shift. Scalar temperature is fitted by minimising binary NLL on Validation logits and a bounded equal-size sample per case. Brier and fixed-bin ECE describe raw and calibrated probabilities. Segmentation masks retain the previously selected raw threshold. Entropy is summarised by the 95th percentile within each volume; alarms use Validation p80. Failure is a predeclared teaching proxy (Dice below 0.6), not a clinical threshold. AUROC/AUPRC require both failure classes. Risk–coverage and silent-failure counts expose uncertainty limitations. Connected components and Euler characteristic describe topology; known synthetic components support size-stratified detection, not lesion truth on spleen labels.
+
+Paired bootstrap intervals resample source cases rather than voxels, conditional on trained models, with 2,000 draws. Small cohorts, multiple comparisons, selection effects and limited repetitions restrict interpretation. Clinical generalisation, site shift, true reader disagreement and independent lesion-level validation remain unestablished.
 
 ## 8. Current Outputs and Reproducibility
 
-Original scientific code, figures and historical results are preserved; permitted original datasets must be acquired separately. Several notebook dependencies require further inspection before moving files or establishing a portable execution path. Historical documentation is retained separately.
+Run [the seven notebooks](code/notebooks/) in order with the [study guide](README.md#4-running-and-reviewing-the-study). The shared setup, plotting, device, stage output restore and ZIP utilities are reused without duplicated core files. Stage 06 is independent. Data manifests and model configurations make the provenance explicit. Preserve an authorised checkout revision and the matching environment for final runs; the shared sync mechanism is not a substitute for a pinned experimental revision.
+
+| Stage | Main generated artefacts (after execution) |
+| --- | --- |
+| 01 | Case manifest, protocol JSON, geometry QC, classical Validation metrics, example figures |
+| 02–05 | Model configurations, histories, Validation metrics, learning curves and predictions/examples |
+| 06 | Field manifest, radial/weak histories, annotation budgets, acquisition assignments, independent instance and weak Test metrics |
+| 07 | Frozen benchmark JSON, Test metrics, calibration bins and calibrators, failure/risk–coverage tables, paired intervals, synthetic component metrics when applicable, QC mask index |
+
+Per-stage files are flat and stage-prefixed in output/. The local cache under data/processed/mip03/<profile>/ contains source arrays, per-candidate checkpoints and validation/QC masks; these are not automatically in stage ZIPs or Git. Stage 07 requires matching checkpoints as well as configurations. Restore from permitted persistent storage or rerun the producers. QC exports include model/source, case ID, working-grid affine, threshold and uncertainty metadata; reference-dependent topology disagreement is an audit signal, not a prospective inference flag.
 
 ## 9. Discussion, Limitations and Future Work
 
-The existing implementation provides a basis for segmentation development. Verify source licences, data separation and actual dependencies before making new scientific claims or performing a migration.
+The programme is a reproducible educational design awaiting actual execution. Synthetic objects are not patients; BBBC field separation does not establish donor independence; a single spleen task does not represent all segmentation problems. Resampling can suppress small structures, and physical distances describe the working grid. Compact models and brief training budgets may underfit. Model and library compatibility, GPU memory, source metadata and optional package routes require runtime checks. Pretrained Cellpose introduces different training provenance; its results must be interpreted separately. Official StarDist and promptable medical foundation models are not executed by this programme. Extend real lesion-level, multi-site, native-grid and annotation-reader studies only with verified source access, grouping and targets. No prospective or clinical claims are justified.
+
+### Scientific references
+
+- [Ronneberger et al., U-Net (2015)](https://arxiv.org/abs/1505.04597)
+- [Zhou et al., UNet++](https://arxiv.org/abs/1807.10165)
+- [Oktay et al., Attention U-Net](https://arxiv.org/abs/1804.03999)
+- [Jha et al., ResUNet++](https://arxiv.org/abs/1911.07067)
+- [Isensee et al., nnU-Net](https://doi.org/10.1038/s41592-020-01008-z); [official v2 implementation](https://github.com/MIC-DKFZ/nnUNet)
+- [Hatamizadeh et al., UNETR](https://arxiv.org/abs/2103.10504); [Swin UNETR](https://arxiv.org/abs/2201.01266)
+- [Schmidt et al., StarDist](https://arxiv.org/abs/1806.03535); [official StarDist](https://github.com/stardist/stardist)
+- [Stringer et al., Cellpose](https://doi.org/10.1038/s41592-020-01018-x); [Cellpose v3 documentation](https://cellpose.readthedocs.io/en/v3.1.1.1/)
+- [Tarvainen and Valpola, Mean Teacher](https://arxiv.org/abs/1703.01780)
+- [Kervadec et al., Boundary loss](https://arxiv.org/abs/1812.07032)
+- [Guo et al., Calibration of modern neural networks](https://proceedings.mlr.press/v70/guo17a.html)
+- [MONAI documentation](https://docs.monai.io/)
+
+References motivate the methods; published performance figures are not reproduced or claimed.
