@@ -20,12 +20,22 @@ def make_cnn():
     )
 
 def make_classifier(name, pretrained=True):
-    if name == "small_cnn":
+    if name in ("small_cnn", "small_cnn_weighted"):
         return make_cnn()
-    if name == "resnet18":
+    if name in ("resnet18", "resnet18_frozen"):
         weights = models.ResNet18_Weights.IMAGENET1K_V1 if pretrained else None
         model = models.resnet18(weights=weights)
+        if name == "resnet18_frozen":
+            model.requires_grad_(False)
         model.fc = nn.Linear(model.fc.in_features, N_CLASSES)
+        return model
+    if name == "densenet121":
+        model = models.densenet121(weights=models.DenseNet121_Weights.IMAGENET1K_V1 if pretrained else None)
+        model.classifier = nn.Linear(model.classifier.in_features, N_CLASSES)
+        return model
+    if name == "efficientnet_b0":
+        model = models.efficientnet_b0(weights=models.EfficientNet_B0_Weights.IMAGENET1K_V1 if pretrained else None)
+        model.classifier[-1] = nn.Linear(model.classifier[-1].in_features, N_CLASSES)
         return model
     raise ValueError(f"Unknown convolutional classifier: {name}")
 

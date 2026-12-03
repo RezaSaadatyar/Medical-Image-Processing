@@ -5,3 +5,4 @@ medmnist==3.0.2
 transformers>=4.40,<5
 scikit-image>=0.23
 joblib
+xgboost>=2,<4

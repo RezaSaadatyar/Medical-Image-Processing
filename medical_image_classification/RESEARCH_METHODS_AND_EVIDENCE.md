@@ -1,52 +1,72 @@
 # Medical Image Classification: Research Methods and Evidence
 
-This document describes the extended educational implementation and intended evaluation. The [README](README.md) gives the execution sequence. No experimental results are available yet.
+This document defines the Blueprint V9 MIP02 implementation and evaluation. The [README](README.md) provides the five-stage execution sequence. All experimental findings remain pending.
 
 ## 1. Research Objective and Scope
 
-Compare a no-image class-prior reference, a classical HOG/colour logistic classifier, compact CNN, transfer-learned ResNet-18 and two frozen visual encoders for nine-class colorectal tissue patch classification. Assess whether the practical configured pipelines differ on the publisher cross-centre Test. This is a benchmark study, not clinical diagnosis.
+Compare practical configured pipelines for nine-class colorectal histology patch classification, progressing from a no-image reference and classical descriptors through convolutional networks, transfer learning, frozen vision encoders and hybrid features. Separate experiments introduce binary, multilabel and ordinal medical classification. The aim is reproducible educational research, not patient diagnosis or clinical deployment.
 
 ## 2. Data Sources, Cohort and Target Definitions
 
-PathMNIST is based on NCT-CRC-HE-100K and CRC-VAL-HE-7K. Use the official MedMNIST+ 64-pixel RGB archive, downloaded using MedMNIST 3.0.2. Publisher partition counts: 89,996 Train, 10,004 Validation, 7,180 Test. Actual counts will be recorded after acquisition. Each observation is a source patch; labels are read from the official class mapping. Standard arrays do not expose patient identifiers; no patient-level split claim is made. The separate Test source is from another clinical centre.
+The common benchmark is PathMNIST, based on NCT-CRC-HE-100K and CRC-VAL-HE-7K, using MedMNIST+ 64-pixel RGB images. The published Train/Validation/Test counts are 89,996/10,004/7,180; actual counts and class support are recorded on acquisition. The Test set originates from another clinical centre. The standard archive lacks patient identifiers. A split-local index identifies a patch; it cannot establish patient independence.
+
+Each additional task uses the corresponding official 28-pixel MedMNIST archive and official partitions. PneumoniaMNIST has a binary pneumonia label; ChestMNIST has multiple non-exclusive chest X-ray labels; RetinaMNIST has five ordered diabetic-retinopathy severity grades. BreastMNIST is included only in the catalogue and refers to ultrasound. No assumption is made that these datasets share patients, acquisition settings or label semantics.
 
 ## 3. Data Preparation and Representations
 
-Keep source split-local indices, RGB images and integer labels. Fixed ImageNet channel normalisation is applied to neural models. A descriptive Training-only RGB mean/std summary is not used to fit neural preprocessing. Exact image-content matches within and between the development partitions are counted without modifying the official split. No near-duplicate or patient-level independence claim follows. CNNs use native 64-pixel images and a Train-only horizontal flip. Pretrained transformer encoders use deterministic resizing to 224 pixels; no additional source detail is introduced. No cross-split fitting, oversampling or Test augmentation is used in the primary comparison.
+Keep official split-local indices, RGB images and integer labels. Compute descriptive Training channel mean/std in chunks. Exact image-content matching within and across the development splits is recorded without modifying publisher partitions; final Test matching is assessed only after Validation selection. This audit does not establish absence of near-duplicates, correlated patches or patient overlap.
+
+CNNs use native 64-pixel RGB images, fixed ImageNet channel normalisation and Train-only horizontal flips. Transformer encoders use deterministic resizing to 224 pixels; interpolation introduces no additional source detail. No cross-split scaling or augmentation of the clean evaluation set is used.
+
+The original 372-dimensional descriptor comprises 324 HOG values (9 orientations, 16 × 16 cells, 2 × 2 blocks, L2-Hys) and 48 RGB histogram values (16 bins/channel). The extended 385-dimensional vector adds seven transformed Hu moments and six GLCM properties, averaged over 0 and 90 degrees at distance one with 16 quantisation levels. Moment features are intensity-derived, not segmented anatomical shape. The hybrid concatenates L2-normalised ViT-B/16 embeddings, compact CNN embeddings (128 dimensions) and Hu/GLCM features (13 dimensions). Additional tasks use flattened intensities and Training-fitted scaling rather than claiming disease-specific feature optimisation.
 
 ## 4. Experimental Design and Evaluation
 
-Development uses the publisher Train and Validation partitions. Select each neural model's checkpoint by greatest Validation macro F1 (first epoch if tied). Select the primary candidate using Validation macro F1 with the fixed model order in [config.py](code/src/config.py) as tie break. Retain the selected checkpoint without refitting on Validation. Fit scalar temperatures on Validation logits only. Evaluate all frozen candidates on the publisher Test in Notebook 04; other candidates are descriptive comparisons, not Test-based selection.
+Use the official PathMNIST Train and Validation sets for development. Neural checkpoints are selected at greatest Validation macro F1, retaining the first tied epoch. The primary candidate is selected by greatest Validation macro F1, using the fixed order in [config.py](code/src/config.py) for ties. Fit each scalar temperature using Validation logits only. Do not refit on Validation; restore the selected checkpoints for Test in Notebook 05. Evaluate all candidates on the same Test patches as descriptive comparisons, not Test-based selection.
 
-Metrics: patch-level accuracy, balanced accuracy, macro F1 over nine classes, macro one-vs-rest AUROC where all classes are present, macro average precision over present classes, negative log likelihood, multiclass Brier score and ten-bin top-label ECE. Per-class metrics use explicit class support. Undefined per-class precision, recall and F1 denominators are represented by NaN; the prespecified nine-class macro F1 scoring uses zero_division=0. Test predictions are reconciled against all source patch IDs and labels.
+Metrics are accuracy, balanced accuracy, macro F1 over the nine classes, macro one-vs-rest AUROC where all classes are present, macro average precision over present classes, negative log likelihood, multiclass Brier score, ten-bin top-label ECE and per-class precision, recall, specificity and F1 with support. Undefined per-class denominators are NaN; nine-class macro F1 uses zero_division=0. Classical probabilities are clipped and logged to provide softmax-compatible scores. Reconcile prediction tables against source IDs and labels before comparison. Calibration is an assessment, not proof of calibrated clinical risk.
+
+For binary and multilabel proxies, each target has a separate Train-fitted logistic classifier. Choose its probability threshold from 0.05 to 0.95 (step 0.05) on Validation F1, preferring proximity to 0.5 on a tie; an absent Validation class uses 0.5. Test reports per-label sensitivity, specificity, F1, AUROC and average precision when defined. Rare or absent labels are documented via counts, not silently dropped. The ordinal proxy fits four cumulative binary models for P(Y > k), k=0,1,2,3, enforces monotonic cumulative probabilities and reconstructs five grade probabilities. Choose argmax or median decision by Validation MAE; report Test MAE, accuracy, macro F1, quadratic weighted kappa and within-one-grade accuracy. Keep all three proxy evaluations separate from PathMNIST.
 
 ## 5. Methods, Models and Configurations
 
 | Candidate | Configuration |
 | --- | --- |
-| Class prior | Smoothed Train class frequencies |
-| HOG/colour logistic | 324 HOG values (9 orientations, 16 × 16 cells, 2 × 2 blocks, L2-Hys) plus 48 RGB histogram values; Train-only StandardScaler; SGDClassifier log_loss, alpha 0.0001, max_iter 40, tol 0.0001, seed 17, no internal early stopping |
-| Small CNN | Three conv blocks, AdamW, cross-entropy, 8 epochs, LR 0.001, batch 128 |
-| ResNet-18 | ImageNet V1 weights, full fine-tuning, 6 epochs, LR 0.0001, batch 64 |
-| ViT-B/16 | ImageNet V1 frozen encoder, linear head, 12 epochs, LR 0.001, head batch 256 |
-| DINOv2-S/14 | facebook/dinov2-small frozen encoder, linear head, 12 epochs, LR 0.001, head batch 256 |
+| Class prior | Add-one-smoothed Training class frequencies |
+| HOG/colour logistic | 372 fixed features; Train-fitted StandardScaler; SGD log loss, alpha 0.0001, max_iter 40, tol 0.0001 |
+| Extended logistic | 385 features; same scaled SGD logistic settings |
+| Linear SVM | Extended features; StandardScaler and LinearSVC, dual=False, max_iter 2000; three-fold Train-only calibration |
+| Random Forest | Extended features; 80 trees, depth 12, two workers |
+| XGBoost | Extended features; 80 trees, depth 4, learning rate 0.1, histogram trees, multiclass soft probabilities, two workers |
+| Small CNN | Three convolution blocks; cross-entropy |
+| Weighted small CNN | Same architecture and budget; inverse-frequency Training loss weights |
+| ResNet-18 fine-tuned | ImageNet V1 initialisation; all layers trainable |
+| ResNet-18 frozen | Same initialisation; only classifier trainable; frozen BatchNorm in evaluation mode |
+| DenseNet-121 | ImageNet weights, full fine-tuning |
+| EfficientNet-B0 | ImageNet weights, full fine-tuning |
+| ViT-B/16 | ImageNet V1 frozen encoder and linear head |
+| DINOv2-S/14 | Frozen facebook/dinov2-small encoder and linear head |
+| ViT/CNN/moments hybrid | Frozen ViT, restored compact CNN and fixed descriptors; linear head |
+| ViT low-label head | Frozen ViT features; stratified 25% of Training labels to fit head; same Validation cohort |
 
-Neural candidates use weight decay 0.0001 and seed 17. Checkpoints preserve the selected weights and recipe. Feature extraction uses batch 32 and the encoder's CLS or pre-head representation. The comparison does not match compute or isolate architecture, initialisation and augmentation. DINOv2 uses the pinned Hugging Face model revision ed25f3a31f01632728cabb09d1542f84ab7b0056 and safetensors. The observed epoch durations are recorded in the neural history tables. Classical probabilities are converted to clipped log probabilities, which are softmax-equivalent up to a common additive constant before clipping/renormalisation. The actual runtime and software versions will be recorded after execution. See [models](code/src/image_models.py) and [training](code/src/training.py).
+All neural candidates use AdamW with weight decay 0.0001; seed 17. Compact CNNs: 8 epochs, LR 0.001, batch 128. Transfer CNNs: 6 epochs, LR 0.0001, batch 64. Encoder/hybrid heads: 12 epochs, LR 0.001, batch 256; encoder extraction batch 32. DINOv2 uses revision ed25f3a31f01632728cabb09d1542f84ab7b0056 and safetensors. Frozen features are extracted before head training; a deterministic stratified subset restricts only the head-labelled sample count in the low-label variant. The hybrid uses the full-data compact CNN trained in stage 02. The reported shared extraction times are not summed as independent costs. See [configuration](code/src/config.py), [training](code/src/training.py) and [model definitions](code/src/image_models.py). Model configuration, software versions and selected checkpoints are retained. Proxy logistic models use max_iter 100 and seed 17.
 
 ## 6. Results and Comparative Analysis
 
-No development or Test result has yet been produced. The numerical tables will be populated by the notebooks and interpreted only after verification.
+No empirical results have been produced. Report development performance and the Validation-selected candidate before reporting Test metrics. Compare all candidate families and feature variants using matched benchmark observations, distinguishing the selected model from exploratory Test comparisons. Record runtime evidence, class-specific failures and mixed results.
 
 ## 7. Robustness, Uncertainty and Additional Analyses
 
-The implemented plan compares raw and Validation-temperature-scaled Test probabilities and reports reliability plots. Two deterministic artificial perturbations (brightness multiplier 0.65 and source Gaussian blur radius 1.5) are applied to the selected model. These measure bounded sensitivity, not clinical robustness. The empirical risk–coverage curve retains confidence ties together and reports error at each distinct observed confidence threshold; no clinical referral threshold is selected on Test. Patient-cluster uncertainty cannot be estimated from standard patch indices alone; a naive patch bootstrap would not provide patient-level confidence intervals. No formal superiority claim is planned from one training seed.
+Apply fixed brightness multiplier 0.65 and source Gaussian blur radius 1.5 to the primary model's Test input. These artificial perturbations are bounded sensitivity analyses, not realistic guarantees of clinical robustness. Compare raw and temperature-scaled probabilities with reliability plots and risk–coverage curves retaining confidence ties. No clinical abstention threshold is selected on Test.
+
+The paired patch bootstrap uses 500 resamples of the same Test indices to compare selected-model macro F1 with the original HOG/colour logistic reference. Its percentile interval is exploratory and conditional on fixed fitted models and an independence assumption. It is not a patient-cluster interval. High-confidence errors are displayed locally, not exported as source-image copies by default. No demographic subgroup analysis is claimed because suitable identifiers and metadata are absent.
 
 ## 8. Current Outputs and Reproducibility
 
-Notebook 01 records development class support, channel statistics, exact-image audit, software versions and protocol; 02 and 03 save Validation predictions, metrics and neural histories; 02 additionally records per-class Validation metrics; 04 saves model selection, Test predictions, metrics, per-class metrics, calibration plots, errors, perturbation metrics and risk–coverage evidence. Each rerun replaces that stage's named current outputs. Raw images and model weights remain outside Git in the Colab cache. The reader can reacquire the source or restore trained checkpoints. No independent reproduction or full Colab execution has yet been performed.
+Notebook 01 produces dataset/protocol tables, the task manifest, development audits, Train prior, classical Validation evidence and software versions. Notebook 02 trains the two compact CNNs. Notebook 03 trains or fits four transfer CNN variants. Notebook 04 extracts frozen embeddings and fits four heads, including the hybrid and low-label head. The four stages own separate Validation prediction files. Notebook 05 restores all fitted models, selects and calibrates using Validation, evaluates Test and records task-specific analyses. Each stage writes named CSV/PNG outputs, replacing its owned current outputs on rerun. Data and weights stay in the configurable local Colab cache; they are not included in stage ZIPs. See the [execution guide](README.md#4-running-and-reviewing-the-study). Full data/model execution and independent reproduction remain outstanding.
 
 ## 9. Discussion, Limitations and Future Work
 
-Interpret comparisons after execution. The main limits are patch-level rather than patient-level evidence, differing pretrained resources and optimisation budgets, a single seed, and the absence of prospective evaluation. A frozen DINOv2 representation is not proof of medical reasoning; any future fine-tuning or additional dataset should answer a separate, justified question.
+The main limitations are patch-level evidence, source shift that represents a specific centre rather than general clinical populations, a single seed, differing pretrained resources and computational budgets, absent patient IDs and no prospective evaluation. Full transformer fine-tuning, patient-level mammography or CXR cohorts and subgroup-specific clinical validation require separately justified data and protocols. Pretrained representations do not establish medical reasoning. Later MIP11 encoders may be reused when available and scientifically compatible.
 
-Sources: [MedMNIST+ official dataset](https://doi.org/10.5281/zenodo.10519652), [MedMNIST v2 paper](https://doi.org/10.1038/s41597-022-01721-8), [original colorectal histology dataset study](https://doi.org/10.1371/journal.pmed.1002730), [DINOv2](https://github.com/facebookresearch/dinov2), [Torchvision models](https://pytorch.org/vision/stable/models.html). PathMNIST is distributed under CC BY 4.0; repository code licensing does not replace dataset or pretrained-weight terms.
+Sources: [MedMNIST official documentation](https://medmnist.com/), [MedMNIST+](https://doi.org/10.5281/zenodo.10519652), [MedMNIST v2 paper](https://doi.org/10.1038/s41597-022-01721-8), [original colorectal histology dataset study](https://doi.org/10.1371/journal.pmed.1002730), [DINOv2](https://github.com/facebookresearch/dinov2), [Torchvision models](https://pytorch.org/vision/stable/models.html). PathMNIST is distributed under CC BY 4.0; verify other dataset and pretrained-weight terms independently of repository code licensing.

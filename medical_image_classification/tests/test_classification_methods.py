@@ -10,7 +10,9 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code" / "src"))
 from classical_models import describe_patch
-from config import N_CLASSES
+from config import N_CLASSES, MODEL_ORDER
+from extended_models import moment_texture, extended_descriptors
+from types import SimpleNamespace
 from evaluation import (prediction_table, reconcile, metrics, fit_temperature,
                         risk_coverage, class_metrics)
 from image_models import make_cnn, make_classifier
@@ -25,6 +27,22 @@ class ClassificationTests(unittest.TestCase):
         self.assertEqual(descriptor.shape, (372,))
         self.assertTrue(np.isfinite(descriptor).all())
         np.testing.assert_allclose(descriptor[-48:].reshape(3, 16).sum(1), 1)
+
+    def test_extended_descriptor(self):
+        image = np.random.default_rng(17).integers(0, 256, (64, 64, 3), dtype=np.uint8)
+        for im in (image, np.zeros_like(image)):
+            self.assertEqual(moment_texture(im).shape, (13,))
+            self.assertTrue(np.isfinite(moment_texture(im)).all())
+        source = SimpleNamespace(images=np.stack([image, image]))
+        features = extended_descriptors(source)
+        self.assertEqual(features.shape, (2, 385))
+        np.testing.assert_allclose(features[0, :372], describe_patch(image))
+
+    def test_roster_and_specificity(self):
+        self.assertEqual(len(MODEL_ORDER), len(set(MODEL_ORDER)))
+        labels = np.arange(N_CLASSES)
+        per_class = class_metrics(labels, np.eye(N_CLASSES), [str(i) for i in labels])
+        np.testing.assert_allclose(per_class.specificity, 1.0)
 
     def test_prediction_alignment(self):
         labels = np.arange(N_CLASSES)

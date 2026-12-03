@@ -90,7 +90,13 @@ def class_metrics(labels, logits, names):
     p[predicted == 0] = np.nan
     r[n == 0] = np.nan
     f[(predicted + n) == 0] = np.nan
+    cm = confusion_matrix(labels, pred, labels=LABELS)
+    tn = cm.sum() - cm.sum(0) - cm.sum(1) + np.diag(cm)
+    negatives = cm.sum() - cm.sum(1)
+    specificity = np.divide(tn, negatives, out=np.full(N_CLASSES, np.nan),
+                            where=negatives > 0)
     return pd.DataFrame({"label": LABELS, "class": names, "precision": p,
+                         "specificity": specificity,
                          "recall": r, "f1": f, "support": n,
                          "predicted_support": predicted})
 

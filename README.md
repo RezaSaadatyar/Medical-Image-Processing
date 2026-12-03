@@ -11,6 +11,7 @@ A Python research and learning programme on how medical images are formed, repre
 | Study | Dataset and research scope | Explore |
 | --- | --- | --- |
 | **01. Medical Imaging Foundations** | Analytical signals, synthetic phantoms and generated medical-image files. Seven notebooks cover digital image mathematics, modality physics, file formats and coordinates, spatial filters, Fourier and wavelet methods, morphology and classical features, and image-quality statistics. | [Overview](medical_imaging_foundations/README.md) · [Methods and evidence](medical_imaging_foundations/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_imaging_foundations/images/study_overview.svg) |
+| **02. Medical Image Classification** | PathMNIST patch classification, classical descriptors, CNNs, transfer learning, frozen vision encoders and hybrid features; independent binary, multilabel and ordinal proxy tasks. Five notebooks implemented; experimental execution pending. | [Overview](medical_image_classification/README.md) · [Methods and evidence](medical_image_classification/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_image_classification/images/study_overview.svg) |
 
 ## Key findings
 
