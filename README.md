@@ -1,82 +1,70 @@
 # Medical Image Processing
 
-A research and learning programme in medical imaging, from first principles of image formation and classical computer vision to advanced recognition, registration, temporal imaging, inverse problems, reconstruction, quantitative imaging, scientific modelling, computational pathology, foundation models and trustworthy AI. The programme combines mathematical and biomedical foundations, explanatory notebooks, reusable Python code and task-specific scientific evaluation.
+**Imaging physics, image analysis and biomedical AI**
 
-The programme comprises 12 studies and 77 planned notebooks. Begin with [Medical Imaging Foundations](medical_imaging_foundations/README.md), where seven notebooks use synthetic phantoms and analytical references to connect image formation, processing and quantitative evaluation.
+A Python research and learning programme on how medical images are formed, represented and measured. The first study, Medical Imaging Foundations, uses seven notebooks to follow an image from its physical and mathematical representation through processing to quantitative evaluation. The wider roadmap covers 12 studies and 77 planned notebooks.
 
-## Research and learning programme
+## Research projects
 
-| ID | Study | Planned notebooks | Study materials | Study documentation |
-| --- | --- | ---: | --- | --- |
-| MIP01 | Medical Imaging Foundations | 7 | Seven notebooks and 83 outputs covering imaging physics, geometry, filtering, classical features and image quality. | [README](medical_imaging_foundations/README.md) · [Methods](medical_imaging_foundations/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_imaging_foundations/images/study_overview.svg) |
-| MIP02 | Medical Image Classification | 5 | Four notebooks; PathMNIST class prior, HOG/colour, CNN, ResNet-18, ViT and DINOv2 candidates. | [README](medical_image_classification/README.md) · [Methods](medical_image_classification/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_image_classification/images/study_overview.svg) |
-| MIP03 | Medical Image Segmentation | 7 | Nine original Keras notebooks and a study plan for PyTorch segmentation. | [README](medical_image_segmentation/README.md) · [Methods](medical_image_segmentation/RESEARCH_METHODS_AND_EVIDENCE.md) |
-| MIP04 | Medical Object Detection & Landmark Localisation | 5 | Four notebooks; Kvasir-SEG HOG, Faster R-CNN, RetinaNet, YOLO11n and DETR candidates. | [README](medical_object_detection/README.md) · [Methods](medical_object_detection/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_object_detection/images/study_overview.svg) |
-| MIP05 | Medical Image Registration & Volumetric Analysis | 6 | Four notebooks; paired lung CT identity, classical optimisation, CNN and attention-based dense fields. | [README](medical_image_registration/README.md) · [Methods](medical_image_registration/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_image_registration/images/study_overview.svg) |
-| MIP06 | Temporal & Longitudinal Medical Imaging | 7 | Four notebooks; CAMUS EF candidates and separate synthetic irregular-visit forecasting. | [README](temporal_and_longitudinal_medical_imaging/README.md) · [Methods](temporal_and_longitudinal_medical_imaging/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](temporal_and_longitudinal_medical_imaging/images/study_overview.svg) |
-| MIP07 | Computational Imaging, Reconstruction & Generative AI | 8 | Study outline and methods guide. | [README](computational_imaging_reconstruction/README.md) · [Methods](computational_imaging_reconstruction/RESEARCH_METHODS_AND_EVIDENCE.md) |
-| MIP08 | Quantitative Medical Imaging & Physiological Analysis | 7 | Study outline and methods guide. | [README](quantitative_medical_imaging/README.md) · [Methods](quantitative_medical_imaging/RESEARCH_METHODS_AND_EVIDENCE.md) |
-| MIP09 | Biophysical, Biomechanical & Scientific Modelling | 6 | Study outline and methods guide. | [README](biophysical_scientific_modelling/README.md) · [Methods](biophysical_scientific_modelling/RESEARCH_METHODS_AND_EVIDENCE.md) |
-| MIP10 | Computational Pathology & Spatial Bioimaging | 7 | Four notebooks; patch classification and controlled same-slide bag models. | [README](computational_pathology/README.md) · [Methods](computational_pathology/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](computational_pathology/images/study_overview.svg) |
-| MIP11 | Medical Vision Foundation Models | 6 | Six notebooks; SSL, few-shot probing, adaptation, cross-plane CT transfer and pathology-pretrained encoder. | [README](medical_vision_foundation_models/README.md) · [Methods](medical_vision_foundation_models/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_vision_foundation_models/images/study_overview.svg) |
-| MIP12 | Trustworthy & Explainable Medical Imaging AI | 6 | Five notebooks; calibration, selective prediction, OOD, robustness and subgroup audit. | [README](trustworthy_medical_imaging_ai/README.md) · [Methods](trustworthy_medical_imaging_ai/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](trustworthy_medical_imaging_ai/images/study_overview.svg) |
+**Suggested reading order.** Start with the Study 01 overview for the notebook sequence. Follow the workflow to see how the experiments fit together, or open Methods and evidence for equations, measurement definitions and results.
 
-**Total: 12 active studies / 77 planned notebooks.** Learning begins with foundations; subsequent studies have task-specific dependencies rather than a mandatory single linear pipeline. Each study guide identifies its available notebooks and datasets.
+| Study | Dataset and research scope | Explore |
+| --- | --- | --- |
+| **01. Medical Imaging Foundations** | Analytical signals, synthetic phantoms and generated medical-image files. Seven notebooks cover digital image mathematics, modality physics, file formats and coordinates, spatial filters, Fourier and wavelet methods, morphology and classical features, and image-quality statistics. | [Overview](medical_imaging_foundations/README.md) · [Methods and evidence](medical_imaging_foundations/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_imaging_foundations/images/study_overview.svg) |
 
-## Preserved independent implementations
+## Key findings
 
-- The [original segmentation notebooks](Code/) are accompanied by [functions](Code/Functions/), an [original README](medical_image_segmentation/ORIGINAL_README.md), [illustrations](Image/), a [data inventory](data/README.md) and [training logs](Results/). The logs describe the original segmentation experiments.
-- [Volumetric Medical Image Analysis](volumetric_medical_image_analysis/README.md) describes 2D, 2.5D, 3D U-Net and UNETR approaches to spleen CT segmentation with native-grid metrics. See the [methods](volumetric_medical_image_analysis/RESEARCH_METHODS_AND_EVIDENCE.md) and [workflow](volumetric_medical_image_analysis/images/study_overview.svg).
-- Each study lists its dependencies. When reusing outputs, check the producing notebook, filenames and array conventions.
+| Study 01 experiment | Experimental material | Main evidence |
+| --- | --- | --- |
+| CT reconstruction | One synthetic phantom, reconstructed from 15, 45 and 180 noiseless projection views | With filtered backprojection, mean squared error (MSE) fell from **0.01797** at 15 views to **0.00101** at 180 views. [Reconstruction measurements](medical_imaging_foundations/output/02_physical_parameter_errors.csv) |
+| DICOM and NIfTI alignment | One generated volume with 12 slices and 48 × 64 voxels per slice | After alignment, the maximum absolute intensity difference between formats was **0**. The voxel volume was 0.8 mm³ and the foreground mask occupied 4,051.2 mm³. [Geometry measurements](medical_imaging_foundations/output/03_geometry_qc.csv) |
+| Spatial filtering | Gaussian and median filters applied to the same 60 simulated acquisitions of one phantom | The Gaussian filter had lower global MSE. The mean paired difference (Gaussian minus median) was **−0.00026718**, with a 95% paired t interval of −0.00027232 to −0.00026204. [Paired estimates](medical_imaging_foundations/output/07_repeatability_intervals.csv) |
 
 ## Repository structure
 
 ```text
 Medical-Image-Processing/
-├── Code/                         # Original segmentation notebooks and functions
-├── data/                         # Historical inventory and runtime data guidance
-├── Image/                        # Original segmentation graphics
-├── Results/                      # Historical training logs
-├── python_modules/core/          # Shared setup, sync, device, plotting, ZIP helpers
-├── medical_imaging_foundations/  # MIP01
-├── medical_image_classification/  # MIP02
-├── medical_image_segmentation/  # MIP03
-├── medical_object_detection/  # MIP04
-├── medical_image_registration/  # MIP05
-├── temporal_and_longitudinal_medical_imaging/  # MIP06
-├── computational_imaging_reconstruction/  # MIP07
-├── quantitative_medical_imaging/  # MIP08
-├── biophysical_scientific_modelling/  # MIP09
-├── computational_pathology/  # MIP10
-├── medical_vision_foundation_models/  # MIP11
-├── trustworthy_medical_imaging_ai/  # MIP12
-├── volumetric_medical_image_analysis/  # Independently preserved
-├── requirements.txt              # Common scientific and notebook environment
+├── medical_imaging_foundations/                 # Study 01: start here
+├── medical_image_classification/
+├── medical_image_segmentation/
+├── medical_object_detection/
+├── medical_image_registration/
+├── temporal_and_longitudinal_medical_imaging/
+├── computational_imaging_reconstruction/
+├── quantitative_medical_imaging/
+├── biophysical_scientific_modelling/
+├── computational_pathology/
+├── medical_vision_foundation_models/
+├── trustworthy_medical_imaging_ai/
+├── volumetric_medical_image_analysis/           # Independent spleen CT study
+├── Code/                                        # Original segmentation notebooks and functions
+├── Image/                                       # Illustrations for the original implementation
+├── Results/                                     # Original segmentation training logs
+├── data/                                        # Data sources and access guidance
+├── python_modules/core/                         # Shared notebook utilities
+├── README.md
+├── requirements.txt
 └── LICENSE
 ```
 
-Each active study has a README and a research methods and evidence document. Study folders group notebooks in `code/notebooks/`, reusable functions in `code/src/`, explanatory diagrams in `images/` and experimental results in `output/`.
+The study directories contain their own guides. The [original Keras segmentation notebooks](medical_image_segmentation/ORIGINAL_README.md) and the [volumetric spleen CT study](volumetric_medical_image_analysis/README.md) have separate methods and results.
 
-## Getting started
+## Explore and reproduce the research
 
-Start with the first foundations notebook, or choose a study below for its introductory notebook.
+Open the [first notebook](medical_imaging_foundations/code/notebooks/01_mathematical_computational_foundations.ipynb) to work through image sampling, convolution and numerical optimisation, or browse the [saved tables, arrays and figures](medical_imaging_foundations/output/) to inspect a result directly.
 
-- MIP01: [Mathematical and Computational Foundations of Digital Images](medical_imaging_foundations/code/notebooks/01_mathematical_computational_foundations.ipynb).
-- MIP02: [Medical Image Classification, Notebook 01](medical_image_classification/code/notebooks/01_data_inspection_and_protocol.ipynb).
-- MIP04: [Medical Object Detection & Landmark Localisation, Notebook 01](medical_object_detection/code/notebooks/01_detection_foundations_and_data_protocol.ipynb).
-- MIP05: [Medical Image Registration & Volumetric Analysis, Notebook 01](medical_image_registration/code/notebooks/01_registration_foundations_and_data_protocol.ipynb).
-- MIP06: [Temporal & Longitudinal Medical Imaging, Notebook 01](temporal_and_longitudinal_medical_imaging/code/notebooks/01_temporal_imaging_foundations_and_protocol.ipynb).
-- MIP10: [Computational Pathology & Spatial Bioimaging, Notebook 01](computational_pathology/code/notebooks/01_histopathology_foundations_and_data_protocol.ipynb).
-- MIP11: [Medical Vision Foundation Models, Notebook 01](medical_vision_foundation_models/code/notebooks/01_protocol.ipynb).
-- MIP12: [Trustworthy & Explainable Medical Imaging AI, Notebook 01](trustworthy_medical_imaging_ai/code/notebooks/01_protocol_and_reference.ipynb).
-- Preserved volumetric reference: [Notebook 01](volumetric_medical_image_analysis/code/notebooks/01_volumetric_geometry_and_data_protocol.ipynb).
+To run Study 01, clone the repository and open a notebook in Colab or in VS Code connected to Colab. A CPU is sufficient. The [study requirements](medical_imaging_foundations/requirements.txt) include the [common requirements](requirements.txt). Notebooks 02 and 03 generate their own inputs. Notebooks 04–06 use reference arrays from Notebook 01. Notebook 07 uses arrays from both 01 and 04. These inputs are included with the saved results. The [study guide](medical_imaging_foundations/README.md#4-running-and-reviewing-the-study) explains how to regenerate them.
 
-Run the foundations notebooks on a CPU in Colab or in VS Code connected to a Colab runtime. The notebooks use [shared setup and plotting utilities](python_modules/core/). Consult the [common requirements](requirements.txt) and each study’s requirements when setting up an environment. New neural models use PyTorch. The original Keras segmentation notebooks use their own environment.
+## Scientific scope and future directions
 
-The [data guide](data/README.md) describes runtime storage and access. Check the source licence and permitted processing environment for each dataset. Keep patient-identifiable data, restricted files, credentials and model checkpoints outside Git. Individual files published in this repository are limited to 50,000,000 bytes.
+Study 01 uses known inputs so that errors can be measured directly. The geometry result applies to the generated volume, and the filter interval describes repeated acquisitions of one simulated object. Patient variability, scanner performance and diagnostic accuracy require independent clinical data.
 
-## Related programme and scientific boundary
+The roadmap extends from these foundations to classification, segmentation, detection, registration, longitudinal imaging, reconstruction, quantitative imaging, biophysical modelling, computational pathology, foundation models and trustworthy AI. The related [Multimodal Medical AI programme](https://github.com/RezaSaadatyar/Multimodal-Medical-AI) explores how imaging information can be combined with text and other clinical data.
 
-[Multimodal Medical AI](https://github.com/RezaSaadatyar/Multimodal-Medical-AI) owns matched image–text, image–clinical and image–omics fusion, language, outcome/state modelling, evidence and agent orchestration. MIP owns imaging physics, image-only models and encoders, geometry, reconstruction and quantitative imaging. Planned versioned exports will carry permitted study/subject keys, modality, acquisition and available-at times, physical frames and units, feature/model/data versions, QC, uncertainty and observed/estimated/simulated status. These interfaces are part of the research plan.
+## References and licensing
 
-Repository code licence: [LICENSE](LICENSE). Dataset and pretrained model terms are separate.
+The repository uses the [MIT licence](LICENSE). Consult the [data guide](data/README.md) for source-specific access and reuse terms. Scientific references for Study 01, including the DICOM and BIDS specifications, are listed in [Methods and evidence](medical_imaging_foundations/RESEARCH_METHODS_AND_EVIDENCE.md).
+
+## Project contact
+
+Reza Saadatyar · [R.Saadatyar90@gmail.com](mailto:R.Saadatyar90@gmail.com)
