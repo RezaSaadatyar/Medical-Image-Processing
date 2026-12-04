@@ -1,48 +1,46 @@
-# Quantitative Medical Imaging & Physiological Analysis
+# MIP08 — Quantitative Medical Imaging & Physiological Analysis
 
-**MIP08 | Blueprint V9 | Status: planned; Stage B scaffold only.**
+**Research programme:** [Medical Image Processing](../README.md) · **Blueprint:** V9 · **Status:** initial implementation; notebook execution and scientific evaluation pending.
 
-Estimate calibrated quantitative imaging biomarkers and physiological parameters, separating measured references, fitted estimates and synthetic known-parameter exercises.
-
-No scientific notebook, experiment or result has been produced for this study.
+![Conceptual study workflow](images/study_overview.svg)
 
 ## 1. Dataset and Experimental Protocol
 
-Synthetic calibrated maps and curves; candidate quantitative MRI, diffusion MRI, dynamic PET/MRI, retinal OCT/OCTA and labelled anatomy. Exact sources, reference parameters, permissions and measurement units remain to be established.
-
-Compare known-parameter fitting and suitable learned estimators; evaluate recovery error, bias, RMSE, agreement, repeatability, ICC, identifiability and interval coverage. Fit any learned preprocessing and normative models on appropriate development data only.
+Seven independently designed teaching experiments generate deterministic synthetic reference images, signals, parameter maps and subject-level observations at runtime. They demonstrate measurement physics, inverse estimation and reliability rather than clinical diagnosis. Each stage defines its own geometry, units, acquisition protocol and reference; unlike modalities must not be pooled as a common patient cohort. Optional authorised local inputs are explicitly gated by acquisition and provenance metadata. No clinical dataset or patient-level output is distributed. See [methods and evidence](RESEARCH_METHODS_AND_EVIDENCE.md) for candidate sources, assumptions and access constraints.
 
 ## 2. Experimental Programme
 
-The approved notebook sequence is listed below. Paths are planned, not executable links.
-
-| Stage | Scientific title | Planned notebook path |
-| --- | --- | --- |
-| MIP08.01 | Quantitative Image Features, Radiomics and Measurement Principles | `code/notebooks/01_quantitative_features_radiomics.ipynb` |
-| MIP08.02 | Quantitative MRI, MR Fingerprinting and Tissue Parameters | `code/notebooks/02_quantitative_mri_fingerprinting.ipynb` |
-| MIP08.03 | Diffusion MRI, Microstructure, Tractography and Connectomics | `code/notebooks/03_diffusion_mri_tractography_connectomics.ipynb` |
-| MIP08.04 | PET Kinetics, Multi-tracer Imaging and Molecular Quantification | `code/notebooks/04_pet_kinetics_multitracer.ipynb` |
-| MIP08.05 | Perfusion MRI, Haemodynamics and Vascular Reactivity | `code/notebooks/05_perfusion_haemodynamics_reactivity.ipynb` |
-| MIP08.06 | Quantitative Retinal, Microvascular and Spectral Imaging | `code/notebooks/06_retinal_microvascular_spectral_quantification.ipynb` |
-| MIP08.07 | Normative Anatomy, Quantitative Biomarkers and Measurement Reliability | `code/notebooks/07_normative_anatomy_biomarker_reliability.ipynb` |
+| Stage | Notebook | Main implementation | Figure |
+|---|---|---|---|
+| MIP08.01 | [Quantitative Image Features, Radiomics and Measurement Principles](code/notebooks/01_quantitative_features_radiomics.ipynb) | Calibrated CT-like ROI geometry, intensity, texture and measurement perturbations | [SVG](images/01_quantitative_features_radiomics.svg) |
+| MIP08.02 | [Quantitative MRI, MR Fingerprinting and Tissue Parameters](code/notebooks/02_quantitative_mri_fingerprinting.ipynb) | Relaxation simulation, dictionary matching, bounded fitting and PyTorch inverse estimation | [SVG](images/02_quantitative_mri_fingerprinting.svg) |
+| MIP08.03 | [Diffusion MRI, Microstructure, Tractography and Connectomics](code/notebooks/03_diffusion_mri_tractography_connectomics.ipynb) | DTI and compartment models; optional DIPY CSD and tractography; graph QC | [SVG](images/03_diffusion_mri_tractography_connectomics.svg) |
+| MIP08.04 | [PET Kinetics, Multi-tracer Imaging and Molecular Quantification](code/notebooks/04_pet_kinetics_multitracer.ipynb) | SUV/SUVR, dynamic compartment fitting, Poisson counts and multi-tracer identifiability | [SVG](images/04_pet_kinetics_multitracer.svg) |
+| MIP08.05 | [Perfusion MRI, Haemodynamics and Vascular Reactivity](code/notebooks/05_perfusion_haemodynamics_reactivity.ipynb) | ASL, relative DSC, DCE Tofts models and CVR delay | [SVG](images/05_perfusion_haemodynamics_reactivity.svg) |
+| MIP08.06 | [Quantitative Retinal, Microvascular and Spectral Imaging](code/notebooks/06_retinal_microvascular_spectral_quantification.ipynb) | Retinal layer and vessel geometry, dynamic response, spectral unmixing and area density | [SVG](images/06_retinal_microvascular_spectral_quantification.svg) |
+| MIP08.07 | [Normative Anatomy, Quantitative Biomarkers and Measurement Reliability](code/notebooks/07_normative_anatomy_biomarker_reliability.ipynb) | Allometry, conditional reference intervals, GP and approximate site effects, repeatability | [SVG](images/07_normative_anatomy_biomarker_reliability.svg) |
 
 ## 3. Main Results
 
-No results are available; the experiments have not been implemented or executed.
+No empirical results are reported yet. The notebooks are supplied without execution counts or stored outputs; tables, fitted models and plots will be generated by the user during execution. Independent lightweight numerical checks are not evidence of clinical validity or a completed notebook run. See the [scientific tests](tests/test_mip08_science.py).
 
 ## 4. Running and Reviewing the Study
 
-Begin with [Medical Imaging Foundations](../medical_imaging_foundations/README.md). Future notebooks target Colab or VS Code attached to Colab, using the shared [core utilities](../python_modules/core/). Use only task-specific dependencies when implementation is authorised; PyTorch is the exclusive new deep learning framework. No execution command is provided before implementation.
+Use Google Colab or a suitable Python environment. Run notebooks 01–07 in order; each default scientific experiment can also run independently. In a fresh Colab runtime, run the repository setup cell, then install the study requirements once if necessary (`%pip install -r quantitative_medical_imaging/requirements.txt` from the repository root). Restart the kernel if an installed dependency requests it. Notebook 03 additionally uses DIPY and NiBabel for its optional library-based CSD/tracking exercise (`%pip install 'dipy>=1.10,<2' 'nibabel>=5,<6'`). Install these before enabling that exercise; `RUN_DIPY=False` skips it explicitly. The PyTorch experiment in 02 uses the shared device helper. No external data download is required for the synthetic pathway.
+
+[Open Notebook 01 in Colab](https://colab.research.google.com/github/RezaSaadatyar/Medical-Image-Processing/blob/main/quantitative_medical_imaging/code/notebooks/01_quantitative_features_radiomics.ipynb). Review the scientific interpretation and QC at each stage before advancing. Optional local input sections require the exact NPZ fields and JSON sidecar described in the notebook; they remain disabled by default. Stage 07 optionally combines the current compatible synthetic registries from stages 01–06 via the shared restoration interface; it does not require them for its normative experiment.
 
 ## 5. Files and Saved Outputs
 
-- [Research methods and evidence](RESEARCH_METHODS_AND_EVIDENCE.md): planned scientific design and limitations.
-- `code/notebooks/` and `code/src/`: planned notebooks and study code.
-- `images/` and `output/`: curated figures and stage-owned outputs when available; none generated yet.
-- `tests/`: future study-specific checks.
+- [`code/notebooks/`](code/notebooks/): seven teaching notebooks, numbered in scientific order.
+- [`code/src/`](code/src/): eight study-specific reusable modules.
+- [`images/`](images/): eight conceptual workflow SVGs; not empirical plots.
+- [`tests/`](tests/): independent lightweight numerical and contract tests. Run `python -m pytest quantitative_medical_imaging/tests -q` from the repository root.
+- [`requirements.txt`](requirements.txt): common requirements plus study dependencies.
+- [`output/`](output/): runtime-generated stage-prefixed CSV, JSON, NPZ, plots and compatible archives. Only explicitly permitted synthetic outputs may be published; keep restricted inputs and local checkpoints outside tracked outputs. Stage-owned files are replaced on reruns. Download each stage's archive using the shared helper; retain it before resetting Colab. Do not treat outputs from other versions as interchangeable.
 
-Use flat, stage-prefixed restorable output files; keep restricted or large artefacts in permitted caches. See the [data guide](../data/README.md) for historical inventory, acquisition and publication policy and the [repository overview](../README.md) for current policy.
+Each stage produces `NN_biomarkers.csv` with schema `mip08.biomarker.v1` and registry metadata. Physical units, reference, estimator, protocol, QC and uncertainty accompany values; missing uncertainty is not zero uncertainty. The optional stage 07 combined registry is a catalogue of separate synthetic measurement experiments, not a fused cohort.
 
 ## 6. Interpretation and Scope
 
-A model-derived parameter is not a direct measurement or diagnosis. BOLD alone does not establish absolute perfusion; acquisition-dependent tractography and normative deviation need qualified interpretation. No clinical validation or generalisation claim is made. Dataset licences and model licences are separate from the repository's [code licence](../LICENSE).
+A calibrated measurement, a model-derived parameter and a physiological interpretation are different evidence levels. Simulation recovery, repeatability and local inverse diagnostics cannot establish external validity. A predicted tissue parameter, tract, perfusion proxy or normative deviation is not a clinical endpoint. The library-based CSD path, complete notebook runs, learned estimator evaluation, real dataset acquisition and external validation require later verification. See [Research Methods and Evidence](RESEARCH_METHODS_AND_EVIDENCE.md) for methodological qualifications and references.

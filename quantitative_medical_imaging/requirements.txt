@@ -1,0 +1,6 @@
+-r ../requirements.txt
+scikit-image>=0.23,<1
+joblib
+# Optional for the library CSD/tractography exercise (01-02 and 04-07 do not need it):
+# pip install 'dipy>=1.10,<2' 'nibabel>=5,<6'
+# Optional for authorised DICOM CT imports: pip install 'pydicom>=3,<4'

@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc">
+<title id="title">PET KINETICS AND MULTI-TRACER QUANTIFICATION</title><desc id="desc">Activity calibration, irregular dynamic frames and tracer overlap identifiability. Conceptual method diagram; numerical execution pending.</desc>
+<defs><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#245E9D"/></marker><style>text { font-family: DejaVu Sans, Arial, sans-serif; font-weight: 400; }.figure-title { font-size:23px; font-weight:700; fill:#173453; }.subtitle { font-size:15px; font-weight:400; fill:#54738A; }.source-heading { font-size:11.5px; font-weight:700; fill:#53738A; }.source-label { font-size:13px; font-weight:400; fill:#173453; }.context-heading { font-size:15px; font-weight:700; fill:#173453; }.context-body { font-size:13.5px; font-weight:400; fill:#506C7E; }.section-label { font-size:13.2px; font-weight:700; fill:#FFFFFF; }.focus-heading { font-size:16.5px; font-weight:700; fill:#173453; }.focus-body { font-size:13.1px; font-weight:400; fill:#506C7E; }.qualification { font-size:11.5px; font-weight:700; fill:#506C7E; }.card-heading { font-size:13.5px; font-weight:700; fill:#FFFFFF; }.card-body { font-size:12.1px; font-weight:400; fill:#506C7E; }.chart-label { font-size:11.8px; font-weight:400; fill:#506C7E; }.scientific-note { font-size:12.1px; font-weight:700; fill:#173453; }.workflow-id { font-size:12.5px; font-weight:700; fill:#506C7E; }.workflow-heading { font-size:15px; font-weight:700; fill:#173453; }.workflow-body { font-size:12.1px; font-weight:400; fill:#506C7E; }.terminal-id { font-size:12.5px; font-weight:700; fill:#DBF2EF; }.terminal-heading { font-size:15px; font-weight:700; fill:#FFFFFF; }.terminal-body { font-size:12.1px; font-weight:400; fill:#DBF2EF; }.footer { font-size:13.3px; font-weight:400; fill:#54738A; }</style></defs>
+<rect id="canvas" x="0" y="0" width="1700" height="816" rx="20" fill="#F4F9FD"/>
+<g id="band-0-header">
+<text id="text-001" x="30" y="38" class="figure-title" text-anchor="start">PET KINETICS AND MULTI-TRACER QUANTIFICATION</text>
+<text id="text-002" x="30" y="67" class="subtitle" text-anchor="start">Activity calibration, irregular dynamic frames and tracer overlap identifiability</text>
+</g>
+<g id="band-1-context">
+<rect id="context-container" x="24" y="84" width="1652" height="160" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+<g id="source-schematic">
+<path d="M55.0 130.0 L55.0 203.0" fill="none" stroke="#66879D" stroke-width="1.7" stroke-linecap="round"/>
+<path d="M55.0 203.0 L136.0 203.0" fill="none" stroke="#66879D" stroke-width="1.7" stroke-linecap="round"/>
+<polyline points="57.00,197.00 59.24,192.82 61.47,189.56 63.71,187.08 65.94,185.24 68.18,183.93 70.41,183.06 72.65,182.54 74.88,182.31 77.12,182.31 79.35,182.49 81.59,182.81 83.82,183.24 86.06,183.75 88.29,184.31 90.53,184.91 92.76,185.54 95.00,186.17 97.24,186.81 99.47,187.44 101.71,188.05 103.94,188.65 106.18,189.22 108.41,189.77 110.65,190.29 112.88,190.79 115.12,191.26 117.35,191.70 119.59,192.11 121.82,192.50 124.06,192.86 126.29,193.20 128.53,193.51 130.76,193.80 133.00,194.07" fill="none" stroke="#E87929" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="57.00,198.00 59.24,186.83 61.47,178.38 63.71,172.07 65.94,167.43 68.18,164.10 70.41,161.79 72.65,160.26 74.88,159.36 77.12,158.93 79.35,158.86 81.59,159.08 83.82,159.50 86.06,160.09 88.29,160.79 90.53,161.58 92.76,162.42 95.00,163.31 97.24,164.22 99.47,165.14 101.71,166.07 103.94,166.99 106.18,167.90 108.41,168.80 110.65,169.68 112.88,170.55 115.12,171.39 117.35,172.22 119.59,173.02 121.82,173.80 124.06,174.56 126.29,175.30 128.53,176.01 130.76,176.71 133.00,177.38" fill="none" stroke="#236CDE" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text id="text-003" x="153" y="110" class="source-heading" text-anchor="start">SYNTHETIC PET</text>
+<text id="text-004" x="153" y="157" class="source-label" text-anchor="start">Dynamic activity</text>
+<text id="text-005" x="153" y="182" class="source-label" text-anchor="start">Known input curves</text>
+<text id="text-006" x="153" y="207" class="source-label" text-anchor="start">Irregular frames</text>
+</g>
+<g id="context-module-1">
+<text id="text-007" x="358" y="115" class="context-heading" text-anchor="start">Activity</text>
+<text id="text-008" x="358" y="148" class="context-body" text-anchor="start">Calibrated Bq/ml</text>
+<text id="text-009" x="358" y="174" class="context-body" text-anchor="start">Dose and mass for SUV</text>
+<text id="text-010" x="358" y="200" class="context-body" text-anchor="start">Decay reference aligned</text>
+</g>
+<g id="context-module-2">
+<text id="text-011" x="690" y="115" class="context-heading" text-anchor="start">Kinetics</text>
+<text id="text-012" x="690" y="148" class="context-body" text-anchor="start">One / two tissue models</text>
+<text id="text-013" x="690" y="174" class="context-body" text-anchor="start">Time in minutes</text>
+<text id="text-014" x="690" y="200" class="context-body" text-anchor="start">Frame integration</text>
+</g>
+<g id="context-module-3">
+<text id="text-015" x="1020" y="115" class="context-heading" text-anchor="start">Multi-tracer</text>
+<text id="text-016" x="1020" y="148" class="context-body" text-anchor="start">Known separate inputs</text>
+<text id="text-017" x="1020" y="174" class="context-body" text-anchor="start">Same-energy total activity</text>
+<text id="text-018" x="1020" y="200" class="context-body" text-anchor="start">Component ambiguity</text>
+</g>
+<g id="context-module-4">
+<text id="text-019" x="1360" y="115" class="context-heading" text-anchor="start">Evaluation</text>
+<text id="text-020" x="1360" y="148" class="context-body" text-anchor="start">Parameter bias and residual</text>
+<text id="text-021" x="1360" y="174" class="context-body" text-anchor="start">Input-function error</text>
+<text id="text-022" x="1360" y="200" class="context-body" text-anchor="start">Rank and uncertainty</text>
+</g>
+</g><g id="band-2-analysis">
+<rect id="analysis-container" x="24" y="258" width="1652" height="314" rx="16" fill="#EDF6FB" stroke="#B4CFE0" stroke-width="1.5"/>
+<g id="analysis-focus">
+<rect id="section-label-box" x="38" y="272" width="238" height="32" rx="9" fill="#173453" stroke="#173453" stroke-width="1.5"/>
+<text id="text-023" x="157" y="293" class="section-label" text-anchor="middle">KINETIC ESTIMATION</text>
+<rect id="focus-card" x="38" y="312" width="238" height="215" rx="10" fill="#F7FAFD" stroke="#DFEAF0" stroke-width="1.5"/>
+<text id="text-024" x="54" y="344" class="focus-heading" text-anchor="start">Analysis focus</text>
+<text id="text-025" x="54" y="389" class="focus-body" text-anchor="start">Fit time-activity curves.</text>
+<text id="text-026" x="54" y="416" class="focus-body" text-anchor="start">Use the correct domain.</text>
+<text id="text-027" x="54" y="443" class="focus-body" text-anchor="start">Separate tracer estimates.</text>
+<text id="text-028" x="54" y="470" class="focus-body" text-anchor="start">Quantify ambiguity.</text>
+<text id="text-029" x="54" y="508" class="qualification" text-anchor="start">Not clinical separation</text>
+</g>
+<g id="evidence-panel-1">
+<rect id="evidence-card-1" x="292" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path id="evidence-header-1" d="M303 272 H605 Q616 272 616 283 V305 H292 V283 Q292 272 303 272 Z" fill="#174B70"/>
+<text id="text-030" x="454.0" y="294" class="card-heading" text-anchor="middle">Activity and frames</text>
+<path d="M345.2 332.5 L345.2 431.05" fill="none" stroke="#66879D" stroke-width="1.7" stroke-linecap="round"/>
+<path d="M345.2 431.05 L565.52 431.05" fill="none" stroke="#66879D" stroke-width="1.7" stroke-linecap="round"/>
+<polyline points="350.64,422.95 356.72,417.30 362.80,412.91 368.88,409.56 374.96,407.08 381.04,405.31 387.12,404.13 393.20,403.43 399.28,403.12 405.36,403.12 411.44,403.36 417.52,403.79 423.60,404.37 429.68,405.06 435.76,405.82 441.84,406.63 447.92,407.48 454.00,408.33 460.08,409.19 466.16,410.04 472.24,410.87 478.32,411.67 484.40,412.45 490.48,413.19 496.56,413.89 502.64,414.56 508.72,415.20 514.80,415.79 520.88,416.35 526.96,416.87 533.04,417.36 539.12,417.82 545.20,418.24 551.28,418.63 557.36,418.99" fill="none" stroke="#E87929" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="350.64,424.30 356.72,409.22 362.80,397.82 368.88,389.30 374.96,383.04 381.04,378.53 387.12,375.41 393.20,373.36 399.28,372.13 405.36,371.55 411.44,371.46 417.52,371.75 423.60,372.33 429.68,373.12 435.76,374.07 441.84,375.13 447.92,376.27 454.00,377.47 460.08,378.70 466.16,379.94 472.24,381.19 478.32,382.43 484.40,383.67 490.48,384.88 496.56,386.07 502.64,387.24 508.72,388.38 514.80,389.49 520.88,390.58 526.96,391.63 533.04,392.66 539.12,393.65 545.20,394.62 551.28,395.55 557.36,396.46" fill="none" stroke="#236CDE" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text id="text-031" x="464.88" y="449.95" class="chart-label" text-anchor="middle">Time (schematic)</text>
+<text id="text-032" x="454.0" y="477" class="card-body" text-anchor="middle">Time-integrated frame averages</text>
+<text id="text-033" x="454.0" y="496" class="card-body" text-anchor="middle">SUV requires calibrated metadata</text>
+</g>
+<g id="evidence-panel-2">
+<rect id="evidence-card-2" x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path id="evidence-header-2" d="M641 272 H943 Q954 272 954 283 V305 H630 V283 Q630 272 641 272 Z" fill="#174B70"/>
+<text id="text-034" x="792.0" y="294" class="card-heading" text-anchor="middle">Compartment exchange</text>
+<rect x="666.88" y="344.65" width="73.44" height="64.8" rx="4" fill="#EDF6FB" stroke="#66879D" stroke-width="1.2"/>
+<text id="text-035" x="703.6" y="371.65" class="chart-label" text-anchor="middle">Plasma</text>
+<text id="text-036" x="703.6" y="394.6" class="chart-label" text-anchor="middle">Cp</text>
+<path d="M740.3199999999999 377.05 L753.92 377.05" fill="none" stroke="#245E9D" stroke-width="1.4" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="753.92" y="344.65" width="73.44" height="64.8" rx="4" fill="#EDF6FB" stroke="#66879D" stroke-width="1.2"/>
+<text id="text-037" x="790.64" y="371.65" class="chart-label" text-anchor="middle">Tissue 1</text>
+<text id="text-038" x="790.64" y="394.6" class="chart-label" text-anchor="middle">C1</text>
+<path d="M827.36 377.05 L840.96 377.05" fill="none" stroke="#245E9D" stroke-width="1.4" stroke-linecap="round" marker-end="url(#arr)"/>
+<path d="M840.96 393.25 L827.36 393.25" fill="none" stroke="#E87929" stroke-width="1.4" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="840.96" y="344.65" width="73.44" height="64.8" rx="4" fill="#EDF6FB" stroke="#66879D" stroke-width="1.2"/>
+<text id="text-039" x="877.6800000000001" y="371.65" class="chart-label" text-anchor="middle">Tissue 2</text>
+<text id="text-040" x="877.6800000000001" y="394.6" class="chart-label" text-anchor="middle">C2</text>
+<text id="text-041" x="792.0" y="445.9" class="chart-label" text-anchor="middle">Conceptual relationship</text>
+<text id="text-042" x="792.0" y="477" class="card-body" text-anchor="middle">K1, k2, k3, k4 and blood fraction</text>
+<text id="text-043" x="792.0" y="496" class="card-body" text-anchor="middle">One / two tissue models</text>
+</g>
+<g id="evidence-panel-3">
+<rect id="evidence-card-3" x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path id="evidence-header-3" d="M979 272 H1281 Q1292 272 1292 283 V305 H968 V283 Q968 272 979 272 Z" fill="#174B70"/>
+<text id="text-044" x="1130.0" y="294" class="card-heading" text-anchor="middle">Tracer overlap</text>
+<rect x="1004.88" y="328.45" width="92.48" height="45.900000000000006" rx="4" fill="#EDF6FB" stroke="#66879D" stroke-width="1.2"/>
+<text id="text-045" x="1051.12" y="347.35" class="chart-label" text-anchor="middle">Tracer A</text>
+<text id="text-046" x="1051.12" y="364.9" class="chart-label" text-anchor="middle">Input A</text>
+<path d="M1097.36 351.4 L1149.04 378.4" fill="none" stroke="#245E9D" stroke-width="1.4" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="1004.88" y="382.45" width="92.48" height="45.900000000000006" rx="4" fill="#EDF6FB" stroke="#66879D" stroke-width="1.2"/>
+<text id="text-047" x="1051.12" y="401.35" class="chart-label" text-anchor="middle">Tracer B</text>
+<text id="text-048" x="1051.12" y="418.9" class="chart-label" text-anchor="middle">Input B</text>
+<path d="M1097.36 405.4 L1149.04 378.4" fill="none" stroke="#245E9D" stroke-width="1.4" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="1154.48" y="350.05" width="100.64" height="58.05" rx="4" fill="#EDF6FB" stroke="#66879D" stroke-width="1.2"/>
+<text id="text-049" x="1204.8" y="374.35" class="chart-label" text-anchor="middle">Total</text>
+<text id="text-050" x="1204.8" y="393.25" class="chart-label" text-anchor="middle">Activity</text>
+<text id="text-051" x="1130.0" y="445.9" class="chart-label" text-anchor="middle">Conceptual relationship</text>
+<text id="text-052" x="1130.0" y="477" class="card-body" text-anchor="middle">Input timing and component sums</text>
+<text id="text-053" x="1130.0" y="496" class="card-body" text-anchor="middle">Total residual is insufficient</text>
+</g>
+<g id="evidence-panel-4">
+<rect id="evidence-card-4" x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path id="evidence-header-4" d="M1317 272 H1651 Q1662 272 1662 283 V305 H1306 V283 Q1306 272 1317 272 Z" fill="#174B70"/>
+<text id="text-054" x="1484.0" y="294" class="card-heading" text-anchor="middle">Inverse diagnostics</text>
+<rect x="1344.16" y="344.65" width="82.08000000000001" height="64.8" rx="4" fill="#EDF6FB" stroke="#66879D" stroke-width="1.2"/>
+<text id="text-055" x="1385.2" y="371.65" class="chart-label" text-anchor="middle">Noise</text>
+<text id="text-056" x="1385.2" y="394.6" class="chart-label" text-anchor="middle">Protocol</text>
+<path d="M1426.24 377.05 L1441.44 377.05" fill="none" stroke="#245E9D" stroke-width="1.4" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="1441.44" y="344.65" width="82.08000000000001" height="64.8" rx="4" fill="#EDF6FB" stroke="#66879D" stroke-width="1.2"/>
+<text id="text-057" x="1482.48" y="371.65" class="chart-label" text-anchor="middle">Fit</text>
+<text id="text-058" x="1482.48" y="394.6" class="chart-label" text-anchor="middle">Jacobian</text>
+<path d="M1523.52 377.05 L1538.72 377.05" fill="none" stroke="#245E9D" stroke-width="1.4" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="1538.72" y="344.65" width="82.08000000000001" height="64.8" rx="4" fill="#EDF6FB" stroke="#66879D" stroke-width="1.2"/>
+<text id="text-059" x="1579.76" y="371.65" class="chart-label" text-anchor="middle">QC</text>
+<text id="text-060" x="1579.76" y="394.6" class="chart-label" text-anchor="middle">Bounds</text>
+<text id="text-061" x="1484.0" y="445.9" class="chart-label" text-anchor="middle">Conceptual relationship</text>
+<text id="text-062" x="1484.0" y="477" class="card-body" text-anchor="middle">Constrained fit and local covariance</text>
+<text id="text-063" x="1484.0" y="496" class="card-body" text-anchor="middle">Rank, bounds and cross-talk</text>
+</g>
+<g id="optional-scientific-note">
+<rect id="note-strip" x="301" y="540" width="1064" height="25" rx="12" fill="#E0F2EC" stroke="#D3EAE2" stroke-width="1.5"/>
+<ellipse cx="324" cy="552" rx="9" ry="9" fill="#23749A" stroke="#23749A" stroke-width="1.6"/>
+<text x="324" y="556" class="scientific-note" text-anchor="middle" style="fill:#FFFFFF;font-size:12px">i</text>
+<text id="text-064" x="342" y="556" class="scientific-note" text-anchor="start">Conceptual scientific schematic; all empirical numerical outputs remain pending execution.</text>
+</g></g>
+<g id="band-3-workflow">
+<rect id="workflow-container" x="24" y="588" width="1652" height="174" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+<g id="workflow-input">
+<rect id="workflow-node-0" x="38" y="613" width="208" height="132" rx="15" fill="#173453" stroke="#173453" stroke-width="1.8"/>
+<text id="text-065" x="142" y="636" class="terminal-id" text-anchor="middle">INPUT</text>
+<text id="text-066" x="142" y="662" class="terminal-heading" text-anchor="middle">Dynamic PET</text>
+<text id="text-067" x="142" y="684" class="terminal-body" text-anchor="middle">Input function</text>
+<text id="text-068" x="142" y="704" class="terminal-body" text-anchor="middle">Frame edges</text>
+<text id="text-069" x="142" y="724" class="terminal-body" text-anchor="middle">Known parameters</text>
+</g>
+<path id="workflow-connector-0" d="M252 679 H266" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-1">
+<rect id="workflow-node-1" x="274" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-070" x="378" y="636" class="workflow-id" text-anchor="middle">01</text>
+<text id="text-071" x="378" y="662" class="workflow-heading" text-anchor="middle">Calibrate</text>
+<text id="text-072" x="378" y="684" class="workflow-body" text-anchor="middle">Activity / decay</text>
+<text id="text-073" x="378" y="704" class="workflow-body" text-anchor="middle">SUV / SUVR</text>
+<text id="text-074" x="378" y="724" class="workflow-body" text-anchor="middle">Distinct targets</text>
+</g>
+<path id="workflow-connector-1" d="M488 679 H502" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-2">
+<rect id="workflow-node-2" x="510" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-075" x="614" y="636" class="workflow-id" text-anchor="middle">02</text>
+<text id="text-076" x="614" y="662" class="workflow-heading" text-anchor="middle">Forward model</text>
+<text id="text-077" x="614" y="684" class="workflow-body" text-anchor="middle">Compartment ODE</text>
+<text id="text-078" x="614" y="704" class="workflow-body" text-anchor="middle">Frame averages</text>
+<text id="text-079" x="614" y="724" class="workflow-body" text-anchor="middle">Tracer mixture</text>
+</g>
+<path id="workflow-connector-2" d="M724 679 H738" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-3">
+<rect id="workflow-node-3" x="746" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-080" x="850" y="636" class="workflow-id" text-anchor="middle">03</text>
+<text id="text-081" x="850" y="662" class="workflow-heading" text-anchor="middle">Fit</text>
+<text id="text-082" x="850" y="684" class="workflow-body" text-anchor="middle">Weighted residual</text>
+<text id="text-083" x="850" y="704" class="workflow-body" text-anchor="middle">Parameter bounds</text>
+<text id="text-084" x="850" y="724" class="workflow-body" text-anchor="middle">Count-domain example</text>
+</g>
+<path id="workflow-connector-3" d="M960 679 H974" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-4">
+<rect id="workflow-node-4" x="982" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-085" x="1086" y="636" class="workflow-id" text-anchor="middle">04</text>
+<text id="text-086" x="1086" y="662" class="workflow-heading" text-anchor="middle">Sensitivity</text>
+<text id="text-087" x="1086" y="684" class="workflow-body" text-anchor="middle">Input bias</text>
+<text id="text-088" x="1086" y="704" class="workflow-body" text-anchor="middle">Tracer delay</text>
+<text id="text-089" x="1086" y="724" class="workflow-body" text-anchor="middle">Noise perturbation</text>
+</g>
+<path id="workflow-connector-4" d="M1196 679 H1210" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-5">
+<rect id="workflow-node-5" x="1218" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-090" x="1322" y="636" class="workflow-id" text-anchor="middle">05</text>
+<text id="text-091" x="1322" y="662" class="workflow-heading" text-anchor="middle">Map recovery</text>
+<text id="text-092" x="1322" y="684" class="workflow-body" text-anchor="middle">Kinetic maps</text>
+<text id="text-093" x="1322" y="704" class="workflow-body" text-anchor="middle">Parameter error</text>
+<text id="text-094" x="1322" y="724" class="workflow-body" text-anchor="middle">Local uncertainty</text>
+</g>
+<path id="workflow-connector-5" d="M1432 679 H1446" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-output">
+<rect id="workflow-node-6" x="1454" y="613" width="208" height="132" rx="15" fill="#176363" stroke="#176363" stroke-width="1.8"/>
+<text id="text-095" x="1558" y="636" class="terminal-id" text-anchor="middle">OUTPUT</text>
+<text id="text-096" x="1558" y="662" class="terminal-heading" text-anchor="middle">Kinetics</text>
+<text id="text-097" x="1558" y="684" class="terminal-body" text-anchor="middle">Rates and units</text>
+<text id="text-098" x="1558" y="704" class="terminal-body" text-anchor="middle">QC and residual</text>
+<text id="text-099" x="1558" y="724" class="terminal-body" text-anchor="middle">Provenance</text>
+</g>
+</g><g id="band-4-summary">
+<text id="text-100" x="30" y="792" class="footer" text-anchor="start">Dynamic calibrated activity and suitable input functions are required; static PET and a low mixture residual do not validate tracer separation.</text>
+</g></svg>

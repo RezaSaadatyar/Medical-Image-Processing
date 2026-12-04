@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc">
+<title id="title">DIFFUSION MRI, MICROSTRUCTURE AND CONNECTOMICS</title><desc id="desc">Gradient-aware tensor fitting, orientation ambiguity and acquisition-dependent connectivity. Conceptual method diagram; numerical execution pending.</desc>
+<defs><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#245E9D"/></marker><style>text { font-family: DejaVu Sans, Arial, sans-serif; font-weight: 400; }.figure-title { font-size:23px; font-weight:700; fill:#173453; }.subtitle { font-size:15px; font-weight:400; fill:#54738A; }.source-heading { font-size:11.5px; font-weight:700; fill:#53738A; }.source-label { font-size:13px; font-weight:400; fill:#173453; }.context-heading { font-size:15px; font-weight:700; fill:#173453; }.context-body { font-size:13.5px; font-weight:400; fill:#506C7E; }.section-label { font-size:13.2px; font-weight:700; fill:#FFFFFF; }.focus-heading { font-size:16.5px; font-weight:700; fill:#173453; }.focus-body { font-size:13.1px; font-weight:400; fill:#506C7E; }.qualification { font-size:11.5px; font-weight:700; fill:#506C7E; }.card-heading { font-size:13.5px; font-weight:700; fill:#FFFFFF; }.card-body { font-size:12.1px; font-weight:400; fill:#506C7E; }.chart-label { font-size:11.8px; font-weight:400; fill:#506C7E; }.scientific-note { font-size:12.1px; font-weight:700; fill:#173453; }.workflow-id { font-size:12.5px; font-weight:700; fill:#506C7E; }.workflow-heading { font-size:15px; font-weight:700; fill:#173453; }.workflow-body { font-size:12.1px; font-weight:400; fill:#506C7E; }.terminal-id { font-size:12.5px; font-weight:700; fill:#DBF2EF; }.terminal-heading { font-size:15px; font-weight:700; fill:#FFFFFF; }.terminal-body { font-size:12.1px; font-weight:400; fill:#DBF2EF; }.footer { font-size:13.3px; font-weight:400; fill:#54738A; }</style></defs>
+<rect id="canvas" x="0" y="0" width="1700" height="816" rx="20" fill="#F4F9FD"/>
+<g id="band-0-header">
+<text id="text-001" x="30" y="38" class="figure-title" text-anchor="start">DIFFUSION MRI, MICROSTRUCTURE AND CONNECTOMICS</text>
+<text id="text-002" x="30" y="67" class="subtitle" text-anchor="start">Gradient-aware tensor fitting, orientation ambiguity and acquisition-dependent connectivity</text>
+</g>
+<g id="band-1-context">
+<rect id="context-container" x="24" y="84" width="1652" height="160" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+<g id="source-schematic">
+<ellipse cx="95.0" cy="163.0" rx="33.0" ry="18.0" fill="#D9E7F1" stroke="#245E9D" stroke-width="1.6"/>
+<path d="M60.0 163.0 L130.0 163.0" fill="none" stroke="#245E9D" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arr)"/>
+<path d="M95.0 135.0 L95.0 191.0" fill="none" stroke="#E87929" stroke-width="1.6" stroke-linecap="round" marker-end="url(#arr)"/>
+<text id="text-003" x="153" y="110" class="source-heading" text-anchor="start">SYNTHETIC DWI</text>
+<text id="text-004" x="153" y="157" class="source-label" text-anchor="start">b-values and vectors</text>
+<text id="text-005" x="153" y="182" class="source-label" text-anchor="start">Known tensor field</text>
+<text id="text-006" x="153" y="207" class="source-label" text-anchor="start">Crossing orientations</text>
+</g>
+<g id="context-module-1">
+<text id="text-007" x="358" y="115" class="context-heading" text-anchor="start">Signal model</text>
+<text id="text-008" x="358" y="148" class="context-body" text-anchor="start">b in s/mm²</text>
+<text id="text-009" x="358" y="174" class="context-body" text-anchor="start">D in mm²/s</text>
+<text id="text-010" x="358" y="200" class="context-body" text-anchor="start">b0 reference</text>
+</g>
+<g id="context-module-2">
+<text id="text-011" x="690" y="115" class="context-heading" text-anchor="start">Tensor QC</text>
+<text id="text-012" x="690" y="148" class="context-body" text-anchor="start">Six independent terms</text>
+<text id="text-013" x="690" y="174" class="context-body" text-anchor="start">Eigenvalue validity</text>
+<text id="text-014" x="690" y="200" class="context-body" text-anchor="start">Joint gradient rotation</text>
+</g>
+<g id="context-module-3">
+<text id="text-015" x="1020" y="115" class="context-heading" text-anchor="start">Microstructure</text>
+<text id="text-016" x="1020" y="148" class="context-body" text-anchor="start">Two-exponential proxy</text>
+<text id="text-017" x="1020" y="174" class="context-body" text-anchor="start">Non-negative orientation fit</text>
+<text id="text-018" x="1020" y="200" class="context-body" text-anchor="start">Optional DIPY CSD</text>
+</g>
+<g id="context-module-4">
+<text id="text-019" x="1360" y="115" class="context-heading" text-anchor="start">Connectivity</text>
+<text id="text-020" x="1360" y="148" class="context-body" text-anchor="start">Seed and stop conditions</text>
+<text id="text-021" x="1360" y="174" class="context-body" text-anchor="start">Endpoint count and length</text>
+<text id="text-022" x="1360" y="200" class="context-body" text-anchor="start">Not axonal truth</text>
+</g>
+</g><g id="band-2-analysis">
+<rect id="analysis-container" x="24" y="258" width="1652" height="314" rx="16" fill="#EDF6FB" stroke="#B4CFE0" stroke-width="1.5"/>
+<g id="analysis-focus">
+<rect id="section-label-box" x="38" y="272" width="238" height="32" rx="9" fill="#173453" stroke="#173453" stroke-width="1.5"/>
+<text id="text-023" x="157" y="293" class="section-label" text-anchor="middle">DIFFUSION ESTIMATION</text>
+<rect id="focus-card" x="38" y="312" width="238" height="215" rx="10" fill="#F7FAFD" stroke="#DFEAF0" stroke-width="1.5"/>
+<text id="text-024" x="54" y="344" class="focus-heading" text-anchor="start">Analysis focus</text>
+<text id="text-025" x="54" y="389" class="focus-body" text-anchor="start">Recover tensor scalars.</text>
+<text id="text-026" x="54" y="416" class="focus-body" text-anchor="start">Test direction rank.</text>
+<text id="text-027" x="54" y="443" class="focus-body" text-anchor="start">Explore crossing fibres.</text>
+<text id="text-028" x="54" y="470" class="focus-body" text-anchor="start">Qualify graph weights.</text>
+<text id="text-029" x="54" y="508" class="qualification" text-anchor="start">Acquisition-dependent</text>
+</g>
+<g id="evidence-panel-1">
+<rect id="evidence-card-1" x="292" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path id="evidence-header-1" d="M303 272 H605 Q616 272 616 283 V305 H292 V283 Q292 272 303 272 Z" fill="#174B70"/>
+<text id="text-030" x="454.0" y="294" class="card-heading" text-anchor="middle">Tensor and eigenvalues</text>
+<ellipse cx="454.0" cy="377.05" rx="89.76" ry="24.3" fill="#D9E7F1" stroke="#245E9D" stroke-width="1.6"/>
+<path d="M358.8 377.05 L549.2 377.05" fill="none" stroke="#245E9D" stroke-width="1.8" stroke-linecap="round" marker-end="url(#arr)"/>
+<path d="M454.0 339.25 L454.0 414.85" fill="none" stroke="#E87929" stroke-width="1.6" stroke-linecap="round" marker-end="url(#arr)"/>
+<text id="text-031" x="459.44" y="445.9" class="chart-label" text-anchor="middle">Diffusion ellipsoid</text>
+<text id="text-032" x="454.0" y="477" class="card-body" text-anchor="middle">FA, MD, AD and RD</text>
+<text id="text-033" x="454.0" y="496" class="card-body" text-anchor="middle">Flag negative eigenvalues</text>
+</g>
+<g id="evidence-panel-2">
+<rect id="evidence-card-2" x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path id="evidence-header-2" d="M641 272 H943 Q954 272 954 283 V305 H630 V283 Q630 272 641 272 Z" fill="#174B70"/>
+<text id="text-034" x="792.0" y="294" class="card-heading" text-anchor="middle">Crossing orientations</text>
+<ellipse cx="792.0" cy="375.7" rx="95.19999999999999" ry="16.2" fill="#D9E7F1" stroke="#236CDE" stroke-width="1.6"/>
+<ellipse cx="792.0" cy="375.7" rx="27.200000000000003" ry="43.2" fill="none" stroke="#E87929" stroke-width="1.6"/>
+<text id="text-035" x="797.44" y="445.9" class="chart-label" text-anchor="middle">Two orientation families</text>
+<text id="text-036" x="792.0" y="477" class="card-body" text-anchor="middle">Discrete orientation dictionary</text>
+<text id="text-037" x="792.0" y="496" class="card-body" text-anchor="middle">CSD is a separate optional branch</text>
+</g>
+<g id="evidence-panel-3">
+<rect id="evidence-card-3" x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path id="evidence-header-3" d="M979 272 H1281 Q1292 272 1292 283 V305 H968 V283 Q968 272 979 272 Z" fill="#174B70"/>
+<text id="text-038" x="1130.0" y="294" class="card-heading" text-anchor="middle">Tracking principles</text>
+<polyline points="1026.64,346.00 1035.25,348.11 1043.87,350.19 1052.48,352.20 1061.09,354.10 1069.71,355.86 1078.32,357.46 1086.93,358.85 1095.55,360.03 1104.16,360.97 1112.77,361.65 1121.39,362.06 1130.00,362.20 1138.61,362.06 1147.23,361.65 1155.84,360.97 1164.45,360.03 1173.07,358.85 1181.68,357.46 1190.29,355.86 1198.91,354.10 1207.52,352.20 1216.13,350.19 1224.75,348.11 1233.36,346.00" fill="none" stroke="#236CDE" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1026.64,366.25 1035.25,368.36 1043.87,370.44 1052.48,372.45 1061.09,374.35 1069.71,376.11 1078.32,377.71 1086.93,379.10 1095.55,380.28 1104.16,381.22 1112.77,381.90 1121.39,382.31 1130.00,382.45 1138.61,382.31 1147.23,381.90 1155.84,381.22 1164.45,380.28 1173.07,379.10 1181.68,377.71 1190.29,376.11 1198.91,374.35 1207.52,372.45 1216.13,370.44 1224.75,368.36 1233.36,366.25" fill="none" stroke="#236CDE" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1026.64,386.50 1035.25,388.61 1043.87,390.69 1052.48,392.70 1061.09,394.60 1069.71,396.36 1078.32,397.96 1086.93,399.35 1095.55,400.53 1104.16,401.47 1112.77,402.15 1121.39,402.56 1130.00,402.70 1138.61,402.56 1147.23,402.15 1155.84,401.47 1164.45,400.53 1173.07,399.35 1181.68,397.96 1190.29,396.36 1198.91,394.60 1207.52,392.70 1216.13,390.69 1224.75,388.61 1233.36,386.50" fill="none" stroke="#E87929" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1026.64,406.75 1035.25,408.86 1043.87,410.94 1052.48,412.95 1061.09,414.85 1069.71,416.61 1078.32,418.21 1086.93,419.60 1095.55,420.78 1104.16,421.72 1112.77,422.40 1121.39,422.81 1130.00,422.95 1138.61,422.81 1147.23,422.40 1155.84,421.72 1164.45,420.78 1173.07,419.60 1181.68,418.21 1190.29,416.61 1198.91,414.85 1207.52,412.95 1216.13,410.94 1224.75,408.86 1233.36,406.75" fill="none" stroke="#E87929" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1010.32" y="335.2" width="27.200000000000003" height="97.2" rx="4" fill="#D9E7F1" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1222.48" y="335.2" width="27.200000000000003" height="97.2" rx="4" fill="#D9E7F1" stroke="#66879D" stroke-width="1.2"/>
+<text id="text-039" x="1135.44" y="449.95" class="chart-label" text-anchor="middle">Streamline hypotheses</text>
+<text id="text-040" x="1130.0" y="477" class="card-body" text-anchor="middle">Deterministic and probabilistic</text>
+<text id="text-041" x="1130.0" y="496" class="card-body" text-anchor="middle">Physical streamline coordinates</text>
+</g>
+<g id="evidence-panel-4">
+<rect id="evidence-card-4" x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path id="evidence-header-4" d="M1317 272 H1651 Q1662 272 1662 283 V305 H1306 V283 Q1306 272 1317 272 Z" fill="#174B70"/>
+<text id="text-042" x="1484.0" y="294" class="card-heading" text-anchor="middle">Structural graph</text>
+<path d="M1401.92 352.75 L1544.8 352.75" fill="none" stroke="#245E9D" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M1401.92 352.75 L1484.0 414.85" fill="none" stroke="#245E9D" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M1544.8 352.75 L1484.0 414.85" fill="none" stroke="#245E9D" stroke-width="2.6" stroke-linecap="round"/>
+<ellipse cx="1401.92" cy="352.75" rx="16.72" ry="13.5" fill="#D9E7F1" stroke="#245E9D" stroke-width="1.6"/>
+<ellipse cx="1544.8" cy="352.75" rx="16.72" ry="13.5" fill="#D9E7F1" stroke="#245E9D" stroke-width="1.6"/>
+<ellipse cx="1484.0" cy="414.85" rx="16.72" ry="13.5" fill="#D9E7F1" stroke="#245E9D" stroke-width="1.6"/>
+<text id="text-043" x="1490.08" y="449.95" class="chart-label" text-anchor="middle">Undirected endpoint graph</text>
+<text id="text-044" x="1484.0" y="477" class="card-body" text-anchor="middle">Undirected endpoint-count weights</text>
+<text id="text-045" x="1484.0" y="496" class="card-body" text-anchor="middle">Reference graph and threshold QC</text>
+</g>
+<g id="optional-scientific-note">
+<rect id="note-strip" x="301" y="540" width="1064" height="25" rx="12" fill="#E0F2EC" stroke="#D3EAE2" stroke-width="1.5"/>
+<ellipse cx="324" cy="552" rx="9" ry="9" fill="#23749A" stroke="#23749A" stroke-width="1.6"/>
+<text x="324" y="556" class="scientific-note" text-anchor="middle" style="fill:#FFFFFF;font-size:12px">i</text>
+<text id="text-046" x="342" y="556" class="scientific-note" text-anchor="start">Conceptual scientific schematic; all empirical numerical outputs remain pending execution.</text>
+</g></g>
+<g id="band-3-workflow">
+<rect id="workflow-container" x="24" y="588" width="1652" height="174" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+<g id="workflow-input">
+<rect id="workflow-node-0" x="38" y="613" width="208" height="132" rx="15" fill="#173453" stroke="#173453" stroke-width="1.8"/>
+<text id="text-047" x="142" y="636" class="terminal-id" text-anchor="middle">INPUT</text>
+<text id="text-048" x="142" y="662" class="terminal-heading" text-anchor="middle">Diffusion input</text>
+<text id="text-049" x="142" y="684" class="terminal-body" text-anchor="middle">Gradient table</text>
+<text id="text-050" x="142" y="704" class="terminal-body" text-anchor="middle">b0 and b-values</text>
+<text id="text-051" x="142" y="724" class="terminal-body" text-anchor="middle">Known tensor</text>
+</g>
+<path id="workflow-connector-0" d="M252 679 H266" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-1">
+<rect id="workflow-node-1" x="274" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-052" x="378" y="636" class="workflow-id" text-anchor="middle">01</text>
+<text id="text-053" x="378" y="662" class="workflow-heading" text-anchor="middle">Tensor fit</text>
+<text id="text-054" x="378" y="684" class="workflow-body" text-anchor="middle">Log-linear design</text>
+<text id="text-055" x="378" y="704" class="workflow-body" text-anchor="middle">Rank and eigenvalues</text>
+<text id="text-056" x="378" y="724" class="workflow-body" text-anchor="middle">Signal residual</text>
+</g>
+<path id="workflow-connector-1" d="M488 679 H502" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-2">
+<rect id="workflow-node-2" x="510" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-057" x="614" y="636" class="workflow-id" text-anchor="middle">02</text>
+<text id="text-058" x="614" y="662" class="workflow-heading" text-anchor="middle">Microstructure</text>
+<text id="text-059" x="614" y="684" class="workflow-body" text-anchor="middle">Compartment fit</text>
+<text id="text-060" x="614" y="704" class="workflow-body" text-anchor="middle">Sampling and noise</text>
+<text id="text-061" x="614" y="724" class="workflow-body" text-anchor="middle">Local ambiguity</text>
+</g>
+<path id="workflow-connector-2" d="M724 679 H738" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-3">
+<rect id="workflow-node-3" x="746" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-062" x="850" y="636" class="workflow-id" text-anchor="middle">03</text>
+<text id="text-063" x="850" y="662" class="workflow-heading" text-anchor="middle">Orientation</text>
+<text id="text-064" x="850" y="684" class="workflow-body" text-anchor="middle">Discrete fit / CSD</text>
+<text id="text-065" x="850" y="704" class="workflow-body" text-anchor="middle">Known response</text>
+<text id="text-066" x="850" y="724" class="workflow-body" text-anchor="middle">Optional library</text>
+</g>
+<path id="workflow-connector-3" d="M960 679 H974" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-4">
+<rect id="workflow-node-4" x="982" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-067" x="1086" y="636" class="workflow-id" text-anchor="middle">04</text>
+<text id="text-068" x="1086" y="662" class="workflow-heading" text-anchor="middle">Tracking</text>
+<text id="text-069" x="1086" y="684" class="workflow-body" text-anchor="middle">Seed and stopping</text>
+<text id="text-070" x="1086" y="704" class="workflow-body" text-anchor="middle">Physical paths</text>
+<text id="text-071" x="1086" y="724" class="workflow-body" text-anchor="middle">Separate graph</text>
+</g>
+<path id="workflow-connector-4" d="M1196 679 H1210" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-5">
+<rect id="workflow-node-5" x="1218" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-072" x="1322" y="636" class="workflow-id" text-anchor="middle">05</text>
+<text id="text-073" x="1322" y="662" class="workflow-heading" text-anchor="middle">Quality control</text>
+<text id="text-074" x="1322" y="684" class="workflow-body" text-anchor="middle">Scalar error</text>
+<text id="text-075" x="1322" y="704" class="workflow-body" text-anchor="middle">Connectivity proxy</text>
+<text id="text-076" x="1322" y="724" class="workflow-body" text-anchor="middle">Failure counts</text>
+</g>
+<path id="workflow-connector-5" d="M1432 679 H1446" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-output">
+<rect id="workflow-node-6" x="1454" y="613" width="208" height="132" rx="15" fill="#176363" stroke="#176363" stroke-width="1.8"/>
+<text id="text-077" x="1558" y="636" class="terminal-id" text-anchor="middle">OUTPUT</text>
+<text id="text-078" x="1558" y="662" class="terminal-heading" text-anchor="middle">Scalar outputs</text>
+<text id="text-079" x="1558" y="684" class="terminal-body" text-anchor="middle">FA / MD / AD / RD</text>
+<text id="text-080" x="1558" y="704" class="terminal-body" text-anchor="middle">Tract summaries</text>
+<text id="text-081" x="1558" y="724" class="terminal-body" text-anchor="middle">Unit-labelled QC</text>
+</g>
+</g><g id="band-4-summary">
+<text id="text-082" x="30" y="792" class="footer" text-anchor="start">Diffusion measures depend on acquisition and model assumptions; streamline counts do not establish anatomical connections.</text>
+</g></svg>

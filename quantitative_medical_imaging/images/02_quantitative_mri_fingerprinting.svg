@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc">
+<title id="title">QUANTITATIVE MRI AND MR FINGERPRINTING</title><desc id="desc">Idealised Bloch dynamics and known T1/T2 recovery; simulated signals only. Conceptual method diagram; numerical execution pending.</desc>
+<defs><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#245E9D"/></marker><style>text { font-family: DejaVu Sans, Arial, sans-serif; font-weight: 400; }.figure-title { font-size:23px; font-weight:700; fill:#173453; }.subtitle { font-size:15px; font-weight:400; fill:#54738A; }.source-heading { font-size:11.5px; font-weight:700; fill:#53738A; }.source-label { font-size:13px; font-weight:400; fill:#173453; }.context-heading { font-size:15px; font-weight:700; fill:#173453; }.context-body { font-size:13.5px; font-weight:400; fill:#506C7E; }.section-label { font-size:13.2px; font-weight:700; fill:#FFFFFF; }.focus-heading { font-size:16.5px; font-weight:700; fill:#173453; }.focus-body { font-size:13.1px; font-weight:400; fill:#506C7E; }.qualification { font-size:11.5px; font-weight:700; fill:#506C7E; }.card-heading { font-size:13.5px; font-weight:700; fill:#FFFFFF; }.card-body { font-size:12.1px; font-weight:400; fill:#506C7E; }.chart-label { font-size:11.8px; font-weight:400; fill:#506C7E; }.scientific-note { font-size:12.1px; font-weight:700; fill:#173453; }.workflow-id { font-size:12.5px; font-weight:700; fill:#506C7E; }.workflow-heading { font-size:15px; font-weight:700; fill:#173453; }.workflow-body { font-size:12.1px; font-weight:400; fill:#506C7E; }.terminal-id { font-size:12.5px; font-weight:700; fill:#DBF2EF; }.terminal-heading { font-size:15px; font-weight:700; fill:#FFFFFF; }.terminal-body { font-size:12.1px; font-weight:400; fill:#DBF2EF; }.footer { font-size:13.3px; font-weight:400; fill:#54738A; }</style></defs>
+<rect id="canvas" x="0" y="0" width="1700" height="816" rx="20" fill="#F4F9FD"/>
+<g id="band-0-header">
+<text id="text-001" x="30" y="38" class="figure-title" text-anchor="start">QUANTITATIVE MRI AND MR FINGERPRINTING</text>
+<text id="text-002" x="30" y="67" class="subtitle" text-anchor="start">Idealised Bloch dynamics and known T1/T2 recovery; simulated signals only</text>
+</g>
+<g id="band-1-context">
+<rect id="context-container" x="24" y="84" width="1652" height="160" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+<g id="source-schematic">
+<path d="M95.0 200.0 L95.0 128.0" fill="none" stroke="#66879D" stroke-width="1.6" stroke-linecap="round" marker-end="url(#arr)"/>
+<path d="M63.0 192.0 L131.0 192.0" fill="none" stroke="#66879D" stroke-width="1.6" stroke-linecap="round" marker-end="url(#arr)"/>
+<ellipse cx="95.0" cy="185.0" rx="26.0" ry="16.0" fill="none" stroke="#66879D" stroke-width="1.6"/>
+<path d="M95.0 192.0 L120.0 139.0" fill="none" stroke="#236CDE" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arr)"/>
+<path d="M95.0 192.0 L120.0 192.0" fill="none" stroke="#E87929" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 3"/>
+<text id="text-003" x="153" y="110" class="source-heading" text-anchor="start">SYNTHETIC MRI</text>
+<text id="text-004" x="153" y="157" class="source-label" text-anchor="start">Known T1 and T2</text>
+<text id="text-005" x="153" y="182" class="source-label" text-anchor="start">Variable excitation</text>
+<text id="text-006" x="153" y="207" class="source-label" text-anchor="start">Controlled noise</text>
+</g>
+<g id="context-module-1">
+<text id="text-007" x="358" y="115" class="context-heading" text-anchor="start">Physical model</text>
+<text id="text-008" x="358" y="148" class="context-body" text-anchor="start">Free precession and RF</text>
+<text id="text-009" x="358" y="174" class="context-body" text-anchor="start">T1 recovery, T2 decay</text>
+<text id="text-010" x="358" y="200" class="context-body" text-anchor="start">Perfect spoiling idealisation</text>
+</g>
+<g id="context-module-2">
+<text id="text-011" x="690" y="115" class="context-heading" text-anchor="start">Acquisition</text>
+<text id="text-012" x="690" y="148" class="context-body" text-anchor="start">TR, TE and flip angle</text>
+<text id="text-013" x="690" y="174" class="context-body" text-anchor="start">B1 mismatch experiment</text>
+<text id="text-014" x="690" y="200" class="context-body" text-anchor="start">B0 phase separate</text>
+</g>
+<g id="context-module-3">
+<text id="text-015" x="1020" y="115" class="context-heading" text-anchor="start">Inverse methods</text>
+<text id="text-016" x="1020" y="148" class="context-body" text-anchor="start">Normalised dictionary</text>
+<text id="text-017" x="1020" y="174" class="context-body" text-anchor="start">Bounded nonlinear fit</text>
+<text id="text-018" x="1020" y="200" class="context-body" text-anchor="start">Small PyTorch MLP</text>
+</g>
+<g id="context-module-4">
+<text id="text-019" x="1360" y="115" class="context-heading" text-anchor="start">Evaluation</text>
+<text id="text-020" x="1360" y="148" class="context-body" text-anchor="start">Independent parameter draws</text>
+<text id="text-021" x="1360" y="174" class="context-body" text-anchor="start">Validation selects MLP</text>
+<text id="text-022" x="1360" y="200" class="context-body" text-anchor="start">Test and protocol shift</text>
+</g>
+</g><g id="band-2-analysis">
+<rect id="analysis-container" x="24" y="258" width="1652" height="314" rx="16" fill="#EDF6FB" stroke="#B4CFE0" stroke-width="1.5"/>
+<g id="analysis-focus">
+<rect id="section-label-box" x="38" y="272" width="238" height="32" rx="9" fill="#173453" stroke="#173453" stroke-width="1.5"/>
+<text id="text-023" x="157" y="293" class="section-label" text-anchor="middle">PARAMETER RECOVERY</text>
+<rect id="focus-card" x="38" y="312" width="238" height="215" rx="10" fill="#F7FAFD" stroke="#DFEAF0" stroke-width="1.5"/>
+<text id="text-024" x="54" y="344" class="focus-heading" text-anchor="start">Analysis focus</text>
+<text id="text-025" x="54" y="389" class="focus-body" text-anchor="start">Model the acquisition.</text>
+<text id="text-026" x="54" y="416" class="focus-body" text-anchor="start">Recover latent parameters.</text>
+<text id="text-027" x="54" y="443" class="focus-body" text-anchor="start">Compare matched signals.</text>
+<text id="text-028" x="54" y="470" class="focus-body" text-anchor="start">Check identifiability.</text>
+<text id="text-029" x="54" y="508" class="qualification" text-anchor="start">Not scanner validation</text>
+</g>
+<g id="evidence-panel-1">
+<rect id="evidence-card-1" x="292" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path id="evidence-header-1" d="M303 272 H605 Q616 272 616 283 V305 H292 V283 Q292 272 303 272 Z" fill="#174B70"/>
+<text id="text-030" x="454.0" y="294" class="card-heading" text-anchor="middle">Relaxation and RF</text>
+<path d="M345.2 332.5 L345.2 431.05" fill="none" stroke="#66879D" stroke-width="1.7" stroke-linecap="round"/>
+<path d="M345.2 431.05 L565.52 431.05" fill="none" stroke="#66879D" stroke-width="1.7" stroke-linecap="round"/>
+<polyline points="350.64,413.50 356.72,406.66 362.80,400.40 368.88,394.66 374.96,389.41 381.04,384.61 387.12,380.21 393.20,376.18 399.28,372.49 405.36,369.11 411.44,366.02 417.52,363.19 423.60,360.60 429.68,358.22 435.76,356.05 441.84,354.06 447.92,352.24 454.00,350.57 460.08,349.05 466.16,347.65 472.24,346.37 478.32,345.20 484.40,344.13 490.48,343.14 496.56,342.25 502.64,341.42 508.72,340.67 514.80,339.98 520.88,339.35 526.96,338.77 533.04,338.24 539.12,337.75 545.20,337.31 551.28,336.90 557.36,336.53" fill="none" stroke="#236CDE" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="350.64,336.55 356.72,345.84 362.80,354.10 368.88,361.44 374.96,367.97 381.04,373.77 387.12,378.93 393.20,383.52 399.28,387.59 405.36,391.22 411.44,394.44 417.52,397.30 423.60,399.85 429.68,402.12 435.76,404.13 441.84,405.92 447.92,407.51 454.00,408.92 460.08,410.18 466.16,411.30 472.24,412.29 478.32,413.17 484.40,413.96 490.48,414.66 496.56,415.28 502.64,415.83 508.72,416.32 514.80,416.76 520.88,417.14 526.96,417.49 533.04,417.80 539.12,418.07 545.20,418.31 551.28,418.53 557.36,418.72" fill="none" stroke="#E87929" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text id="text-031" x="464.88" y="449.95" class="chart-label" text-anchor="middle">Time (schematic)</text>
+<text id="text-032" x="454.0" y="477" class="card-body" text-anchor="middle">Signed inversion recovery</text>
+<text id="text-033" x="454.0" y="496" class="card-body" text-anchor="middle">Spin-echo T2 decay</text>
+</g>
+<g id="evidence-panel-2">
+<rect id="evidence-card-2" x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path id="evidence-header-2" d="M641 272 H943 Q954 272 954 283 V305 H630 V283 Q630 272 641 272 Z" fill="#174B70"/>
+<text id="text-034" x="792.0" y="294" class="card-heading" text-anchor="middle">Variable fingerprints</text>
+<path d="M683.2 332.5 L683.2 431.05" fill="none" stroke="#66879D" stroke-width="1.7" stroke-linecap="round"/>
+<path d="M683.2 431.05 L903.52 431.05" fill="none" stroke="#66879D" stroke-width="1.7" stroke-linecap="round"/>
+<polyline points="688.64,383.80 694.72,412.05 700.80,414.43 706.88,395.83 712.96,381.49 719.04,382.36 725.12,383.69 731.20,371.18 737.28,355.88 743.36,361.08 749.44,388.69 755.52,412.68 761.60,410.29 767.68,389.68 773.76,376.82 779.84,380.64 785.92,384.41 792.00,373.73 798.08,360.16 804.16,366.16 810.24,392.01 816.32,411.72 822.40,405.31 828.48,383.82 834.56,373.37 840.64,380.48 846.72,386.41 852.80,376.82 858.88,364.08 864.96,370.08 871.04,393.74 877.12,409.45 883.20,399.90 889.28,378.64 895.36,371.36" fill="none" stroke="#236CDE" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="688.64,393.23 694.72,401.33 700.80,403.33 706.88,398.56 712.96,389.04 719.04,378.69 725.12,371.66 731.20,370.71 737.28,376.10 743.36,385.55 749.44,395.20 755.52,401.16 761.60,401.14 767.68,395.25 773.76,385.99 779.84,377.12 785.92,372.19 792.00,373.10 798.08,379.34 804.16,388.32 810.24,396.37 816.32,400.29 822.40,398.61 828.48,392.13 834.56,383.54 840.64,376.34 846.72,373.37 852.80,375.72 858.88,382.32 864.96,390.43 871.04,396.77 877.12,398.85 883.20,395.94 889.28,389.34 895.36,381.78" fill="none" stroke="#E87929" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text id="text-035" x="800.16" y="449.95" class="chart-label" text-anchor="middle">Excitation index</text>
+<text id="text-036" x="792.0" y="477" class="card-body" text-anchor="middle">Magnitude signal and state evolution</text>
+<text id="text-037" x="792.0" y="496" class="card-body" text-anchor="middle">Normalised dictionary matching</text>
+</g>
+<g id="evidence-panel-3">
+<rect id="evidence-card-3" x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path id="evidence-header-3" d="M979 272 H1281 Q1292 272 1292 283 V305 H968 V283 Q968 272 979 272 Z" fill="#174B70"/>
+<text id="text-038" x="1130.0" y="294" class="card-heading" text-anchor="middle">Learned inverse</text>
+<rect x="1004.88" y="344.65" width="73.44" height="64.8" rx="4" fill="#EDF6FB" stroke="#66879D" stroke-width="1.2"/>
+<text id="text-039" x="1041.6" y="371.65" class="chart-label" text-anchor="middle">Signal</text>
+<text id="text-040" x="1041.6" y="394.6" class="chart-label" text-anchor="middle">48</text>
+<path d="M1078.32 377.05 L1091.92 377.05" fill="none" stroke="#245E9D" stroke-width="1.4" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="1091.92" y="344.65" width="73.44" height="64.8" rx="4" fill="#EDF6FB" stroke="#66879D" stroke-width="1.2"/>
+<text id="text-041" x="1128.6399999999999" y="371.65" class="chart-label" text-anchor="middle">MLP</text>
+<text id="text-042" x="1128.6399999999999" y="394.6" class="chart-label" text-anchor="middle">64 / 32</text>
+<path d="M1165.3600000000001 377.05 L1178.96 377.05" fill="none" stroke="#245E9D" stroke-width="1.4" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="1178.96" y="344.65" width="73.44" height="64.8" rx="4" fill="#EDF6FB" stroke="#66879D" stroke-width="1.2"/>
+<text id="text-043" x="1215.68" y="371.65" class="chart-label" text-anchor="middle">T1 / T2</text>
+<text id="text-044" x="1215.68" y="394.6" class="chart-label" text-anchor="middle">2 outputs</text>
+<text id="text-045" x="1130.0" y="445.9" class="chart-label" text-anchor="middle">Conceptual relationship</text>
+<text id="text-046" x="1130.0" y="477" class="card-body" text-anchor="middle">Train / validation / test separate</text>
+<text id="text-047" x="1130.0" y="496" class="card-body" text-anchor="middle">Physical bounds; scaled MSE</text>
+</g>
+<g id="evidence-panel-4">
+<rect id="evidence-card-4" x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path id="evidence-header-4" d="M1317 272 H1651 Q1662 272 1662 283 V305 H1306 V283 Q1306 272 1317 272 Z" fill="#174B70"/>
+<text id="text-048" x="1484.0" y="294" class="card-heading" text-anchor="middle">Parameter map QC</text>
+<rect x="1362.4" y="329.8" width="109.44" height="89.10000000000001" rx="4" fill="#D9E7F1" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1496.16" y="329.8" width="109.44" height="89.10000000000001" rx="4" fill="#EDF6FB" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1371.52" y="336.55" width="21.887999999999998" height="16.875" rx="0" fill="#FFFFFF" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1371.52" y="354.1" width="21.887999999999998" height="16.875" rx="0" fill="#D9E7F1" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1371.52" y="371.65" width="21.887999999999998" height="16.875" rx="0" fill="#D9E7F1" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1371.52" y="389.2" width="21.887999999999998" height="16.875" rx="0" fill="#FFFFFF" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1394.32" y="336.55" width="21.887999999999998" height="16.875" rx="0" fill="#D9E7F1" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1394.32" y="354.1" width="21.887999999999998" height="16.875" rx="0" fill="#D9E7F1" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1394.32" y="371.65" width="21.887999999999998" height="16.875" rx="0" fill="#FFFFFF" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1394.32" y="389.2" width="21.887999999999998" height="16.875" rx="0" fill="#D9E7F1" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1417.12" y="336.55" width="21.887999999999998" height="16.875" rx="0" fill="#D9E7F1" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1417.12" y="354.1" width="21.887999999999998" height="16.875" rx="0" fill="#FFFFFF" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1417.12" y="371.65" width="21.887999999999998" height="16.875" rx="0" fill="#D9E7F1" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1417.12" y="389.2" width="21.887999999999998" height="16.875" rx="0" fill="#D9E7F1" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1439.92" y="336.55" width="21.887999999999998" height="16.875" rx="0" fill="#FFFFFF" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1439.92" y="354.1" width="21.887999999999998" height="16.875" rx="0" fill="#D9E7F1" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1439.92" y="371.65" width="21.887999999999998" height="16.875" rx="0" fill="#D9E7F1" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1439.92" y="389.2" width="21.887999999999998" height="16.875" rx="0" fill="#FFFFFF" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1517.44" y="351.4" width="66.88" height="45.900000000000006" rx="4" fill="#B4CFE0" stroke="#245E9D" stroke-width="1.2"/>
+<path d="M1471.84 375.7 L1496.16 375.7" fill="none" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arr)"/>
+<text id="text-049" x="1417.12" y="443.2" class="chart-label" text-anchor="middle">Input grid</text>
+<text id="text-050" x="1550.88" y="443.2" class="chart-label" text-anchor="middle">ROI / map</text>
+<text id="text-051" x="1484.0" y="477" class="card-body" text-anchor="middle">Known T1/T2 map and estimate</text>
+<text id="text-052" x="1484.0" y="496" class="card-body" text-anchor="middle">Noise, B1 and timing mismatch</text>
+</g>
+<g id="optional-scientific-note">
+<rect id="note-strip" x="301" y="540" width="1064" height="25" rx="12" fill="#E0F2EC" stroke="#D3EAE2" stroke-width="1.5"/>
+<ellipse cx="324" cy="552" rx="9" ry="9" fill="#23749A" stroke="#23749A" stroke-width="1.6"/>
+<text x="324" y="556" class="scientific-note" text-anchor="middle" style="fill:#FFFFFF;font-size:12px">i</text>
+<text id="text-053" x="342" y="556" class="scientific-note" text-anchor="start">Conceptual scientific schematic; all empirical numerical outputs remain pending execution.</text>
+</g></g>
+<g id="band-3-workflow">
+<rect id="workflow-container" x="24" y="588" width="1652" height="174" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+<g id="workflow-input">
+<rect id="workflow-node-0" x="38" y="613" width="208" height="132" rx="15" fill="#173453" stroke="#173453" stroke-width="1.8"/>
+<text id="text-054" x="142" y="636" class="terminal-id" text-anchor="middle">INPUT</text>
+<text id="text-055" x="142" y="662" class="terminal-heading" text-anchor="middle">Acquisition</text>
+<text id="text-056" x="142" y="684" class="terminal-body" text-anchor="middle">Known tissue</text>
+<text id="text-057" x="142" y="704" class="terminal-body" text-anchor="middle">TR / TE / flip</text>
+<text id="text-058" x="142" y="724" class="terminal-body" text-anchor="middle">Simulated signal</text>
+</g>
+<path id="workflow-connector-0" d="M252 679 H266" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-1">
+<rect id="workflow-node-1" x="274" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-059" x="378" y="636" class="workflow-id" text-anchor="middle">01</text>
+<text id="text-060" x="378" y="662" class="workflow-heading" text-anchor="middle">Forward model</text>
+<text id="text-061" x="378" y="684" class="workflow-body" text-anchor="middle">RF and relaxation</text>
+<text id="text-062" x="378" y="704" class="workflow-body" text-anchor="middle">Spoiled magnitude</text>
+<text id="text-063" x="378" y="724" class="workflow-body" text-anchor="middle">Known protocol</text>
+</g>
+<path id="workflow-connector-1" d="M488 679 H502" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-2">
+<rect id="workflow-node-2" x="510" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-064" x="614" y="636" class="workflow-id" text-anchor="middle">02</text>
+<text id="text-065" x="614" y="662" class="workflow-heading" text-anchor="middle">Representation</text>
+<text id="text-066" x="614" y="684" class="workflow-body" text-anchor="middle">Unit fingerprints</text>
+<text id="text-067" x="614" y="704" class="workflow-body" text-anchor="middle">Independent draws</text>
+<text id="text-068" x="614" y="724" class="workflow-body" text-anchor="middle">Fixed bounds</text>
+</g>
+<path id="workflow-connector-2" d="M724 679 H738" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-3">
+<rect id="workflow-node-3" x="746" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-069" x="850" y="636" class="workflow-id" text-anchor="middle">03</text>
+<text id="text-070" x="850" y="662" class="workflow-heading" text-anchor="middle">Inverse fit</text>
+<text id="text-071" x="850" y="684" class="workflow-body" text-anchor="middle">Dictionary / LS</text>
+<text id="text-072" x="850" y="704" class="workflow-body" text-anchor="middle">MLP alternative</text>
+<text id="text-073" x="850" y="724" class="workflow-body" text-anchor="middle">Matched input</text>
+</g>
+<path id="workflow-connector-3" d="M960 679 H974" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-4">
+<rect id="workflow-node-4" x="982" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-074" x="1086" y="636" class="workflow-id" text-anchor="middle">04</text>
+<text id="text-075" x="1086" y="662" class="workflow-heading" text-anchor="middle">Evaluation</text>
+<text id="text-076" x="1086" y="684" class="workflow-body" text-anchor="middle">Bias and RMSE</text>
+<text id="text-077" x="1086" y="704" class="workflow-body" text-anchor="middle">Jacobian rank</text>
+<text id="text-078" x="1086" y="724" class="workflow-body" text-anchor="middle">Protocol sensitivity</text>
+</g>
+<path id="workflow-connector-4" d="M1196 679 H1210" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-5">
+<rect id="workflow-node-5" x="1218" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-079" x="1322" y="636" class="workflow-id" text-anchor="middle">05</text>
+<text id="text-080" x="1322" y="662" class="workflow-heading" text-anchor="middle">Map recovery</text>
+<text id="text-081" x="1322" y="684" class="workflow-body" text-anchor="middle">Known tissue map</text>
+<text id="text-082" x="1322" y="704" class="workflow-body" text-anchor="middle">Estimate and error</text>
+<text id="text-083" x="1322" y="724" class="workflow-body" text-anchor="middle">Failure flags</text>
+</g>
+<path id="workflow-connector-5" d="M1432 679 H1446" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-output">
+<rect id="workflow-node-6" x="1454" y="613" width="208" height="132" rx="15" fill="#176363" stroke="#176363" stroke-width="1.8"/>
+<text id="text-084" x="1558" y="636" class="terminal-id" text-anchor="middle">OUTPUT</text>
+<text id="text-085" x="1558" y="662" class="terminal-heading" text-anchor="middle">Parameters</text>
+<text id="text-086" x="1558" y="684" class="terminal-body" text-anchor="middle">T1 and T2 (s)</text>
+<text id="text-087" x="1558" y="704" class="terminal-body" text-anchor="middle">Uncertainty / QC</text>
+<text id="text-088" x="1558" y="724" class="terminal-body" text-anchor="middle">Versioned outputs</text>
+</g>
+</g><g id="band-4-summary">
+<text id="text-089" x="30" y="792" class="footer" text-anchor="start">Small signal residuals do not guarantee unique or correct tissue parameters; no empirical or clinical findings are shown.</text>
+</g></svg>
