@@ -13,7 +13,12 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"code"/"src"))
 from registration_data import partition_cases, reference_grid
 from registration_geometry import (identity_field, warp, sitk_field,
                                    jacobian_determinant, dice, surface_distances)
-from learning_registration import torch_warp, build_model, smoothness
+from learning_registration import (torch_warp, build_model, smoothness, integrate_velocity_torch,
+                                   inverse_loss, supervised_field_loss, soft_dice_loss)
+from registration_geometry import (voxel_to_world_affine, apply_affine, lps_ras, rigid_matrix,
+    resample_affine, field_landmark_tre_mm, inverse_consistency_mm, integrate_velocity,
+    ncc, mutual_information)
+from registration_anatomy import physical_volume_mm3, mask_to_mesh, mesh_qc
 
 
 # ==================== 01. Synthetic Geometry and Sampling ====================
@@ -72,10 +77,67 @@ class RegistrationTests(unittest.TestCase):
     def test_initial_model_shapes(self):
         x = torch.zeros(1,1,16,16,16)
         with torch.inference_mode():
-            for name in ("cnn_dense","attention_dense"):
+            for name in ("cnn_dense","attention_dense","cnn_svf"):
                 field = build_model(name).eval()(x,x)
                 self.assertEqual(tuple(field.shape),(1,3,16,16,16))
                 self.assertEqual(float(field.abs().max()),0.)
+
+    def test_affine_round_trip_and_rotation(self):
+        a=voxel_to_world_affine([1,2,3],[10,-4,8],[[0,-1,0],[1,0,0],[0,0,1]])
+        p=np.array([[2.,1.,3.],[4.,5.,6.]])
+        np.testing.assert_allclose(apply_affine(np.linalg.inv(a),apply_affine(a,p)),p,atol=1e-10)
+        np.testing.assert_allclose(lps_ras(lps_ras(p)),p)
+        r=rigid_matrix([0,0,np.pi/2],[0,0,0])
+        np.testing.assert_allclose(apply_affine(r,[[1.,0.,0.]]),[[0.,1.,0.]],atol=1e-10)
+        np.testing.assert_allclose(apply_affine(np.linalg.inv(r)@r,p),p,atol=1e-10)
+
+    def test_physical_pullback_and_label_preservation(self):
+        x=np.arange(64,dtype=np.float32).reshape(4,4,4)
+        a=np.diag([2.,3.,4.,1.])
+        np.testing.assert_allclose(resample_affine(x,x.shape,a,a,np.eye(4)),x,atol=1e-6)
+        t=np.eye(4); t[0,3]=2
+        y=resample_affine(x,x.shape,a,a,t)
+        np.testing.assert_allclose(y[...,:-1],x[...,1:])
+        labels=(x>20).astype(np.uint8)
+        self.assertTrue(set(np.unique(resample_affine(labels,x.shape,a,a,t,0)))<={0,1})
+        u=identity_field(x.shape); u[2]=1
+        p=apply_affine(a,[[1,1,1]])
+        np.testing.assert_allclose(field_landmark_tre_mm(u,p,p+[[2,0,0]],a),0)
+
+    def test_similarity_and_inverse(self):
+        x=np.arange(64,dtype=float).reshape(4,4,4)
+        self.assertAlmostEqual(ncc(x,x),1.)
+        self.assertGreater(mutual_information(x,x),0.)
+        v=identity_field(x.shape); v[2]=.25
+        u=integrate_velocity(v); w=integrate_velocity(-v)
+        residual,coverage=inverse_consistency_mm(u,w,[2,3,4])
+        self.assertGreater(coverage,0.)
+        np.testing.assert_allclose(residual,0.,atol=1e-6)
+        np.testing.assert_allclose(jacobian_determinant(u),1.,atol=1e-6)
+
+    def test_velocity_and_losses(self):
+        v=torch.zeros(1,3,8,8,8,requires_grad=True)
+        field=integrate_velocity_torch(v)
+        image=torch.zeros(1,1,8,8,8); image[:,:,2:6,2:6,2:6]=1
+        loss=(supervised_field_loss(field,torch.zeros_like(field),[1.,2.,3.])
+              + soft_dice_loss(image,image,field)
+              + inverse_loss(field,-field,[1.,2.,3.]))
+        self.assertTrue(torch.isfinite(loss))
+        loss.backward()
+        self.assertTrue(torch.isfinite(v.grad).all())
+
+    def test_mesh_and_volume(self):
+        mask=np.zeros((12,12,12),bool); mask[3:9,3:9,3:9]=True
+        a=np.diag([2.,3.,4.,1.])
+        self.assertAlmostEqual(physical_volume_mm3(mask,a),216*24.)
+        v,f,clipped=mask_to_mesh(mask,a)
+        q=mesh_qc(v,f)
+        self.assertFalse(clipped)
+        self.assertEqual(q["boundary_edges"],0)
+        self.assertEqual(q["nonmanifold_edges"],0)
+        self.assertEqual(q["components"],1)
+        self.assertGreater(q["surface_area_mm2"],0)
+        self.assertGreater(q["signed_mesh_volume_mm3"],0)
 
 
 if __name__ == "__main__":

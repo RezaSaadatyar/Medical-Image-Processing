@@ -5,10 +5,11 @@ import numpy as np
 import pandas as pd
 from scipy.ndimage import gaussian_filter
 
-from registration_config import MODELS
+from registration_config import MODELS, SOURCE_URL
 from registration_data import load_case
-from registration_geometry import evaluate_field
-from classical_registration import classical_field
+from registration_geometry import (evaluate_field, geometry_metadata, warp,
+                                   jacobian_determinant, inverse_consistency_mm)
+from classical_registration import classical_field, homogeneous_from_transform
 
 # ================ 01. Prespecified Moving-Image Perturbations ================
 def perturb(case,condition):
@@ -25,22 +26,26 @@ def perturb(case,condition):
     return result
 
 # ================ 02. Per-Case Evaluation and Reconciliation =================
-def evaluate_candidate(name,cache,rows,device=None,condition="clean"):
+def evaluate_candidate(name,cache,rows,device=None,condition="clean",stage=None):
     if name not in MODELS:
         raise ValueError(name)
-    if name in ("cnn_dense","attention_dense"):
+    if name in MODELS[5:]:
         from learning_registration import restore_model,score_model
         model = restore_model(name,cache,device)
     records = []
     for row in rows:
         case = perturb(load_case(cache,row),condition)
-        if name in ("cnn_dense","attention_dense"):
+        transform = None
+        if name in MODELS[5:]:
             field,elapsed = score_model(model,case,device)
         else:
-            field,elapsed = classical_field(name,case)
+            field,elapsed,transform = classical_field(name,case,return_transform=True)
+        metrics = evaluate_field(case,field)
+        if stage is not None and condition == "clean":
+            save_spatial(cache, stage, row, case, name, field, metrics, transform)
         records.append({"model":name,"case_id":row["case_id"],
                         "split":row["split"],"condition":condition,
-                        "registration_seconds":elapsed,**evaluate_field(case,field)})
+                        "registration_seconds":elapsed,**metrics})
         print(name,row["case_id"],"Dice:",round(records[-1]["dice"],4))
     return pd.DataFrame(records)
 
@@ -61,8 +66,57 @@ def summary(table):
         median_dice=("dice","median"),mean_asd_mm=("asd_mm","mean"),
         asd_defined_cases=("asd_mm","count"),mean_hd95_mm=("hd95_mm","mean"),
         hd95_defined_cases=("hd95_mm","count"),
-        mean_ncc=("ncc","mean"),mean_nonpositive_jacobian_fraction=(
+        mean_iou=("iou","mean"), mean_ncc=("ncc","mean"),
+        mean_relative_volume_change=("relative_volume_change","mean"),mean_nonpositive_jacobian_fraction=(
             "nonpositive_jacobian_fraction","mean"),
         mean_out_of_bounds_fraction=("out_of_bounds_fraction","mean"),
         median_registration_seconds=("registration_seconds","median")
     ).reset_index()
+
+
+# ========== 03. Local Spatial Artefacts and Reverse-map Evaluation ===========
+def save_spatial(cache, stage, row, case, name, field, metrics):
+    """Cache original-data arrays outside Git; store numeric QC with provenance."""
+    import json
+    path = cache/"spatial_v9"/f"{stage}_{row['split']}_{row['case_id']}_{name}.npz"
+    meta = geometry_metadata(case, row["case_id"], name, SOURCE_URL, row["split"])
+    meta["qc"] = {k: (None if isinstance(v, float) and not np.isfinite(v) else v)
+                  for k,v in metrics.items()}
+    extras = {}
+    if transform is not None and name in MODELS[:3]:
+        matrix = homogeneous_from_transform(transform)
+        extras["physical_affine_fixed_to_moving"] = matrix
+        meta["physical_affine_fixed_to_moving"] = matrix.tolist()
+    temporary = path.with_suffix(".tmp")
+    with temporary.open("wb") as out:
+        np.savez_compressed(out, field_zyx=field,
+                            warped=warp(case["moving"],field),
+                            warped_mask=warp(case["moving_mask"],field,0),
+                            jacobian=jacobian_determinant(field),
+                            metadata_json=np.array(json.dumps(meta, allow_nan=False)), **extras)
+    temporary.replace(path)
+    return path
+
+
+def reverse_case(case):
+    out = dict(case)
+    for suffix in ("", "_mask"):
+        out["fixed"+suffix], out["moving"+suffix] = case["moving"+suffix], case["fixed"+suffix]
+    return out
+
+
+def evaluate_inverse(name, cache, row, forward, device=None):
+    case = load_case(cache,row)
+    backward_case = reverse_case(case)
+    if name in MODELS[5:]:
+        from learning_registration import restore_model, score_model
+        model = restore_model(name,cache,device)
+        backward,_ = score_model(model,backward_case,device)
+    else:
+        backward,_ = classical_field(name,backward_case)
+    residual, coverage = inverse_consistency_mm(forward,backward,case["spacing_xyz"])
+    return {"case_id":row["case_id"], "model":name,
+            "inverse_mean_mm":float(residual.mean()) if residual.size else np.nan,
+            "inverse_median_mm":float(np.median(residual)) if residual.size else np.nan,
+            "inverse_p95_mm":float(np.percentile(residual,95)) if residual.size else np.nan,
+            "inverse_valid_fraction":coverage}

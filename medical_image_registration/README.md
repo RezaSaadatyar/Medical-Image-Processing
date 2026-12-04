@@ -1,58 +1,60 @@
-# Medical Image Registration
+# Medical Image Registration & Volumetric Analysis (MIP05)
 
-![Conceptual study workflow](images/study_overview.svg)
+![MIP05 conceptual workflow](images/study_overview.svg)
 
-*Figure 1. Planned learning sequence from geometric transformations to learned dense registration. Schematic illustrations, not measured results.*
+*Figure 1. The six-stage V9 programme. All panels are conceptual teaching diagrams, not measured results.*
 
-This module introduces three-dimensional medical image registration through paired respiratory CT. It connects image geometry, interpolation, classical optimisation and differentiable dense warping, then compares the configured methods on held-out pairs.
+**Status: Initial implementation; empirical results pending execution.** Six notebooks replace the four former active registration notebooks. The independent historical volumetric segmentation study remains intact. This study develops physical-coordinate registration, anatomical geometry, and evidence-qualified spatial exports.
 
-**Status:** Four notebooks implemented; original-data execution, numerical tests and empirical results pending.
-
-**Detailed methods and evidence:** [RESEARCH_METHODS_AND_EVIDENCE.md](RESEARCH_METHODS_AND_EVIDENCE.md).
+[Detailed research methods and evidence](RESEARCH_METHODS_AND_EVIDENCE.md).
 
 ## 1. Dataset and Experimental Protocol
 
-The official [Learn2Reg Lung CT training archive](https://doi.org/10.5281/zenodo.3835682) is published as 279 MB and contains 20 inspiration/expiration pairs with automatic lung masks. These are source-reported properties; the archive layout and physical metadata will be checked on acquisition. Expiration is fixed and inspiration is moving. The challenge source is already affinely pre-aligned. We investigate residual registration on a reduced 96 × 96 × 104 voxel xyz grid, preserving the physical extent and direction.
+The common benchmark uses the official [Learn2Reg Lung CT training archive, v1](https://doi.org/10.5281/zenodo.3835682), with paired inspiration (moving) and expiration (fixed) volumes and automatic lung reference masks. The source reports 20 training pairs; actual valid cases and partitions will be established on acquisition. Verify the archive's release, terms, checksum and permission for Colab or mounted storage before downloading. Do not use the official withheld Test archive. The prepared grid is 96 × 96 × 104 in xyz order; intensity clipping is −1000 to 400 HU and scaling is to [0,1]. Preserve physical origin, direction and centre-to-centre extent. Use a seeded case-group 70/15/15 split; phases cannot cross partitions. Source cases are already pre-aligned; this is residual alignment, not a benchmark of registration from arbitrary pose. Automatic masks are region references, not manually verified internal landmark correspondence.
 
-The two respiratory phases remain together in a fixed case-level 70/15/15 partition (expected 14/3/3 pairs). The official challenge Test archive is not used. No external validation is claimed. Masks do not enter image-only optimisation or the neural loss, but Validation Dice selects neural checkpoints and the primary candidate. Synthetic landmark exercises have known correspondences; real-data landmark TRE is not evaluated.
+Synthetic experiments have independently known transformations, geometry and correspondence. The contrast experiment is an artificial nonlinear intensity proxy, not a paired MRI/PET study. The shape atlas uses 24 synthetic ellipsoids, with 16 Training and eight held-out shapes, known centred point correspondence and an artificial covariate. These tasks must not be pooled with clinical-source metrics.
 
 ## 2. Experimental Programme
 
-| Stage | Notebook | Main topics |
-| --- | --- | --- |
-| 01 | [Registration foundations and data protocol](code/notebooks/01_registration_foundations_and_data_protocol.ipynb) | Fixed/moving images, voxel and physical coordinates, pullback interpolation, NCC, MI, synthetic TRE and acquisition |
-| 02 | [Rigid, affine and classical deformable registration](code/notebooks/02_rigid_affine_and_deformable_registration.ipynb) | Identity, Euler rigid, affine, B-spline, Demons, multiresolution optimisation and Jacobians |
-| 03 | [Learning-based and attention registration](code/notebooks/03_learning_based_and_attention_registration.ipynb) | Differentiable 3D warping, compact VoxelMorph-inspired CNN, coarse transformer attention and image-only loss |
-| 04 | [Comparative evaluation and robustness](code/notebooks/04_comparative_evaluation_and_robustness.ipynb) | Frozen Validation selection, held-out evaluation, Dice, physical surface distances, deformation geometry and perturbations |
+| Stage | Notebook | Purpose | Figure |
+| --- | --- | --- | --- |
+| 01 | [Three-dimensional Geometry, Spatial Transforms and Resampling](code/notebooks/01_three_dimensional_geometry_spatial_transforms_and_resampling.ipynb) | Physical frames, known transforms, resampling and the paired-case manifest. | [SVG](images/01_three_dimensional_geometry_spatial_transforms_and_resampling.svg) |
+| 02 | [Rigid and Affine Medical Image Registration](code/notebooks/02_rigid_and_affine_medical_image_registration.ipynb) | Identity, rigid and affine registration; synthetic TRE and common Validation pairs. | [SVG](images/02_rigid_and_affine_medical_image_registration.svg) |
+| 03 | [Deformable, Multimodal and Multiscale Registration](code/notebooks/03_deformable_multimodal_and_multiscale_registration.ipynb) | B-spline and Demons; multiresolution registration, velocity integration and independent contrast proxy. | [SVG](images/03_deformable_multimodal_and_multiscale_registration.svg) |
+| 04 | [Learning-based Registration and Diffeomorphic Models](code/notebooks/04_learning_based_registration_and_diffeomorphic_models.ipynb) | PyTorch CNN, attention and stationary velocity; differentiable sampling, loss functions and Validation selection. | [SVG](images/04_learning_based_registration_and_diffeomorphic_models.svg) |
+| 05 | [Volumetric Anatomy, Surface Reconstruction and Spatial Atlases](code/notebooks/05_volumetric_anatomy_surface_reconstruction_and_spatial_atlases.ipynb) | Physical volume, Marching Cubes, topology, corresponding synthetic shapes, conditional atlas and endpoint interface. | [SVG](images/05_volumetric_anatomy_surface_reconstruction_and_spatial_atlases.svg) |
+| 06 | [Registration and Volumetric Analysis Evaluation](code/notebooks/06_registration_and_volumetric_analysis_evaluation.ipynb) | Frozen Validation selection, held-out matched comparisons, geometric failure and perturbation analyses, spatial exports. | [SVG](images/06_registration_and_volumetric_analysis_evaluation.svg) |
 
-The two learned models are original compact educational implementations, not exact reproductions of VoxelMorph or TransMorph. All seven candidates share the same input and field convention.
+Registration is a fixed-to-moving pullback: an output point on the fixed grid samples the moving image. Arrays are zyx, physical coordinates LPS xyz in mm, and dense displacement components dz,dy,dx in prepared voxels. Nearest-neighbour interpolation preserves labels; linear interpolation samples continuous images; cubic interpolation is explored on synthetic data. Registration aligns existing data, segmentation predicts regions, volumetric anatomy measures structures, surface reconstruction derives geometry, and biomechanical modelling additionally requires physically valid boundary conditions, material laws and independent validation.
 
 ## 3. Main Results
 
-No original-data experiment has been executed for this implementation. Actual counts, numerical checks, learning curves, case-level results and negative findings will be incorporated after execution.
+**Pending Execution.** No new clinical-source acquisition, training, registration comparison, mesh analysis or atlas result is reported. Notebook plots and tables will be generated from actual execution. Historical and published findings are not new MIP05 results. Validation mean Dice determines the primary candidate, not Test rankings. Report case-level results, undefined metrics, and failures.
 
 ## 4. Running and Reviewing the Study
 
-Open Notebook 01 in VS Code connected to Colab or in web Colab. Execute stages 01–04 in order. Classical registration uses CPU; a GPU is recommended for neural training. The sparse checkout uses the shared Colab helper and does not require the large legacy segmentation files.
+Open [Notebook 01 in Colab](https://colab.research.google.com/github/RezaSaadatyar/Medical-Image-Processing/blob/main/medical_image_registration/code/notebooks/01_three_dimensional_geometry_spatial_transforms_and_resampling.ipynb). Execute 01–06 in that order, review each stage, and retain its ZIP and permitted local artefacts. Use the established shared core setup and [study requirements](requirements.txt). Classical and synthetic operations can use CPU; a GPU is recommended for 3D neural fitting. Full-grid fitting and bidirectional SVF training may exceed some Colab memory allocations. If a smaller grid is necessary, define it before rerunning the complete comparable programme; do not change the grid only for a favourable model or Test case.
 
-The official archive and source NIfTI files, prepared NPZ volumes and learned checkpoints remain under `/content/medical_image_cache/learn2reg_lung_registration/`. Set `MEDICAL_IMAGE_CACHE` before setup to use a different accessible cache, including an authorised mounted Drive. The archive is checked against the published MD5. The loader expects documented scan/mask case-phase files and matching physical geometry; any discrepancy stops preparation explicitly. No automatic fallback silently assumes correspondence from equal array shapes.
-
-Stage 01 writes `01_case_manifest.json`. Stage 02 writes the classical Validation table and stage 03 writes the learned Validation table and trained checkpoints. Stage 04 requires those named current files and does not retrain model weights. Restore the runtime cache and stage files after a disconnect or rerun the producing stage. The optional stage ZIP contains compact tables/plots, not data or model weights. [Requirements](requirements.txt) lists the study dependencies. Use a compatible Colab PyTorch installation and restart if a loaded dependency changes.
+Use the environment variable MEDICAL_IMAGE_CACHE for an authorised durable cache root; the default is /content/medical_image_cache. The subfolder learn2reg_lung_registration contains source, prepared, checkpoints_v9, spatial_v9 and geometry_v9 directories. Keep the permitted cache and named stage ZIPs when the session resets. ZIP restoration recovers stage-prefixed compact outputs, not missing scans or checkpoints. Check source access, file availability, metadata, grid and identities before continuing. Do not use historical outputs as V9 inputs.
 
 ## 5. Files and Saved Outputs
 
-| Location | Purpose |
-| --- | --- |
-| [code/notebooks/](code/notebooks/) | Four educational and research notebooks |
-| [code/src/](code/src/) | Geometry, acquisition, classical methods, learned registration and evaluation |
-| [images/](images/) | Five editable conceptual SVGs |
-| [tests/](tests/) | Focused synthetic numerical tests |
-| `output/` | Current stage-prefixed CSV, JSON and PNG evidence created during execution |
-
-Source scans and masks are displayed inline rather than exported as public image artefacts. Do not commit raw volumes, unreviewed notebook outputs or trained weights.
+- [Notebooks](code/notebooks/), [study modules](code/src/), [scientific SVGs](images/), [offline tests](tests/test_registration_methods.py) and [requirements](requirements.txt).
+- 01 owns the case manifest, geometry/round-trip/interpolation/similarity tables and synthetic arrays.
+- 02 owns global Validation scores and known-transform TRE tables; 03 owns local Validation, inverse, velocity and contrast-proxy tables.
+- 04 owns model parameter counts, history and learning Validation scores, with local selected checkpoints.
+- 05 owns physical reference geometry, synthetic mesh and atlas tables/arrays and endpoint examples.
+- 06 owns Validation selection, Test per-case and summary tables, paired differences, primary inverse and mesh QC, perturbation tables, and spatial/geometry interfaces.
+- Stage-owned compact files are written to [output/](output/) during execution. Each notebook exports its current stage ZIP through the shared helper. Large or restricted arrays, transformed masks, fields, physical meshes and checkpoints remain in the authorised local cache, not Git. Publish only permitted, reviewed compact evidence below the repository size limit.
 
 ## 6. Interpretation and Scope
 
-Whole-lung Dice and surface distances measure agreement of automatic lung masks, not correspondence of vessels, nodules or internal anatomy. Image similarity does not establish anatomical validity. Nonpositive Jacobians and out-of-bounds sampling indicate possible geometric failures; positive determinants alone do not guarantee invertibility. A small internal held-out set, pre-aligned source, coarse grid and unequal computational methods limit inference. These exercises do not establish clinical usefulness or leaderboard performance.
+The comparison includes identity, rigid, affine, B-spline, Demons, compact CNN, attention-assisted CNN and stationary-velocity CNN. These are educational implementations, not exact VoxelMorph or TransMorph replications. Numerical scaling-and-squaring does not guarantee global diffeomorphism. Mask Dice, surface distances and image similarity do not establish internal anatomical accuracy. Volume changes can reflect respiration. Mesh edge closure is not mechanical or clinical validity. External and real multimodal evaluation, clinical landmarks, clinical population atlases and tractography are deferred until suitable paired data and independent reference standards are available. MIP05 exports geometry with source, case identity, frame, units, map direction, method version and QC for downstream research, subject to compatibility and permissions.
 
-**Sources and further reading:** [Learn2Reg Lung CT training archive](https://doi.org/10.5281/zenodo.3835682), [Learn2Reg 2020 task and data description](https://learn2reg.grand-challenge.org/Learn2Reg2020/), [Learn2Reg benchmark paper](https://doi.org/10.1109/TMI.2022.3213983), [SimpleITK fundamental concepts](https://simpleitk.readthedocs.io/en/latest/fundamentalConcepts.html), [SimpleITK registration overview](https://simpleitk.readthedocs.io/en/latest/registrationOverview.html), [VoxelMorph](https://arxiv.org/abs/1809.05231), [TransMorph](https://arxiv.org/abs/2111.10480), and [PyTorch grid_sample](https://pytorch.org/docs/stable/generated/torch.nn.functional.grid_sample.html). Attribute original data and follow the source terms; the repository code licence is separate.
+### Selected references
+
+- [Learn2Reg Lung CT training data, Zenodo v1](https://doi.org/10.5281/zenodo.3835682) and [Learn2Reg challenge](https://learn2reg.grand-challenge.org/).
+- [Learn2Reg benchmark paper](https://doi.org/10.1109/TMI.2022.3213983).
+- [SimpleITK physical-image concepts](https://simpleitk.readthedocs.io/en/latest/fundamentalConcepts.html) and [registration overview](https://simpleitk.readthedocs.io/en/latest/registrationOverview.html).
+- [VoxelMorph](https://arxiv.org/abs/1809.05231), [TransMorph](https://arxiv.org/abs/2111.10480) and [probabilistic diffeomorphic registration](https://arxiv.org/abs/1805.04605), as method references rather than reproduced published results.
+- [PyTorch grid_sample](https://pytorch.org/docs/stable/generated/torch.nn.functional.grid_sample.html) and [scikit-image Marching Cubes](https://scikit-image.org/docs/stable/api/skimage.measure.html#skimage.measure.marching_cubes).

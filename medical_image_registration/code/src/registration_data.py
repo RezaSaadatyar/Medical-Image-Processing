@@ -179,8 +179,10 @@ def load_manifest(cache, output_dir):
     if not path.is_file():
         raise FileNotFoundError("Run Notebook 01 to create the case manifest.")
     obj = json.loads(path.read_text())
-    if obj["protocol"] != protocol():
-        raise ValueError("Current protocol differs from the saved manifest.")
+    saved = obj["protocol"]
+    for key in ("programme", "source", "size_xyz", "fixed", "moving", "ct_clip", "seed", "split"):
+        if saved.get(key) != protocol()[key]:
+            raise ValueError(f"Manifest differs in {key}; regenerate Notebook 01.")
     rows = obj["cases"]
     if len({r["case_id"] for r in rows}) != len(rows):
         raise ValueError("Duplicate case identity.")
@@ -199,6 +201,14 @@ def load_case(cache, row):
     for key in ("fixed", "moving", "fixed_mask", "moving_mask"):
         if d[key].shape != tuple(reversed(SIZE_XYZ)):
             raise ValueError("Prepared array does not match configured grid.")
+    from registration_geometry import case_affine
+    case_affine(d)
+    for key in ("fixed", "moving"):
+        if not np.isfinite(d[key]).all():
+            raise ValueError(f"Non-finite {key} image.")
+    for key in ("fixed_mask", "moving_mask"):
+        if not np.isin(d[key], [0, 1]).all() or not d[key].any():
+            raise ValueError(f"Invalid binary reference mask: {key}")
     return d
 
 def as_sitk(array, case):
