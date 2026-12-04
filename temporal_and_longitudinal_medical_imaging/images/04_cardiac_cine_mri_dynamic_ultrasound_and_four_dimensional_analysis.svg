@@ -1,0 +1,188 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc">
+  <title id="title">04 | CARDIAC CINE MRI, DYNAMIC ULTRASOUND AND FOUR-DIMENSIONAL ANALYSIS</title>
+  <desc id="desc">MIP06.04 · Physical volume and phase, separate ultrasound EF regression and calibrated fetal biometry examples. Conceptual scientific illustration; no measured performance.</desc>
+  
+  <defs>
+    <marker id="arr" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto">
+      <path d="M0 0 L6 3 L0 6 Z" fill="#245E9D"/>
+    </marker>
+    <style>text { font-family: DejaVu Sans, Arial, sans-serif; font-weight: 400; }
+.figure-title { font-size:23px; font-weight:700; fill:#173453; }
+.subtitle { font-size:15px; fill:#54738A; }
+.source-heading { font-size:11.5px; font-weight:700; fill:#53738A; }
+.source-label { font-size:13px; fill:#173453; }
+.context-heading { font-size:15px; font-weight:700; fill:#173453; }
+.context-body { font-size:13.5px; fill:#506C7E; }
+.section-label { font-size:13.2px; font-weight:700; fill:#FFFFFF; }
+.focus-heading { font-size:16.5px; font-weight:700; fill:#173453; }
+.focus-body { font-size:13.1px; fill:#506C7E; }
+.qualification { font-size:11.5px; font-weight:700; fill:#506C7E; }
+.card-heading { font-size:13.5px; font-weight:700; fill:#FFFFFF; }
+.card-body { font-size:12.1px; fill:#506C7E; }
+.chart-label { font-size:11.8px; fill:#506C7E; }
+.scientific-note { font-size:12.1px; font-weight:700; fill:#173453; }
+.workflow-id { font-size:12.5px; font-weight:700; fill:#506C7E; }
+.workflow-heading { font-size:15px; font-weight:700; fill:#173453; }
+.workflow-body { font-size:12.1px; fill:#506C7E; }
+.terminal-id { font-size:12.5px; font-weight:700; fill:#DBF2EF; }
+.terminal-heading { font-size:15px; font-weight:700; fill:#FFFFFF; }
+.terminal-body { font-size:12.1px; fill:#DBF2EF; }
+.footer { font-size:13.3px; fill:#54738A; }</style>
+  </defs>
+  <rect id="canvas" x="0" y="0" width="1700" height="816" rx="20" fill="#F4F9FD"/>
+  <g id="band-0-header">
+    <text id="text-001" x="30" y="38" class="figure-title" data-container="canvas">04 | CARDIAC CINE MRI, DYNAMIC ULTRASOUND AND FOUR-DIMENSIONAL ANALYSIS</text>
+    <text id="text-002" x="30" y="67" class="subtitle" data-container="canvas">MIP06.04 · Physical volume and phase, separate ultrasound EF regression and calibrated fetal biometry examples</text>
+  </g>
+  <g id="band-1-context">
+    <rect id="context-container" x="24" y="84" width="1652" height="160" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+    
+    <g id="source-schematic" data-slot="replace-for-actual-data-source">
+      <rect x="50" y="125" width="90" height="100" rx="4" fill="#F7FAFD" stroke="#7298B0" stroke-width="1.5"/><ellipse cx="95" cy="175" rx="18" ry="31" fill="#D9E7F1" stroke="#7298B0" stroke-width="1.5"/><path d="M64 215 L126 215" fill="none" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arr)"/>
+      <text id="text-003" x="153" y="110" class="source-heading" data-container="context-container">CARDIAC CINE</text>
+      <text id="text-004" x="153" y="157" class="source-label" data-container="context-container">3D+t geometry</text>
+      <text id="text-005" x="153" y="182" class="source-label" data-container="context-container">2D echo planes</text>
+      <text id="text-006" x="153" y="207" class="source-label" data-container="context-container">Cycle phases</text>
+    </g>
+    <g id="context-module-1">
+      <text id="text-007" x="358" y="115" class="context-heading" data-container="context-container">Physiology</text>
+      <text id="text-008" x="358" y="148" class="context-body" data-container="context-container">ED and ES phases</text>
+      <text id="text-009" x="358" y="174" class="context-body" data-container="context-container">Stroke volume</text>
+      <text id="text-010" x="358" y="200" class="context-body" data-container="context-container">EF in percent</text>
+    </g>
+    <g id="context-module-2">
+      <text id="text-011" x="690" y="115" class="context-heading" data-container="context-container">Geometry</text>
+      <text id="text-012" x="690" y="148" class="context-body" data-container="context-container">Voxel volume (mL)</text>
+      <text id="text-013" x="690" y="174" class="context-body" data-container="context-container">Area vs volume</text>
+      <text id="text-014" x="690" y="200" class="context-body" data-container="context-container">Biplane approximation</text>
+    </g>
+    <g id="context-module-3">
+      <text id="text-015" x="1020" y="115" class="context-heading" data-container="context-container">Independent sources</text>
+      <text id="text-016" x="1020" y="148" class="context-body" data-container="context-container">Synthetic ellipsoid</text>
+      <text id="text-017" x="1020" y="174" class="context-body" data-container="context-container">ACDC MRI references</text>
+      <text id="text-018" x="1020" y="200" class="context-body" data-container="context-container">CAMUS / EchoNet</text>
+    </g>
+    <g id="context-module-4">
+      <text id="text-019" x="1360" y="115" class="context-heading" data-container="context-container">Fetal ultrasound</text>
+      <text id="text-020" x="1360" y="148" class="context-body" data-container="context-container">Plane recognition</text>
+      <text id="text-021" x="1360" y="174" class="context-body" data-container="context-container">Landmark biometry</text>
+      <text id="text-022" x="1360" y="200" class="context-body" data-container="context-container">Serial visit growth</text>
+    </g>
+  </g>
+  <g id="band-2-analysis">
+    <rect id="analysis-container" x="24" y="258" width="1652" height="314" rx="16" fill="#EDF6FB" stroke="#B4CFE0" stroke-width="1.5"/>
+    <g id="analysis-focus">
+      <rect id="section-label-box" x="38" y="272" width="238" height="32" rx="9" fill="#173453" stroke="#173453" stroke-width="1.5"/>
+      <text id="text-023" x="157" y="293" class="section-label" text-anchor="middle" data-container="section-label-box">PHYSICAL MEASUREMENT</text>
+      <rect id="focus-card" x="38" y="312" width="238" height="215" rx="10" fill="#F7FAFD" stroke="#DFEAF0" stroke-width="1.5"/>
+      <text id="text-024" x="54" y="344" class="focus-heading" data-container="focus-card">Analysis focus</text>
+      <text id="text-025" x="54" y="389" class="focus-body" data-container="focus-card">Measure calibrated volume.</text>
+      <text id="text-026" x="54" y="416" class="focus-body" data-container="focus-card">Identify reference phases.</text>
+      <text id="text-027" x="54" y="443" class="focus-body" data-container="focus-card">Distinguish echo area.</text>
+      <text id="text-028" x="54" y="470" class="focus-body" data-container="focus-card">Separate fetal intervals.</text>
+      <text id="text-029" x="54" y="508" class="qualification" data-container="focus-card">No clinical validation</text>
+    </g>
+    
+    <g id="evidence-panel-1">
+      <rect id="evidence-card-1" x="292" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+      <path id="evidence-header-1" d="M303 272 H605 Q616 272 616 283 V305 H292 V283 Q292 272 303 272 Z" fill="#174B70"/>
+      <text id="text-030" x="454.0" y="294" class="card-heading" text-anchor="middle" data-container="evidence-card-1">Volume-time representation</text>
+      <g id="evidence-content-1" data-slot="scientific-content"><path d="M314 429 L594 429" fill="none" stroke="#66879D" stroke-width="1.3" stroke-linecap="round" marker-end="url(#arr)"/><path d="M314 429 L314 344" fill="none" stroke="#66879D" stroke-width="1.3" stroke-linecap="round" marker-end="url(#arr)"/><polyline points="314,355 318.18461538461537,355.1447193237529 322.3692307692308,355.5775260896782 326.55384615384617,356.2943792976158 330.73846153846154,357.28858588230895 334.9230769230769,358.5508632047505 339.10769230769233,360.069425721683 343.2923076923077,361.83009502404013 347.4769230769231,363.81643221693224 351.66153846153844,366.00989140517873 355.84615384615387,368.38999285133417 360.03076923076924,370.9345141894792 364.2153846153846,373.61969790946347 368.4,376.42047317437664 372.5846153846154,379.310689900198 376.7692307692308,382.263362912085 380.95384615384614,385.2509238976799 385.13846153846157,388.2454788050146 389.32307692307694,391.2190682817582 393.5076923076923,394.1439287241562 397.6923076923077,396.9927514983186 401.87692307692305,399.7389379135765 406.0615384615385,402.3568475672901 410.24615384615385,404.8220377423801 414.4307692307692,407.1114916223907 418.61538461538464,409.20383319330415 422.8,411.07952682562336 426.9846153846154,412.7210596732815 431.1692307692308,414.1131051863669 435.3538461538462,415.24266621099 439.53846153846155,416.09919634020764 443.7230769230769,416.67469838298257 447.9076923076923,416.9637990318021 452.0923076923077,416.9637990318021 456.2769230769231,416.67469838298257 460.46153846153845,416.09919634020764 464.6461538461539,415.24266621099 468.8307692307692,414.1131051863669 473.0153846153846,412.7210596732815 477.2,411.07952682562336 481.38461538461536,409.20383319330415 485.5692307692308,407.1114916223907 489.75384615384615,404.8220377423801 493.9384615384615,402.3568475672901 498.12307692307695,399.7389379135765 502.30769230769226,396.9927514983186 506.4923076923077,394.1439287241562 510.67692307692306,391.2190682817582 514.8615384615384,388.2454788050146 519.0461538461539,385.2509238976799 523.2307692307693,382.263362912085 527.4153846153846,379.31068990019804 531.6,376.42047317437664 535.7846153846153,373.6196979094634 539.9692307692308,370.9345141894792 544.1538461538462,368.38999285133417 548.3384615384616,366.00989140517873 552.5230769230769,363.81643221693224 556.7076923076924,361.8300950240401 560.8923076923077,360.069425721683 565.0769230769231,358.5508632047505 569.2615384615385,357.28858588230895 573.4461538461538,356.2943792976159 577.6307692307691,355.5775260896782 581.8153846153846,355.1447193237529 586,355" fill="none" stroke="#236CDE" stroke-width="2" stroke-linejoin="round"/><circle cx="314" cy="355" r="4" fill="#236CDE" stroke="none"/><circle cx="450" cy="417" r="4" fill="#E87929" stroke="none"/><text x="454" y="448" class="chart-label" text-anchor="middle">Normalised cycle phase</text><text x="454" y="485" class="card-body" text-anchor="middle">ED: maximum, ES: minimum proxy</text><text x="454" y="507" class="card-body" text-anchor="middle">EF = 100 (EDV − ESV) / EDV</text></g>
+    </g>
+    <g id="evidence-panel-2">
+      <rect id="evidence-card-2" x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+      <path id="evidence-header-2" d="M641 272 H943 Q954 272 954 283 V305 H630 V283 Q630 272 641 272 Z" fill="#174B70"/>
+      <text id="text-034" x="792.0" y="294" class="card-heading" text-anchor="middle" data-container="evidence-card-2">Spatial geometry and views</text>
+      <g id="evidence-content-2" data-slot="scientific-content"><rect x="658" y="342" width="85" height="83" rx="4" fill="#F7FAFD" stroke="#7298B0" stroke-width="1.5"/><ellipse cx="700.5" cy="383.5" rx="17" ry="25.73" fill="#D9E7F1" stroke="#7298B0" stroke-width="1.5"/><rect x="841" y="342" width="85" height="83" rx="4" fill="#F7FAFD" stroke="#7298B0" stroke-width="1.5"/><ellipse cx="883.5" cy="383.5" rx="17" ry="25.73" fill="#D9E7F1" stroke="#7298B0" stroke-width="1.5"/><path d="M673 361 L728 361" fill="none" stroke="#245E9D" stroke-width="1.4" stroke-linecap="round"/><path d="M856 361 L911 361" fill="none" stroke="#245E9D" stroke-width="1.4" stroke-linecap="round"/><path d="M673 375 L728 375" fill="none" stroke="#245E9D" stroke-width="1.4" stroke-linecap="round"/><path d="M856 375 L911 375" fill="none" stroke="#245E9D" stroke-width="1.4" stroke-linecap="round"/><path d="M673 389 L728 389" fill="none" stroke="#245E9D" stroke-width="1.4" stroke-linecap="round"/><path d="M856 389 L911 389" fill="none" stroke="#245E9D" stroke-width="1.4" stroke-linecap="round"/><path d="M673 403 L728 403" fill="none" stroke="#245E9D" stroke-width="1.4" stroke-linecap="round"/><path d="M856 403 L911 403" fill="none" stroke="#245E9D" stroke-width="1.4" stroke-linecap="round"/><text x="700" y="442" class="chart-label" text-anchor="middle">Two-chamber</text><text x="884" y="442" class="chart-label" text-anchor="middle">Four-chamber</text><text x="792" y="485" class="card-body" text-anchor="middle">Voxel count × physical volume</text><text x="792" y="507" class="card-body" text-anchor="middle">Aligned biplane disc integration</text></g>
+    </g>
+    <g id="evidence-panel-3">
+      <rect id="evidence-card-3" x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+      <path id="evidence-header-3" d="M979 272 H1281 Q1292 272 1292 283 V305 H968 V283 Q968 272 979 272 Z" fill="#174B70"/>
+      <text id="text-038" x="1130.0" y="294" class="card-heading" text-anchor="middle" data-container="evidence-card-3">Independent clinical reference routes</text>
+      <g id="evidence-content-3" data-slot="scientific-content"><rect x="1078" y="339" width="104" height="26" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1.5"/><text x="1130" y="356" class="chart-label" text-anchor="middle">Cardiac source</text><path d="M1130 365 L1070 394" fill="none" stroke="#245E9D" stroke-width="1.7" stroke-linecap="round" marker-end="url(#arr)"/><path d="M1130 365 L1190 394" fill="none" stroke="#245E9D" stroke-width="1.7" stroke-linecap="round" marker-end="url(#arr)"/><rect x="1014" y="396" width="110" height="34" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1.5"/><rect x="1136" y="396" width="110" height="34" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1.5"/><text x="1069" y="417" class="chart-label" text-anchor="middle">MRI masks</text><text x="1191" y="417" class="chart-label" text-anchor="middle">Echo EF</text><text x="1130" y="485" class="card-body" text-anchor="middle">ACDC ED/ES reference geometry</text><text x="1130" y="507" class="card-body" text-anchor="middle">CAMUS offline video regression</text></g>
+    </g>
+    <g id="evidence-panel-4">
+      <rect id="evidence-card-4" x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+      <path id="evidence-header-4" d="M1317 272 H1651 Q1662 272 1662 283 V305 H1306 V283 Q1306 272 1317 272 Z" fill="#174B70"/>
+      <text id="text-042" x="1484.0" y="294" class="card-heading" text-anchor="middle" data-container="evidence-card-4">Biometry and growth</text>
+      <g id="evidence-content-4" data-slot="scientific-content"><rect x="1410" y="341" width="148" height="88" rx="4" fill="#F7FAFD" stroke="#7298B0" stroke-width="1.5"/><circle cx="1478.08" cy="385" r="19.36" fill="#D9E7F1" stroke="#7298B0"/><circle cx="1469" cy="386" r="5" fill="#245E9D" stroke="#FFFFFF"/><circle cx="1506" cy="377" r="5" fill="#E87929" stroke="#FFFFFF"/><path d="M1469 386 L1506 377" fill="none" stroke="#245E9D" stroke-width="2" stroke-linecap="round"/><text x="1484" y="443" class="chart-label" text-anchor="middle">Calibrated landmarks</text><text x="1484" y="485" class="card-body" text-anchor="middle">Plane labels and point references</text><text x="1484" y="507" class="card-body" text-anchor="middle">Repeat visits need elapsed days</text></g>
+    </g>
+    <g id="optional-scientific-note" data-optional="true">
+      <rect id="note-strip" x="301" y="540" width="1064" height="25" rx="12" fill="#E0F2EC" stroke="#D3EAE2" stroke-width="1.5"/>
+      <circle cx="324" cy="552" r="9" fill="#23749A"/>
+      <text id="text-046" x="324" y="556" class="scientific-note" text-anchor="middle" style="fill:#FFFFFF; font-size:12px">i</text>
+      <text id="text-047" x="342" y="556" class="scientific-note" data-container="note-strip">Conceptual method illustration; experimental execution, numerical outputs and scientific validation are pending.</text>
+    </g>
+  </g>
+  
+  <g id="band-3-workflow">
+    <rect id="workflow-container" x="24" y="588" width="1652" height="174" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+    <g id="workflow-input">
+      <rect id="workflow-node-0" x="38" y="613" width="208" height="132" rx="15" fill="#173453" stroke="#173453" stroke-width="1.8"/>
+      <text id="text-048" x="142" y="636" class="terminal-id" text-anchor="middle" data-container="workflow-node-0">INPUT</text>
+      <text id="text-049" x="142" y="662" class="terminal-heading" text-anchor="middle" data-container="workflow-node-0">Cine / reference</text>
+      <text id="text-050" x="142" y="684" class="terminal-body" text-anchor="middle" data-container="workflow-node-0">Known phantom</text>
+      <text id="text-051" x="142" y="704" class="terminal-body" text-anchor="middle" data-container="workflow-node-0">Optional MRI / echo</text>
+      <text id="text-052" x="142" y="724" class="terminal-body" text-anchor="middle" data-container="workflow-node-0">Calibrated spacing</text>
+    </g>
+    <path id="workflow-connector-0" d="M252 679 H266" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-1">
+      <rect id="workflow-node-1" x="274" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-053" x="378" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-1">01</text>
+      <text id="text-054" x="378" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-1">Define phases</text>
+      <text id="text-055" x="378" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-1">ED / ES</text>
+      <text id="text-056" x="378" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-1">Cycle origin</text>
+      <text id="text-057" x="378" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-1">Reference label</text>
+    </g>
+    <path id="workflow-connector-1" d="M488 679 H502" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-2">
+      <rect id="workflow-node-2" x="510" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-058" x="614" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-2">02</text>
+      <text id="text-059" x="614" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-2">Measure</text>
+      <text id="text-060" x="614" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-2">Volume or area</text>
+      <text id="text-061" x="614" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-2">Disc integration</text>
+      <text id="text-062" x="614" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-2">Length proxy</text>
+    </g>
+    <path id="workflow-connector-2" d="M724 679 H738" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-3">
+      <rect id="workflow-node-3" x="746" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-063" x="850" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-3">03</text>
+      <text id="text-064" x="850" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-3">Separate tasks</text>
+      <text id="text-065" x="850" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-3">MRI geometry</text>
+      <text id="text-066" x="850" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-3">Echo regression</text>
+      <text id="text-067" x="850" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-3">Fetal measures</text>
+    </g>
+    <path id="workflow-connector-3" d="M960 679 H974" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-4">
+      <rect id="workflow-node-4" x="982" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-068" x="1086" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-4">04</text>
+      <text id="text-069" x="1086" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-4">Compare</text>
+      <text id="text-070" x="1086" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-4">Known truth</text>
+      <text id="text-071" x="1086" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-4">Reference EF</text>
+      <text id="text-072" x="1086" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-4">Physical errors</text>
+    </g>
+    <path id="workflow-connector-4" d="M1196 679 H1210" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-5">
+      <rect id="workflow-node-5" x="1218" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-073" x="1322" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-5">05</text>
+      <text id="text-074" x="1322" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-5">Qualify</text>
+      <text id="text-075" x="1322" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-5">Sparse annotations</text>
+      <text id="text-076" x="1322" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-5">Agreement</text>
+      <text id="text-077" x="1322" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-5">No clinical claims</text>
+    </g>
+    <path id="workflow-connector-5" d="M1432 679 H1446" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-output">
+      <rect id="workflow-node-6" x="1454" y="613" width="208" height="132" rx="15" fill="#176363" stroke="#176363" stroke-width="1.8"/>
+      <text id="text-078" x="1558" y="636" class="terminal-id" text-anchor="middle" data-container="workflow-node-6">OUTPUT</text>
+      <text id="text-079" x="1558" y="662" class="terminal-heading" text-anchor="middle" data-container="workflow-node-6">Geometry evidence</text>
+      <text id="text-080" x="1558" y="684" class="terminal-body" text-anchor="middle" data-container="workflow-node-6">Curves and errors</text>
+      <text id="text-081" x="1558" y="704" class="terminal-body" text-anchor="middle" data-container="workflow-node-6">Private cine cache</text>
+      <text id="text-082" x="1558" y="724" class="terminal-body" text-anchor="middle" data-container="workflow-node-6">Pending execution</text>
+    </g>
+  </g>
+  
+  <g id="band-4-summary">
+    <text id="text-083" x="30" y="792" class="footer" data-container="canvas">A single-view area fraction is not volumetric EF; anatomical strain and fetal growth require their own independent reference and timebase.</text>
+  </g>
+</svg>

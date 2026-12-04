@@ -1,1 +1,188 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc"><title id="title">Temporal and Longitudinal Medical Imaging | Research and Learning Module</title><desc id="desc">Conceptual temporal imaging workflow; no measured results.</desc><defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#245E9D"/></marker><style>text{font-family:DejaVu Sans,Arial,sans-serif;fill:#173453}.title{font-size:25px;font-weight:700}.subtitle{font-size:16px;fill:#54738A}.label{font-size:15px;font-weight:700}.body{font-size:14px;fill:#506C7E}.micro{font-size:12px;fill:#506C7E}.white{fill:#FFFFFF}.pale{fill:#DBF2EF}</style></defs><rect width="1700" height="816" rx="20" fill="#F4F9FD"/><text class="title" x="30" y="42">Temporal and Longitudinal Medical Imaging | Research and Learning Module</text><text class="subtitle" x="30" y="70">Medical imaging | Cardiac cine and synthetic irregular visits | Conceptual workflow before execution</text><rect x="24" y="86" width="1652" height="156" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/><rect x="40" y="102" width="392" height="124" rx="11" fill="#FFFFFF" stroke="#B8CFDE"/><text class="label" x="57" y="132">SOURCE</text><text class="body" x="57" y="165">CAMUS 4CH half-cycle cine</text><text class="body" x="57" y="189">Reference EF per patient</text><rect x="450" y="102" width="392" height="124" rx="11" fill="#FFFFFF" stroke="#B8CFDE"/><text class="label" x="467" y="132">TEMPORAL INPUT</text><text class="body" x="467" y="165">16 frames, 96 × 96 grayscale</text><text class="body" x="467" y="189">Stored order; normalised duration</text><rect x="860" y="102" width="392" height="124" rx="11" fill="#FFFFFF" stroke="#B8CFDE"/><text class="label" x="877" y="132">PARTITION</text><text class="body" x="877" y="165">Official patient subgroups</text><text class="body" x="877" y="189">Validation-only selection</text><rect x="1270" y="102" width="392" height="124" rx="11" fill="#FFFFFF" stroke="#B8CFDE"/><text class="label" x="1287" y="132">SCOPE</text><text class="body" x="1287" y="165">Cine estimation + separate</text><text class="body" x="1287" y="189">Synthetic future-visit forecast</text><rect x="24" y="260" width="1652" height="320" rx="16" fill="#FFFFFF" stroke="#C7D9E6"/><rect x="40" y="274" width="1620" height="34" rx="7" fill="#174B70"/><text class="label white" x="57" y="297">SCIENTIFIC FOCUS | SCHEMATIC REPRESENTATIONS</text><rect x="42" y="325" width="525" height="235" rx="13" fill="#EDF6FB" stroke="#B8CFDE"/><text class="label" x="61" y="355">TEMPORAL FOUNDATIONS</text><rect x="89" y="382" width="75" height="65" rx="5" fill="#263747" stroke="#B8CFDE"/><ellipse cx="127" cy="414" rx="25" ry="21" fill="#82A9CC"/><ellipse cx="127" cy="414" rx="16" ry="13" fill="#263747"/><text x="126" y="466" class="micro" text-anchor="middle">Frame 1</text><path d="M166 415 L174 415" stroke="#245E9D" stroke-width="2" fill="none" marker-end="url(#arr)"/><rect x="177" y="382" width="75" height="65" rx="5" fill="#263747" stroke="#B8CFDE"/><ellipse cx="215" cy="414" rx="21" ry="18" fill="#82A9CC"/><ellipse cx="215" cy="414" rx="13" ry="11" fill="#263747"/><text x="214" y="466" class="micro" text-anchor="middle">Frame 2</text><path d="M254 415 L262 415" stroke="#245E9D" stroke-width="2" fill="none" marker-end="url(#arr)"/><rect x="265" y="382" width="75" height="65" rx="5" fill="#263747" stroke="#B8CFDE"/><ellipse cx="303" cy="414" rx="17" ry="15" fill="#82A9CC"/><ellipse cx="303" cy="414" rx="10" ry="9" fill="#263747"/><text x="302" y="466" class="micro" text-anchor="middle">Frame 3</text><path d="M342 415 L350 415" stroke="#245E9D" stroke-width="2" fill="none" marker-end="url(#arr)"/><rect x="353" y="382" width="75" height="65" rx="5" fill="#263747" stroke="#B8CFDE"/><ellipse cx="391" cy="414" rx="13" ry="12" fill="#82A9CC"/><ellipse cx="391" cy="414" rx="7" ry="7" fill="#263747"/><text x="390" y="466" class="micro" text-anchor="middle">Frame 4</text><text class="body" x="62" y="491">Frame sampling and EF</text><text class="body" x="62" y="513">Patient-level partition</text><text class="body" x="62" y="535">Within-scan vs longitudinal</text><rect x="585" y="325" width="525" height="235" rx="13" fill="#EDF6FB" stroke="#B8CFDE"/><text class="label" x="604" y="355">MODEL FAMILIES</text><rect x="630" y="393" width="42" height="44" rx="5" fill="#EAF3FA" stroke="#B8CFDE"/><text x="651" y="418" class="micro" text-anchor="middle">h1</text><path d="M673 415 L683 415" stroke="#245E9D" stroke-width="2" fill="none" marker-end="url(#arr)"/><rect x="685" y="393" width="42" height="44" rx="5" fill="#EAF3FA" stroke="#B8CFDE"/><text x="706" y="418" class="micro" text-anchor="middle">h2</text><path d="M728 415 L738 415" stroke="#245E9D" stroke-width="2" fill="none" marker-end="url(#arr)"/><rect x="740" y="393" width="42" height="44" rx="5" fill="#EAF3FA" stroke="#B8CFDE"/><text x="761" y="418" class="micro" text-anchor="middle">h3</text><path d="M783 415 L793 415" stroke="#245E9D" stroke-width="2" fill="none" marker-end="url(#arr)"/><rect x="795" y="393" width="42" height="44" rx="5" fill="#EAF3FA" stroke="#B8CFDE"/><text x="816" y="418" class="micro" text-anchor="middle">h4</text><path d="M842 415 L880 415" stroke="#245E9D" stroke-width="2" fill="none" marker-end="url(#arr)"/><rect x="892" y="387" width="113" height="58" rx="5" fill="#FFFFFF" stroke="#B8CFDE"/><text x="948" y="411" class="micro" text-anchor="middle">Sequence</text><text x="948" y="427" class="micro" text-anchor="middle">regression</text><text class="body" x="605" y="491">Frame CNN / GRU / LSTM</text><text class="body" x="605" y="513">Temporal CNN / attention</text><text class="body" x="605" y="535">Spatiotemporal 3D CNN</text><rect x="1128" y="325" width="525" height="235" rx="13" fill="#EDF6FB" stroke="#B8CFDE"/><text class="label" x="1147" y="355">SCIENTIFIC EVALUATION</text><rect x="1173" y="384" width="68" height="61" rx="5" fill="#EAF3FA" stroke="#B8CFDE"/><circle cx="1207" cy="414" r="21" fill="#82A9CC"/><text x="1207" y="466" class="micro" text-anchor="middle">Visit 1</text><path d="M1243 414 L1255 414" stroke="#245E9D" stroke-width="2" fill="none" marker-end="url(#arr)"/><rect x="1258" y="384" width="68" height="61" rx="5" fill="#EAF3FA" stroke="#B8CFDE"/><circle cx="1292" cy="414" r="18" fill="#82A9CC"/><text x="1292" y="466" class="micro" text-anchor="middle">Visit 2</text><path d="M1328 414 L1365 414" stroke="#245E9D" stroke-width="2" fill="none" marker-end="url(#arr)"/><rect x="1368" y="384" width="68" height="61" rx="5" fill="#EAF3FA" stroke="#B8CFDE"/><circle cx="1402" cy="414" r="15" fill="#82A9CC"/><text x="1402" y="466" class="micro" text-anchor="middle">Visit 3</text><path d="M1438 414 L1475 414" stroke="#245E9D" stroke-width="2" fill="none" marker-end="url(#arr)"/><rect x="1478" y="384" width="68" height="61" rx="5" fill="#FFFFFF" stroke="#B8CFDE"/><circle cx="1512" cy="414" r="12" fill="#82A9CC"/><text x="1512" y="466" class="micro" text-anchor="middle">Future target</text><text class="body" x="1148" y="491">Paired held-out estimation</text><text class="body" x="1148" y="513">Temporal order interventions</text><text class="body" x="1148" y="535">Independent synthetic follow-up</text><text class="label" x="31" y="615">WORKFLOW</text><rect x="30" y="632" width="304" height="110" rx="10" fill="#FFFFFF" stroke="#B8CFDE"/><text class="label " x="44" y="664">01 · Protocol</text><text class="body " x="44" y="692">Cine and patients</text><path d="M335 685 H359" stroke="#245E9D" stroke-width="2" marker-end="url(#arr)"/><rect x="362" y="632" width="304" height="110" rx="10" fill="#FFFFFF" stroke="#B8CFDE"/><text class="label " x="376" y="664">02 · Recurrent</text><text class="body " x="376" y="692">Frame / GRU / LSTM</text><path d="M667 685 H691" stroke="#245E9D" stroke-width="2" marker-end="url(#arr)"/><rect x="694" y="632" width="304" height="110" rx="10" fill="#FFFFFF" stroke="#B8CFDE"/><text class="label " x="708" y="664">03 · Temporal</text><text class="body " x="708" y="692">TCN / attention / 3D</text><path d="M999 685 H1023" stroke="#245E9D" stroke-width="2" marker-end="url(#arr)"/><rect x="1026" y="632" width="304" height="110" rx="10" fill="#FFFFFF" stroke="#B8CFDE"/><text class="label " x="1040" y="664">04 · Evaluate</text><text class="body " x="1040" y="692">EF and synthetic visits</text><path d="M1331 685 H1355" stroke="#245E9D" stroke-width="2" marker-end="url(#arr)"/><rect x="1358" y="632" width="304" height="110" rx="10" fill="#176363" stroke="#B8CFDE"/><text class="label white" x="1372" y="664">NEXT</text><text class="body pale" x="1372" y="692">Computational pathology</text><text class="subtitle" x="31" y="783">Conceptual illustrations only. Measured EF errors and synthetic forecasts require execution; the two experiments are separate.</text></svg>
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc">
+  <title id="title">TEMPORAL AND LONGITUDINAL MEDICAL IMAGING</title>
+  <desc id="desc">MIP06 · Independent sequence, motion, cardiac, functional and longitudinal protocols; development-stage scientific overview. Conceptual scientific illustration; no measured performance.</desc>
+  
+  <defs>
+    <marker id="arr" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto">
+      <path d="M0 0 L6 3 L0 6 Z" fill="#245E9D"/>
+    </marker>
+    <style>text { font-family: DejaVu Sans, Arial, sans-serif; font-weight: 400; }
+.figure-title { font-size:23px; font-weight:700; fill:#173453; }
+.subtitle { font-size:15px; fill:#54738A; }
+.source-heading { font-size:11.5px; font-weight:700; fill:#53738A; }
+.source-label { font-size:13px; fill:#173453; }
+.context-heading { font-size:15px; font-weight:700; fill:#173453; }
+.context-body { font-size:13.5px; fill:#506C7E; }
+.section-label { font-size:13.2px; font-weight:700; fill:#FFFFFF; }
+.focus-heading { font-size:16.5px; font-weight:700; fill:#173453; }
+.focus-body { font-size:13.1px; fill:#506C7E; }
+.qualification { font-size:11.5px; font-weight:700; fill:#506C7E; }
+.card-heading { font-size:13.5px; font-weight:700; fill:#FFFFFF; }
+.card-body { font-size:12.1px; fill:#506C7E; }
+.chart-label { font-size:11.8px; fill:#506C7E; }
+.scientific-note { font-size:12.1px; font-weight:700; fill:#173453; }
+.workflow-id { font-size:12.5px; font-weight:700; fill:#506C7E; }
+.workflow-heading { font-size:15px; font-weight:700; fill:#173453; }
+.workflow-body { font-size:12.1px; fill:#506C7E; }
+.terminal-id { font-size:12.5px; font-weight:700; fill:#DBF2EF; }
+.terminal-heading { font-size:15px; font-weight:700; fill:#FFFFFF; }
+.terminal-body { font-size:12.1px; fill:#DBF2EF; }
+.footer { font-size:13.3px; fill:#54738A; }</style>
+  </defs>
+  <rect id="canvas" x="0" y="0" width="1700" height="816" rx="20" fill="#F4F9FD"/>
+  <g id="band-0-header">
+    <text id="text-001" x="30" y="38" class="figure-title" data-container="canvas">TEMPORAL AND LONGITUDINAL MEDICAL IMAGING</text>
+    <text id="text-002" x="30" y="67" class="subtitle" data-container="canvas">MIP06 · Independent sequence, motion, cardiac, functional and longitudinal protocols; development-stage scientific overview</text>
+  </g>
+  <g id="band-1-context">
+    <rect id="context-container" x="24" y="84" width="1652" height="160" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+    
+    <g id="source-schematic" data-slot="replace-for-actual-data-source">
+      <rect x="49" y="132" width="52" height="65" rx="4" fill="#F7FAFD" stroke="#7298B0" stroke-width="1.5"/><circle cx="66.16" cy="164.5" r="11.44" fill="#D9E7F1" stroke="#7298B0"/><rect x="78" y="145" width="52" height="65" rx="4" fill="#F7FAFD" stroke="#7298B0" stroke-width="1.5"/><circle cx="105.03999999999999" cy="177.5" r="11.44" fill="#D9E7F1" stroke="#7298B0"/><path d="M64 222 L133 222" fill="none" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arr)"/>
+      <text id="text-003" x="153" y="110" class="source-heading" data-container="context-container">TIME-RESOLVED IMAGES</text>
+      <text id="text-004" x="153" y="157" class="source-label" data-container="context-container">Cine and video</text>
+      <text id="text-005" x="153" y="182" class="source-label" data-container="context-container">Physiological time</text>
+      <text id="text-006" x="153" y="207" class="source-label" data-container="context-container">Separate visits</text>
+    </g>
+    <g id="context-module-1">
+      <text id="text-007" x="358" y="115" class="context-heading" data-container="context-container">Timebase</text>
+      <text id="text-008" x="358" y="148" class="context-body" data-container="context-container">Frame or phase index</text>
+      <text id="text-009" x="358" y="174" class="context-body" data-container="context-container">Seconds or visit days</text>
+      <text id="text-010" x="358" y="200" class="context-body" data-container="context-container">Validity masks</text>
+    </g>
+    <g id="context-module-2">
+      <text id="text-011" x="690" y="115" class="context-heading" data-container="context-container">Image geometry</text>
+      <text id="text-012" x="690" y="148" class="context-body" data-container="context-container">Physical spacing</text>
+      <text id="text-013" x="690" y="174" class="context-body" data-container="context-container">Affine and transform</text>
+      <text id="text-014" x="690" y="200" class="context-body" data-container="context-container">Reference coordinates</text>
+    </g>
+    <g id="context-module-3">
+      <text id="text-015" x="1020" y="115" class="context-heading" data-container="context-container">Independent protocols</text>
+      <text id="text-016" x="1020" y="148" class="context-body" data-container="context-container">Patient / procedure split</text>
+      <text id="text-017" x="1020" y="174" class="context-body" data-container="context-container">Distinct targets</text>
+      <text id="text-018" x="1020" y="200" class="context-body" data-container="context-container">No future input</text>
+    </g>
+    <g id="context-module-4">
+      <text id="text-019" x="1360" y="115" class="context-heading" data-container="context-container">Evidence boundary</text>
+      <text id="text-020" x="1360" y="148" class="context-body" data-container="context-container">Known synthetic reference</text>
+      <text id="text-021" x="1360" y="174" class="context-body" data-container="context-container">Authorised clinical data</text>
+      <text id="text-022" x="1360" y="200" class="context-body" data-container="context-container">Pending execution</text>
+    </g>
+  </g>
+  <g id="band-2-analysis">
+    <rect id="analysis-container" x="24" y="258" width="1652" height="314" rx="16" fill="#EDF6FB" stroke="#B4CFE0" stroke-width="1.5"/>
+    <g id="analysis-focus">
+      <rect id="section-label-box" x="38" y="272" width="238" height="32" rx="9" fill="#173453" stroke="#173453" stroke-width="1.5"/>
+      <text id="text-023" x="157" y="293" class="section-label" text-anchor="middle" data-container="section-label-box">TEMPORAL SCIENCE</text>
+      <rect id="focus-card" x="38" y="312" width="238" height="215" rx="10" fill="#F7FAFD" stroke="#DFEAF0" stroke-width="1.5"/>
+      <text id="text-024" x="54" y="344" class="focus-heading" data-container="focus-card">Analysis focus</text>
+      <text id="text-025" x="54" y="389" class="focus-body" data-container="focus-card">Distinguish sampling,</text>
+      <text id="text-026" x="54" y="416" class="focus-body" data-container="focus-card">motion and change.</text>
+      <text id="text-027" x="54" y="443" class="focus-body" data-container="focus-card">Compare within tasks.</text>
+      <text id="text-028" x="54" y="470" class="focus-body" data-container="focus-card">Export governed features.</text>
+      <text id="text-029" x="54" y="508" class="qualification" data-container="focus-card">Conceptual only</text>
+    </g>
+    
+    <g id="evidence-panel-1">
+      <rect id="evidence-card-1" x="292" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+      <path id="evidence-header-1" d="M303 272 H605 Q616 272 616 283 V305 H292 V283 Q292 272 303 272 Z" fill="#174B70"/>
+      <text id="text-030" x="454.0" y="294" class="card-heading" text-anchor="middle" data-container="evidence-card-1">Time and motion</text>
+      <g id="evidence-content-1" data-slot="scientific-content"><path d="M314 409 L594 409" fill="none" stroke="#66879D" stroke-width="1.6" stroke-linecap="round" marker-end="url(#arr)"/><path d="M314 396 L314 420" fill="none" stroke="#66879D" stroke-width="1.3" stroke-linecap="round"/><circle cx="314" cy="409" r="4" fill="#236CDE" stroke="none"/><path d="M368 396 L368 420" fill="none" stroke="#66879D" stroke-width="1.3" stroke-linecap="round"/><circle cx="368" cy="409" r="4" fill="#E87929" stroke="none"/><path d="M422 396 L422 420" fill="none" stroke="#66879D" stroke-width="1.3" stroke-linecap="round"/><circle cx="422" cy="409" r="4" fill="#236CDE" stroke="none"/><path d="M476 396 L476 420" fill="none" stroke="#66879D" stroke-width="1.3" stroke-linecap="round"/><circle cx="476" cy="409" r="4" fill="#E87929" stroke="none"/><path d="M530 396 L530 420" fill="none" stroke="#66879D" stroke-width="1.3" stroke-linecap="round"/><circle cx="530" cy="409" r="4" fill="#236CDE" stroke="none"/><path d="M584 396 L584 420" fill="none" stroke="#66879D" stroke-width="1.3" stroke-linecap="round"/><circle cx="584" cy="409" r="4" fill="#E87929" stroke="none"/><text x="356" y="440" class="chart-label" text-anchor="middle">Observed</text><text x="542" y="440" class="chart-label" text-anchor="middle">Seconds</text><text x="454" y="485" class="card-body" text-anchor="middle">Within-examination dynamics</text><text x="454" y="507" class="card-body" text-anchor="middle">Physical or pixel displacement</text></g>
+    </g>
+    <g id="evidence-panel-2">
+      <rect id="evidence-card-2" x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+      <path id="evidence-header-2" d="M641 272 H943 Q954 272 954 283 V305 H630 V283 Q630 272 641 272 Z" fill="#174B70"/>
+      <text id="text-034" x="792.0" y="294" class="card-heading" text-anchor="middle" data-container="evidence-card-2">Temporal video models</text>
+      <g id="evidence-content-2" data-slot="scientific-content"><rect x="750" y="341" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="764" y="341" width="13" height="13" rx="1" fill="#D9E6EF" stroke="#FFFFFF" stroke-width="1.5"/><rect x="778" y="341" width="13" height="13" rx="1" fill="#D9E6EF" stroke="#FFFFFF" stroke-width="1.5"/><rect x="792" y="341" width="13" height="13" rx="1" fill="#D9E6EF" stroke="#FFFFFF" stroke-width="1.5"/><rect x="806" y="341" width="13" height="13" rx="1" fill="#D9E6EF" stroke="#FFFFFF" stroke-width="1.5"/><rect x="820" y="341" width="13" height="13" rx="1" fill="#D9E6EF" stroke="#FFFFFF" stroke-width="1.5"/><rect x="750" y="355" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="764" y="355" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="778" y="355" width="13" height="13" rx="1" fill="#D9E6EF" stroke="#FFFFFF" stroke-width="1.5"/><rect x="792" y="355" width="13" height="13" rx="1" fill="#D9E6EF" stroke="#FFFFFF" stroke-width="1.5"/><rect x="806" y="355" width="13" height="13" rx="1" fill="#D9E6EF" stroke="#FFFFFF" stroke-width="1.5"/><rect x="820" y="355" width="13" height="13" rx="1" fill="#D9E6EF" stroke="#FFFFFF" stroke-width="1.5"/><rect x="750" y="369" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="764" y="369" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="778" y="369" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="792" y="369" width="13" height="13" rx="1" fill="#D9E6EF" stroke="#FFFFFF" stroke-width="1.5"/><rect x="806" y="369" width="13" height="13" rx="1" fill="#D9E6EF" stroke="#FFFFFF" stroke-width="1.5"/><rect x="820" y="369" width="13" height="13" rx="1" fill="#D9E6EF" stroke="#FFFFFF" stroke-width="1.5"/><rect x="750" y="383" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="764" y="383" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="778" y="383" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="792" y="383" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="806" y="383" width="13" height="13" rx="1" fill="#D9E6EF" stroke="#FFFFFF" stroke-width="1.5"/><rect x="820" y="383" width="13" height="13" rx="1" fill="#D9E6EF" stroke="#FFFFFF" stroke-width="1.5"/><rect x="750" y="397" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="764" y="397" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="778" y="397" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="792" y="397" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="806" y="397" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="820" y="397" width="13" height="13" rx="1" fill="#D9E6EF" stroke="#FFFFFF" stroke-width="1.5"/><rect x="750" y="411" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="764" y="411" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="778" y="411" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="792" y="411" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="806" y="411" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><rect x="820" y="411" width="13" height="13" rx="1" fill="#236CDE" stroke="#FFFFFF" stroke-width="1.5"/><text x="792" y="443" class="chart-label" text-anchor="middle">Allowed past/current keys</text><text x="792" y="485" class="card-body" text-anchor="middle">Frame-only and sequence models</text><text x="792" y="507" class="card-body" text-anchor="middle">Causal and offline separate</text></g>
+    </g>
+    <g id="evidence-panel-3">
+      <rect id="evidence-card-3" x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+      <path id="evidence-header-3" d="M979 272 H1281 Q1292 272 1292 283 V305 H968 V283 Q968 272 979 272 Z" fill="#174B70"/>
+      <text id="text-038" x="1130.0" y="294" class="card-heading" text-anchor="middle" data-container="evidence-card-3">Cardiac and functional</text>
+      <g id="evidence-content-3" data-slot="scientific-content"><rect x="1078" y="339" width="104" height="26" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1.5"/><text x="1130" y="356" class="chart-label" text-anchor="middle">Dynamic images</text><path d="M1130 365 L1070 394" fill="none" stroke="#245E9D" stroke-width="1.7" stroke-linecap="round" marker-end="url(#arr)"/><path d="M1130 365 L1190 394" fill="none" stroke="#245E9D" stroke-width="1.7" stroke-linecap="round" marker-end="url(#arr)"/><rect x="1014" y="396" width="110" height="34" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1.5"/><rect x="1136" y="396" width="110" height="34" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1.5"/><text x="1069" y="417" class="chart-label" text-anchor="middle">Cardiac</text><text x="1191" y="417" class="chart-label" text-anchor="middle">BOLD</text><text x="1130" y="485" class="card-body" text-anchor="middle">Volume / phase or connectivity</text><text x="1130" y="507" class="card-body" text-anchor="middle">Distinct references and metrics</text></g>
+    </g>
+    <g id="evidence-panel-4">
+      <rect id="evidence-card-4" x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+      <path id="evidence-header-4" d="M1317 272 H1651 Q1662 272 1662 283 V305 H1306 V283 Q1306 272 1317 272 Z" fill="#174B70"/>
+      <text id="text-042" x="1484.0" y="294" class="card-heading" text-anchor="middle" data-container="evidence-card-4">Longitudinal and gaze</text>
+      <g id="evidence-content-4" data-slot="scientific-content"><path d="M1328 409 L1640 409" fill="none" stroke="#66879D" stroke-width="1.6" stroke-linecap="round" marker-end="url(#arr)"/><path d="M1328 396 L1328 420" fill="none" stroke="#66879D" stroke-width="1.3" stroke-linecap="round"/><circle cx="1328" cy="409" r="4" fill="#236CDE" stroke="none"/><path d="M1403.5 396 L1403.5 420" fill="none" stroke="#66879D" stroke-width="1.3" stroke-linecap="round"/><circle cx="1403.5" cy="409" r="4" fill="#E87929" stroke="none"/><path d="M1563.56 396 L1563.56 420" fill="none" stroke="#66879D" stroke-width="1.3" stroke-linecap="round"/><circle cx="1563.56" cy="409" r="4" fill="#236CDE" stroke="none"/><path d="M1630 396 L1630 420" fill="none" stroke="#66879D" stroke-width="1.3" stroke-linecap="round"/><circle cx="1630" cy="409" r="4" fill="#E87929" stroke="none"/><text x="1370" y="440" class="chart-label" text-anchor="middle">Baseline</text><text x="1588" y="440" class="chart-label" text-anchor="middle">Follow-up</text><rect x="1330" y="337" width="48" height="42" rx="4" fill="#F7FAFD" stroke="#7298B0" stroke-width="1.5"/><circle cx="1347.28" cy="358" r="9.24" fill="#D9E7F1" stroke="#7298B0"/><rect x="1460" y="337" width="48" height="42" rx="4" fill="#F7FAFD" stroke="#7298B0" stroke-width="1.5"/><circle cx="1484.96" cy="358" r="9.24" fill="#D9E7F1" stroke="#7298B0"/><rect x="1590" y="337" width="48" height="42" rx="4" fill="#F7FAFD" stroke="#7298B0" stroke-width="1.5"/><circle cx="1620.24" cy="358" r="9.24" fill="#D9E7F1" stroke="#7298B0"/><text x="1484" y="485" class="card-body" text-anchor="middle">Independent change masks</text><text x="1484" y="507" class="card-body" text-anchor="middle">Synchronised auxiliary supervision</text></g>
+    </g>
+    <g id="optional-scientific-note" data-optional="true">
+      <rect id="note-strip" x="301" y="540" width="1064" height="25" rx="12" fill="#E0F2EC" stroke="#D3EAE2" stroke-width="1.5"/>
+      <circle cx="324" cy="552" r="9" fill="#23749A"/>
+      <text id="text-046" x="324" y="556" class="scientific-note" text-anchor="middle" style="fill:#FFFFFF; font-size:12px">i</text>
+      <text id="text-047" x="342" y="556" class="scientific-note" data-container="note-strip">Conceptual method illustration; experimental execution, numerical outputs and scientific validation are pending.</text>
+    </g>
+  </g>
+  
+  <g id="band-3-workflow">
+    <rect id="workflow-container" x="24" y="588" width="1652" height="174" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+    <g id="workflow-input">
+      <rect id="workflow-node-0" x="38" y="613" width="208" height="132" rx="15" fill="#173453" stroke="#173453" stroke-width="1.8"/>
+      <text id="text-048" x="142" y="636" class="terminal-id" text-anchor="middle" data-container="workflow-node-0">INPUT</text>
+      <text id="text-049" x="142" y="662" class="terminal-heading" text-anchor="middle" data-container="workflow-node-0">Time-stamped data</text>
+      <text id="text-050" x="142" y="684" class="terminal-body" text-anchor="middle" data-container="workflow-node-0">Sequence or visit</text>
+      <text id="text-051" x="142" y="704" class="terminal-body" text-anchor="middle" data-container="workflow-node-0">Source provenance</text>
+      <text id="text-052" x="142" y="724" class="terminal-body" text-anchor="middle" data-container="workflow-node-0">Independent groups</text>
+    </g>
+    <path id="workflow-connector-0" d="M252 679 H266" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-1">
+      <rect id="workflow-node-1" x="274" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-053" x="378" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-1">01</text>
+      <text id="text-054" x="378" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-1">Govern time</text>
+      <text id="text-055" x="378" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-1">Clock and sampling</text>
+      <text id="text-056" x="378" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-1">Geometry and units</text>
+      <text id="text-057" x="378" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-1">Validity</text>
+    </g>
+    <path id="workflow-connector-1" d="M488 679 H502" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-2">
+      <rect id="workflow-node-2" x="510" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-058" x="614" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-2">02</text>
+      <text id="text-059" x="614" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-2">Choose protocol</text>
+      <text id="text-060" x="614" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-2">Motion or video</text>
+      <text id="text-061" x="614" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-2">Physiology or change</text>
+      <text id="text-062" x="614" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-2">Distinct target</text>
+    </g>
+    <path id="workflow-connector-2" d="M724 679 H738" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-3">
+      <rect id="workflow-node-3" x="746" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-063" x="850" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-3">03</text>
+      <text id="text-064" x="850" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-3">Build baseline</text>
+      <text id="text-065" x="850" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-3">Known reference</text>
+      <text id="text-066" x="850" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-3">Classical or PyTorch</text>
+      <text id="text-067" x="850" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-3">Matched inputs</text>
+    </g>
+    <path id="workflow-connector-3" d="M960 679 H974" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-4">
+      <rect id="workflow-node-4" x="982" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-068" x="1086" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-4">04</text>
+      <text id="text-069" x="1086" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-4">Evaluate</text>
+      <text id="text-070" x="1086" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-4">Within-task metrics</text>
+      <text id="text-071" x="1086" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-4">Held-out groups</text>
+      <text id="text-072" x="1086" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-4">No future leakage</text>
+    </g>
+    <path id="workflow-connector-4" d="M1196 679 H1210" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-5">
+      <rect id="workflow-node-5" x="1218" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-073" x="1322" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-5">05</text>
+      <text id="text-074" x="1322" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-5">Qualify evidence</text>
+      <text id="text-075" x="1322" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-5">QC and limits</text>
+      <text id="text-076" x="1322" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-5">Synthetic vs real</text>
+      <text id="text-077" x="1322" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-5">Source permissions</text>
+    </g>
+    <path id="workflow-connector-5" d="M1432 679 H1446" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-output">
+      <rect id="workflow-node-6" x="1454" y="613" width="208" height="132" rx="15" fill="#176363" stroke="#176363" stroke-width="1.8"/>
+      <text id="text-078" x="1558" y="636" class="terminal-id" text-anchor="middle" data-container="workflow-node-6">OUTPUT</text>
+      <text id="text-079" x="1558" y="662" class="terminal-heading" text-anchor="middle" data-container="workflow-node-6">Temporal evidence</text>
+      <text id="text-080" x="1558" y="684" class="terminal-body" text-anchor="middle" data-container="workflow-node-6">Phase and features</text>
+      <text id="text-081" x="1558" y="704" class="terminal-body" text-anchor="middle" data-container="workflow-node-6">Timebase / geometry</text>
+      <text id="text-082" x="1558" y="724" class="terminal-body" text-anchor="middle" data-container="workflow-node-6">Provenance</text>
+    </g>
+  </g>
+  
+  <g id="band-4-summary">
+    <text id="text-083" x="30" y="792" class="footer" data-container="canvas">The seven notebooks form a learning progression; independent modalities retain distinct data, references and evaluation protocols.</text>
+  </g>
+</svg>
