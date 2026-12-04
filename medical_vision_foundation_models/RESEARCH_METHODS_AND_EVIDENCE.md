@@ -1,29 +1,41 @@
-# Methods and evidence
+# Medical vision foundation models: research methods and evidence
 
-## Data and unit of analysis
+This document defines the initial implementation and its intended evaluation, not completed experimental findings.
 
-Use the official OrganAMNIST and OrganCMNIST splits at 28 × 28. These 2D organ crops are derived from abdominal CT volumes. Sampling is stratified within each supplied partition, capped at 64 images per training class and 24 per validation/test class. Row indices identify examples within a release and split. No patient-level linkage is inferred. RGB replication satisfies encoder input requirements; checkpoint-specific processors resize and normalise inputs.
+## 1. Research Objective and Scope
 
-## Representation and adaptation
+Study representation quality, masked image modelling, paired-view contrast, self-distillation, efficient adaptation, spatial prompting and label efficiency. The local architectures are educational implementations, not official pretrained models.
 
-DINOv2-small provides a class-token representation learnt through self-distillation and masked patch objectives. ViT-MAE-base provides a class-token representation learnt through masked reconstruction. Disable masking and supply ordered noise at extraction to retain every patch in raster order. Checkpoint size, preprocessing and pretraining corpus differ; rankings describe these configurations and cannot isolate the effect of the learning objective.
+## 2. Data Sources, Cohort and Target Definitions
 
-Few-shot probes use standardised frozen vectors and logistic regression. Each replicate has nested label budgets; the 64-shot condition reuses all available sampled examples. Macro F1 weights class-level F1 equally. Balanced accuracy averages class-specific sensitivity. Across-draw standard deviations describe sampling variability conditional on one validation set.
+Synthetic ellipses use independent seeded objects. Optional [MedMNIST](https://medmnist.com/) OrganAMNIST and OrganCMNIST are 28-pixel CT organ crops, PathMNIST 64-pixel patches represent tissue classes. Official partitions and exact decoded-byte exclusions are used for the primary manifest; no subject or donor independence is certified. MedMNIST lists CC BY 4.0 for these datasets. Train cap is 64 per class (24 for tissue), evaluation retains eligible rows. Prompt examples use distinct simulated objects and known reference masks; target is the first object. The 2D and 3D tasks remain separate.
 
-DINOv2 adaptation compares rank-4 LoRA on query and value projections against training its final block. Both fit a linear head with AdamW for two epochs at 1e-4. Record actual trainable parameters from the run. This small ablation is reported on validation only. The final cross-view experiment selects between **frozen** encoders using validation macro F1. The coronal test set never determines the model, feature scaling or regularisation.
+## 3. Data Preparation and Representations
 
-## Interpreting the evidence
+Convert local images to RGB and resize to 28 × 28 in [0,1]. Record source, release, label map, original split and ordered local identifiers. Greyscale replication introduces no extra observation. Official checkpoint processors are used separately and recorded. Feature arrays store dimension, dtype, IDs, labels and provenance; PCA and scaling are fitted on train only. No previous MIP artefact is assumed available.
 
-PCA is a training-fitted projection for visual inspection. A useful representation can retain distinctions outside its leading two dimensions. OrganMNIST views share a source and anatomy; their comparison probes orientation-related distribution shift. Small balanced subsets and low resolution constrain clinical interpretation. Save the selected sample IDs, package versions, checkpoint revisions and runtime alongside metrics when reporting a completed run.
+## 4. Experimental Design and Evaluation
 
-## Further reading and domain-specific encoders
+Training-only SSL and supervised fitting; validation selects candidates. Repeated nested draws at 1/4/16/64 examples per class, capped by actual support, compare fixed IDs, standardised logistic regression and cosine prototypes. Report macro F1 and balanced accuracy, per-class precision/recall/support, log loss, one-vs-rest AUROC and average precision where defined, and prediction probabilities. Retrieval relevance is class equality with self exclusion. Across-draw variation is not a patient-level confidence interval. Record encoder training label exposure: a frozen supervised representation with a few-shot readout has previously used labels. Prompt experiments use oracle or missing/wrong/shifted prompts; Dice/IoU and synthetic physical HD95, undefined for absent surfaces. Different modalities are not pooled.
 
-- [MedMNIST](https://medmnist.com/) describes the release, organ views and dataset-specific licences.
-- [MAE](https://arxiv.org/abs/2111.06377) and [DINOv2](https://arxiv.org/abs/2304.07193) motivate the two runnable checkpoints.
-- [DINOv3](https://github.com/facebookresearch/dinov3) extends self-supervised visual representation learning. A controlled extension would repeat the frozen probe protocol with a specified checkpoint.
-- [RETFound](https://github.com/rmaphoh/RETFound_MAE) specialises in retinal imaging. [UNI](https://github.com/mahmoodlab/UNI) specialises in computational pathology. To study domain alignment, use the appropriate modality, check access and licence conditions, and compare against a general encoder on identical splits. These models are contextual examples here.
-- [LoRA](https://arxiv.org/abs/2106.09685) describes factorised updates to pretrained weights.
+## 5. Methods, Models and Configurations
 
-## Domain-specific transfer experiment
+Notebook 01: compact CNN with 48-wide embeddings, random, supervised CE and denoising MSE. Notebook 02: 4 × 4 patchification, 49 tokens, two visible attention blocks, restoration and masked-only MSE; unmasked mean pooling, optional official MAE. Notebook 03: paired-view NT-Xent, 0.2 temperature, simplified teacher/student EMA 0.99 and centring; feature variance/effective rank, optional official DINOv2. Notebook 04: same tiny MAE, frozen, rank-4 alpha-8 query/value updates, final block and full encoder adaptation, matched AdamW schedule; optional official DINOv2 adaptation and authorised UNI vs DINOv2 tissue probe. Notebook 05: independent convolutional prompt and image branches, BCE plus soft Dice, 2D/3D, structured left/right token conditioning and optional spatial SAM inference. Notebook 06: label-budget comparisons, nuisance and shuffled-label controls, validation-locked probe and held-out evaluation; optional coronal proxy.
 
-Notebook 06 uses PathMNIST at 64 pixels. Compare Kaiko ViT-S/16 with DINOv2-small on identical tissue patches. Use up to 24 training and 16 validation images per class and nested 1/4/16/24-shot probes. Kaiko receives bilinearly resized RGB inputs and its supplied normalisation; DINOv2 uses its checkpoint processor. Report macro F1, balanced accuracy and individual disagreements. Pathology data, patch size, objectives and model configurations constrain interpretation of any advantage. See the [official Kaiko checkpoint release](https://github.com/kaiko-ai/towards_large_pathology_fms).
+Official checkpoint references: [MAE](https://huggingface.co/facebook/vit-mae-base), [DINOv2](https://huggingface.co/facebook/dinov2-small), [RETFound](https://github.com/rmaphoh/RETFound), [UNI](https://github.com/mahmoodlab/UNI), [CONCH](https://github.com/mahmoodlab/CONCH), [Kaiko](https://github.com/kaiko-ai/towards_large_pathology_fms), [SAM](https://github.com/facebookresearch/segment-anything), [MedSAM](https://github.com/bowang-lab/MedSAM). MAE and DINOv2 model cards list Apache 2.0. UNI requires approved access and is restricted to stated non-commercial academic use; no specialist embeddings or derivative weights are redistributed here. RETFound/CONCH/Kaiko and clinical text-conditioned segmentation are documented candidates rather than active specialist paths. DINO/MAE inference resolves and records the model revision; checkpoint accessibility and actual processor behaviour remain runtime checks.
+
+## 6. Results and Comparative Analysis
+
+Pending execution. No comparison scores, learning curves or clinical conclusions are available.
+
+## 7. Robustness, Uncertainty and Additional Analyses
+
+Exact duplicate audit, nested draw sensitivity, collapse controls, image-intensity nuisance probe, shuffled-label control and prompt perturbations. Orthogonal CT views share a source; the shift is not external-hospital validation and potential subject overlap remains unresolved. Pretraining contamination of external weights is unknown. Local parameter counts and measured training runtime/peak CUDA allocation are recorded; end-to-end latency, calibration, larger-scale domain-specific adaptation and real patient-group evaluation remain extensions.
+
+## 8. Current Outputs and Reproducibility
+
+Run the six notebooks in approved order. Stage 01 writes source and manifest; 02–04 consume them; 04 also uses 02_tiny_mae.pt. Stage 06 restores banks and the selected checkpoint; stage 05 is independent. Use the shared output ZIP helper for independent Colab sessions. Output arrays retain ordered IDs and provenance. Export is image-side only, with unknown acquisition time, spacing, patient/study links explicitly null where absent. No restricted data or weights are committed. [Notebook programme](README.md#2-experimental-programme). The [overview figure](images/study_overview.svg) and six stage figures depict conceptual methods, not empirical results.
+
+## 9. Discussion, Limitations and Future Work
+
+The default is a small, synthetic educational study. Medical benchmark runs, real patient-level metadata, independently evaluated specialist models, genuine referring-expression data, real 3D medical masks, complete resource benchmarking, calibration and external validation remain pending or deferred. Decodability is not causal model reasoning, and oracle spatial prompts are not autonomous clinical segmentation. Different architectures and pretraining sources cannot isolate causal effects of SSL objectives. MIP10 spatial and tissue interfaces and MMAI linked image-side exports require independently verified geometry and permissions.
