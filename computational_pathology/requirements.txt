@@ -1,8 +1,13 @@
 # Study-specific dependencies; preserve the compatible Colab runtime.
 # The root file supplies common scientific and notebook dependencies.
 -r ../requirements.txt
-scikit-image
+scikit-image>=0.19
 huggingface-hub
 joblib
 openslide-python>=1.4
 openslide-bin
+
+# Optional explicitly authorised backends (not installed by default):
+# Cellpose: follow the checkpoint-specific official installation instructions.
+# UNI: timm and approved Hugging Face access.
+# CONCH: publisher's CONCH installation and approved checkpoint access.
