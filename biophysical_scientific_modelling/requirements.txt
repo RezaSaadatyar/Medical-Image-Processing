@@ -1,0 +1,14 @@
+# MIP09 notebook and lightweight numerical test dependencies.
+# Use the existing compatible Colab PyTorch installation; avoid unnecessary reinstallations.
+numpy
+scipy
+pandas
+matplotlib
+scikit-learn
+scikit-image
+torch
+ipython
+pytest
+# Optional permitted local-image and DICOM-RT readers (not needed for synthetic paths).
+nibabel
+pydicom
