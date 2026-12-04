@@ -1,0 +1,12 @@
+# MIP07: install once in Colab, then restart the kernel if required.
+numpy>=1.26,<3
+scipy>=1.12,<2
+pandas>=2.0,<4
+matplotlib>=3.8,<4
+scikit-image>=0.23,<1
+scikit-learn>=1.4,<2
+h5py>=3.10,<4
+torch>=2.2,<3
+pytest>=8,<10
+nbformat>=5.9,<6
+ipython>=8,<10

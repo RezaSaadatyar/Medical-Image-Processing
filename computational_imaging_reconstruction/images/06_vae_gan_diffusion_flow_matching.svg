@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" font-family="DejaVu Sans, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">GENERATIVE IMAGING, VAE, GAN, DIFFUSION AND FLOW MATCHING</title>
+<desc id="desc">MIP07.06 | Compact conditional models and separate paired synthetic contrast translation; conceptual teaching schematic, not experimental results.</desc>
+<defs><marker id="arr" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L6 3 L0 6 Z" fill="#245E9D"/></marker></defs>
+<rect x="0" y="0" width="1700" height="816" rx="20" fill="#F4F9FD" stroke="none" stroke-width="1"/>
+<g id="band-0-header">
+<text id="text-001" x="30" y="38" font-size="23" font-weight="700" fill="#173453" text-anchor="start">GENERATIVE IMAGING, VAE, GAN, DIFFUSION AND FLOW MATCHING</text>
+<text id="text-002" x="30" y="67" font-size="15" font-weight="400" fill="#54738A" text-anchor="start">MIP07.06 | Compact conditional models and separate paired synthetic contrast translation</text>
+</g><g id="band-1-context">
+<rect x="24" y="84" width="1652" height="160" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+<text id="text-003" x="153" y="110" font-size="11.5" font-weight="700" fill="#53738A" text-anchor="start">SYNTHETIC OBJECTS</text>
+<rect x="48" y="127" width="88" height="88" rx="8" fill="#FFFFFF" stroke="#7298B0" stroke-width="2"/>
+<ellipse cx="92" cy="171" rx="30" ry="36" fill="#D9E7F1" stroke="#7298B0" stroke-width="1.8"/>
+<ellipse cx="84" cy="161" rx="13" ry="20" fill="#236CDE" stroke="#7298B0" stroke-width="1.8"/>
+<ellipse cx="106" cy="180" rx="7" ry="10" fill="#E87929" stroke="#7298B0" stroke-width="1.8"/>
+<text id="text-004" x="153" y="157" font-size="13" font-weight="400" fill="#173453" text-anchor="start">Independent phantoms</text>
+<text id="text-005" x="153" y="182" font-size="13" font-weight="400" fill="#173453" text-anchor="start">Contrast condition</text>
+<text id="text-006" x="153" y="207" font-size="13" font-weight="400" fill="#173453" text-anchor="start">Aligned pair</text>
+<text id="text-007" x="358" y="115" font-size="15" font-weight="700" fill="#173453" text-anchor="start">Latent models</text>
+<text id="text-008" x="358" y="148" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">VAE and GAN</text>
+<text id="text-009" x="358" y="174" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Condition channels</text>
+<text id="text-010" x="690" y="115" font-size="15" font-weight="700" fill="#173453" text-anchor="start">Diffusion</text>
+<text id="text-011" x="690" y="148" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">32-step schedule</text>
+<text id="text-012" x="690" y="174" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Noise prediction</text>
+<text id="text-013" x="1020" y="115" font-size="15" font-weight="700" fill="#173453" text-anchor="start">Flow matching</text>
+<text id="text-014" x="1020" y="148" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Straight probability path</text>
+<text id="text-015" x="1020" y="174" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Euler integration</text>
+<text id="text-016" x="1360" y="115" font-size="15" font-weight="700" fill="#173453" text-anchor="start">Evaluation</text>
+<text id="text-017" x="1360" y="148" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Diversity / nearest train</text>
+<text id="text-018" x="1360" y="174" font-size="13.5" font-weight="400" fill="#506C7E" text-anchor="start">Paired reference error</text>
+</g><g id="band-2-analysis">
+<rect x="24" y="258" width="1652" height="314" rx="16" fill="#EDF6FB" stroke="#B4CFE0" stroke-width="1.5"/>
+<rect x="38" y="272" width="238" height="32" rx="9" fill="#173453" stroke="#173453" stroke-width="1.5"/>
+<text id="text-019" x="157" y="293" font-size="13.2" font-weight="700" fill="#FFFFFF" text-anchor="middle">GENERATIVE OBJECTIVES</text>
+<rect x="38" y="312" width="238" height="215" rx="10" fill="#F7FAFD" stroke="#DFEAF0" stroke-width="1.5"/>
+<text id="text-020" x="54" y="344" font-size="16.5" font-weight="700" fill="#173453" text-anchor="start">Analysis focus</text>
+<text id="text-021" x="54" y="389" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Separate paired and unpaired</text>
+<text id="text-022" x="54" y="416" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Train on independent objects</text>
+<text id="text-023" x="54" y="443" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Compare condition summaries</text>
+<text id="text-024" x="54" y="470" font-size="13.1" font-weight="400" fill="#506C7E" text-anchor="start">Do not infer patient truth</text>
+<text id="text-025" x="54" y="508" font-size="11.5" font-weight="700" fill="#506C7E" text-anchor="start">Teaching models only</text>
+<rect x="292" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path d="M303 272 H605 Q616 272 616 283 V305 H292 V283 Q292 272 303 272 Z" fill="#174B70"/>
+<text id="text-026" x="454.0" y="294" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">VAE</text>
+<rect x="336.0" y="321" width="236" height="27" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1.3"/>
+<text id="text-027" x="454.0" y="338.5" font-size="12.1" font-weight="400" fill="#173453" text-anchor="middle">Image + condition</text>
+<line x1="454.0" y1="348" x2="454.0" y2="357" stroke="#245E9D" stroke-width="1.7" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="336.0" y="361" width="236" height="27" rx="6" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.3"/>
+<text id="text-028" x="454.0" y="378.5" font-size="12.1" font-weight="400" fill="#173453" text-anchor="middle">Latent μ and log σ²</text>
+<line x1="454.0" y1="388" x2="454.0" y2="397" stroke="#245E9D" stroke-width="1.7" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="336.0" y="401" width="236" height="27" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1.3"/>
+<text id="text-029" x="454.0" y="418.5" font-size="12.1" font-weight="400" fill="#173453" text-anchor="middle">Decoder</text>
+<text id="text-030" x="454.0" y="510" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Reconstruction + KL</text>
+<rect x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path d="M641 272 H943 Q954 272 954 283 V305 H630 V283 Q630 272 641 272 Z" fill="#174B70"/>
+<text id="text-031" x="792.0" y="294" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">GAN</text>
+<rect x="674.0" y="321" width="236" height="27" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1.3"/>
+<text id="text-032" x="792.0" y="338.5" font-size="12.1" font-weight="400" fill="#173453" text-anchor="middle">Latent + condition</text>
+<line x1="792.0" y1="348" x2="792.0" y2="357" stroke="#245E9D" stroke-width="1.7" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="674.0" y="361" width="236" height="27" rx="6" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.3"/>
+<text id="text-033" x="792.0" y="378.5" font-size="12.1" font-weight="400" fill="#173453" text-anchor="middle">Generator</text>
+<line x1="792.0" y1="388" x2="792.0" y2="397" stroke="#245E9D" stroke-width="1.7" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="674.0" y="401" width="236" height="27" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1.3"/>
+<text id="text-034" x="792.0" y="418.5" font-size="12.1" font-weight="400" fill="#173453" text-anchor="middle">Discriminator</text>
+<text id="text-035" x="792.0" y="510" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Real/fake logits</text>
+<rect x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path d="M979 272 H1281 Q1292 272 1292 283 V305 H968 V283 Q968 272 979 272 Z" fill="#174B70"/>
+<text id="text-036" x="1130.0" y="294" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">Diffusion</text>
+<rect x="988.0" y="337" width="89.0" height="92" rx="4" fill="#EDF6FB" stroke="#B8CFDE" stroke-width="1"/>
+<ellipse cx="1032.5" cy="383" rx="22" ry="30" fill="#D9E7F1" stroke="#7298B0" stroke-width="1.8"/>
+<text id="text-037" x="1032.5" y="451" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="middle">Image x₀</text>
+<rect x="1084.0" y="337" width="89.0" height="92" rx="4" fill="#EDF6FB" stroke="#B8CFDE" stroke-width="1"/>
+<ellipse cx="1128.5" cy="383" rx="22" ry="30" fill="#D9E7F1" stroke="#7298B0" stroke-width="1.8"/>
+<circle cx="1093.0" cy="348" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1124.0" cy="365" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1155.0" cy="382" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1103.0" cy="399" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1134.0" cy="416" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1165.0" cy="364" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1113.0" cy="381" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1144.0" cy="398" r="2" fill="#245E9D" opacity="0.55"/>
+<text id="text-038" x="1128.5" y="451" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="middle">Noisy xₜ</text>
+<rect x="1180.0" y="337" width="89.0" height="92" rx="4" fill="#EDF6FB" stroke="#B8CFDE" stroke-width="1"/>
+<ellipse cx="1224.5" cy="383" rx="22" ry="30" fill="#D9E7F1" stroke="#7298B0" stroke-width="1.8"/>
+<circle cx="1189.0" cy="348" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1220.0" cy="365" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1251.0" cy="382" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1199.0" cy="399" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1230.0" cy="416" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1261.0" cy="364" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1209.0" cy="381" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1240.0" cy="398" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1271.0" cy="415" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1219.0" cy="363" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1250.0" cy="380" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1198.0" cy="397" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1229.0" cy="414" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1260.0" cy="362" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1208.0" cy="379" r="2" fill="#245E9D" opacity="0.55"/>
+<circle cx="1239.0" cy="396" r="2" fill="#245E9D" opacity="0.55"/>
+<text id="text-039" x="1224.5" y="451" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="middle">Reverse draws</text>
+<text id="text-040" x="1130.0" y="475" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="middle">Conceptual noise / reverse steps</text>
+<text id="text-041" x="1130.0" y="510" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Learn noise prediction</text>
+<rect x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path d="M1317 272 H1651 Q1662 272 1662 283 V305 H1306 V283 Q1306 272 1317 272 Z" fill="#174B70"/>
+<text id="text-042" x="1484.0" y="294" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">Rectified flow</text>
+<rect x="1366.0" y="321" width="236" height="27" rx="6" fill="#EAF3FA" stroke="#B8CFDE" stroke-width="1.3"/>
+<text id="text-043" x="1484.0" y="338.5" font-size="12.1" font-weight="400" fill="#173453" text-anchor="middle">Noise z₀</text>
+<line x1="1484.0" y1="348" x2="1484.0" y2="357" stroke="#245E9D" stroke-width="1.7" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="1366.0" y="361" width="236" height="27" rx="6" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.3"/>
+<text id="text-044" x="1484.0" y="378.5" font-size="12.1" font-weight="400" fill="#173453" text-anchor="middle">Velocity field</text>
+<line x1="1484.0" y1="388" x2="1484.0" y2="397" stroke="#245E9D" stroke-width="1.7" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="1366.0" y="401" width="236" height="27" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1.3"/>
+<text id="text-045" x="1484.0" y="418.5" font-size="12.1" font-weight="400" fill="#173453" text-anchor="middle">Generated image</text>
+<text id="text-046" x="1484.0" y="510" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Euler generative time</text>
+<rect x="301" y="540" width="1064" height="25" rx="12" fill="#E0F2EC" stroke="#D3EAE2" stroke-width="1.5"/>
+<circle cx="324" cy="552" r="9" fill="#23749A"/>
+<text id="text-047" x="324" y="556" font-size="12" font-weight="700" fill="white" text-anchor="middle">i</text>
+<text id="text-048" x="342" y="556" font-size="12.1" font-weight="700" fill="#173453" text-anchor="start">Conceptual teaching diagram; no numerical experiment or clinical validation is represented.</text>
+</g><g id="band-3-workflow">
+<rect x="24" y="588" width="1652" height="174" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+<rect x="38.0" y="613" width="247.33333333333334" height="132" rx="15" fill="#173453" stroke="#173453" stroke-width="1.8"/>
+<text id="text-049" x="161.66666666666669" y="636" font-size="12.5" font-weight="700" fill="#DBF2EF" text-anchor="middle">INPUT</text>
+<text id="text-050" x="161.66666666666669" y="662" font-size="15" font-weight="700" fill="white" text-anchor="middle">Training objects</text>
+<text id="text-051" x="161.66666666666669" y="684" font-size="12.1" font-weight="400" fill="#DBF2EF" text-anchor="middle">Condition and split</text>
+<text id="text-052" x="161.66666666666669" y="704" font-size="12.1" font-weight="400" fill="#DBF2EF" text-anchor="middle">Aligned proxy</text>
+<line x1="291.33333333333337" y1="679" x2="304.33333333333337" y2="679" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="313.33333333333337" y="613" width="247.33333333333334" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-053" x="437.00000000000006" y="636" font-size="12.5" font-weight="700" fill="#506C7E" text-anchor="middle">01</text>
+<text id="text-054" x="437.00000000000006" y="662" font-size="15" font-weight="700" fill="#173453" text-anchor="middle">VAE / GAN</text>
+<text id="text-055" x="437.00000000000006" y="684" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Latent objectives</text>
+<text id="text-056" x="437.00000000000006" y="704" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Fixed teaching budget</text>
+<line x1="566.6666666666667" y1="679" x2="579.6666666666667" y2="679" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="588.6666666666667" y="613" width="247.33333333333334" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-057" x="712.3333333333334" y="636" font-size="12.5" font-weight="700" fill="#506C7E" text-anchor="middle">02</text>
+<text id="text-058" x="712.3333333333334" y="662" font-size="15" font-weight="700" fill="#173453" text-anchor="middle">Diffusion</text>
+<text id="text-059" x="712.3333333333334" y="684" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Noise schedule</text>
+<text id="text-060" x="712.3333333333334" y="704" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Reverse sampling</text>
+<line x1="842.0000000000001" y1="679" x2="855.0000000000001" y2="679" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="864.0000000000001" y="613" width="247.33333333333334" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-061" x="987.6666666666667" y="636" font-size="12.5" font-weight="700" fill="#506C7E" text-anchor="middle">03</text>
+<text id="text-062" x="987.6666666666667" y="662" font-size="15" font-weight="700" fill="#173453" text-anchor="middle">Flow matching</text>
+<text id="text-063" x="987.6666666666667" y="684" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Velocity regression</text>
+<text id="text-064" x="987.6666666666667" y="704" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">ODE sampling</text>
+<line x1="1117.3333333333335" y1="679" x2="1130.3333333333335" y2="679" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="1139.3333333333335" y="613" width="247.33333333333334" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-065" x="1263.0000000000002" y="636" font-size="12.5" font-weight="700" fill="#506C7E" text-anchor="middle">04</text>
+<text id="text-066" x="1263.0000000000002" y="662" font-size="15" font-weight="700" fill="#173453" text-anchor="middle">Compare</text>
+<text id="text-067" x="1263.0000000000002" y="684" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Diversity / fidelity</text>
+<text id="text-068" x="1263.0000000000002" y="704" font-size="12.1" font-weight="400" fill="#506C7E" text-anchor="middle">Separate translation</text>
+<line x1="1392.6666666666667" y1="679" x2="1405.6666666666667" y2="679" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="1414.666666666667" y="613" width="247.33333333333334" height="132" rx="15" fill="#176363" stroke="#176363" stroke-width="1.8"/>
+<text id="text-069" x="1538.3333333333337" y="636" font-size="12.5" font-weight="700" fill="#DBF2EF" text-anchor="middle">OUTPUT</text>
+<text id="text-070" x="1538.3333333333337" y="662" font-size="15" font-weight="700" fill="white" text-anchor="middle">Generated samples</text>
+<text id="text-071" x="1538.3333333333337" y="684" font-size="12.1" font-weight="400" fill="#DBF2EF" text-anchor="middle">Diagnostics and weights</text>
+<text id="text-072" x="1538.3333333333337" y="704" font-size="12.1" font-weight="400" fill="#DBF2EF" text-anchor="middle">Synthetic utility only</text>
+</g><g id="band-4-summary">
+<text id="text-073" x="30" y="792" font-size="13.3" font-weight="400" fill="#54738A" text-anchor="start">Conditional generation and paired translation have different targets; generative time is not physiological time.</text>
+</g></svg>
