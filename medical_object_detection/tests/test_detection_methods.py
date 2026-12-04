@@ -13,6 +13,10 @@ from detection_data import read_boxes, partition_groups
 from detection_evaluation import (box_iou, non_maximum_suppression, prediction,
                                   reconcile, match_image, coco_metrics, froc_curve)
 from classical_detection import sliding_windows, describe
+from detection_geometry import mask_to_boxes, scale_boxes, detection_details
+from landmark_detection import gaussian_heatmaps, voxel_to_world, iou3d, HeatmapNet, heatmap_loss
+from advanced_detection import tile_bounds, merge_tiles
+import torch
 
 
 # =============== 01. Geometry, Partition and Evaluation Checks ===============
@@ -68,6 +72,46 @@ class DetectionMethodsTests(unittest.TestCase):
         feature = describe(image, windows[0])
         self.assertEqual(feature.shape, (1764,))
         self.assertTrue(np.isfinite(feature).all())
+
+    def test_mask_and_flip(self):
+        mask = np.zeros((8, 10), dtype=bool)
+        mask[2:5, 3:7] = True
+        np.testing.assert_allclose(mask_to_boxes(mask), [[3, 2, 7, 5]])
+        self.assertEqual(len(mask_to_boxes(np.zeros_like(mask))), 0)
+        np.testing.assert_allclose(
+            scale_boxes([[3, 2, 7, 5]], (8, 10), (16, 20), True),
+            [[6, 4, 14, 10]])
+
+    def test_spatial_reference_geometry(self):
+        maps = gaussian_heatmaps([[4, 3]], (8, 10))
+        self.assertEqual(np.unravel_index(maps[0].argmax(), (8, 10)), (3, 4))
+        np.testing.assert_allclose(voxel_to_world([[2, 3, 4]], np.diag([1, 2, 3, 1])),
+                                   [[2, 6, 12]])
+        self.assertAlmostEqual(iou3d([0,0,0,2,2,2], [0,0,0,2,2,2]), 1)
+
+    def test_small_heatmap_forward_and_loss(self):
+        model = HeatmapNet(2, 2)
+        logits = model(torch.zeros(1, 1, 8, 10))
+        self.assertEqual(tuple(logits.shape), (1, 2, 8, 10))
+        loss = heatmap_loss(logits, torch.zeros_like(logits))
+        self.assertTrue(torch.isfinite(loss).item())
+        loss.backward()
+
+    def test_tile_coverage(self):
+        coverage = np.zeros((384, 384), dtype=bool)
+        for x1, y1, x2, y2 in tile_bounds(384, 384):
+            coverage[y1:y2, x1:x2] = True
+        self.assertTrue(coverage.all())
+
+    def test_negative_reference(self):
+        rows = [{"image_id":1,"boxes":[]}]
+        preds = [prediction(1, [[10,10,20,20]], [.9])]
+        refs, detections = detection_details(rows, preds, .5)
+        self.assertEqual(len(refs), 0)
+        self.assertEqual(detections[0]["error_type"], "unmatched")
+        table = froc_curve(rows, preds, [.5])
+        self.assertEqual(table.fp.iloc[0], 1)
+        self.assertTrue(np.isnan(table.sensitivity.iloc[0]))
 
 
 if __name__ == "__main__":

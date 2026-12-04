@@ -66,5 +66,5 @@ def predict_classical(model, cache, rows, corruption=None):
     return result
 
 def restore_classical(cache):
-    # Only trust a model created locally by Notebook 02.
+    # Only trust a model created locally by Notebook 01.
     return joblib.load(cache / "checkpoints" / "hog_sliding.joblib")

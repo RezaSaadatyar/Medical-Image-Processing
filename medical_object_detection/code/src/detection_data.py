@@ -17,6 +17,7 @@ from torch.utils.data import Dataset, DataLoader
 import yaml
 
 from detection_config import SIZE, SEED, SOURCE_URL, protocol
+from detection_geometry import mask_to_boxes, scale_boxes
 
 # ================= 01. Acquisition and Annotation Validation =================
 def download_file(url, target):
@@ -89,6 +90,16 @@ def prepare_source(cache, output_dir):
                 if path.stem in images:
                     raise ValueError("Duplicate source filename.")
                 images[path.stem] = name
+        masks = {}
+        for name in z.namelist():
+            path = Path(name)
+            if path.parent.name.lower() == "masks" and path.suffix.lower() in {
+                    ".jpg", ".jpeg", ".png"}:
+                if path.stem in masks:
+                    raise ValueError("Duplicate source mask filename.")
+                masks[path.stem] = name
+        if set(masks) != set(images):
+            raise ValueError("Image and mask identities differ in the official archive.")
         records = {Path(k).stem: v for k, v in annotations.items()}
         if len(records) != len(annotations) or set(images) != set(records):
             raise ValueError("Image and official annotation identities differ.")
@@ -98,11 +109,21 @@ def prepare_source(cache, output_dir):
                 width, height = rgb.size
                 digest = sha256(str(rgb.size).encode() + rgb.tobytes()).hexdigest()
             boxes = read_boxes(records[key], width, height)
-            scaled = (np.array(boxes) * [SIZE/width, SIZE/height,
-                                         SIZE/width, SIZE/height]).tolist()
+            scaled = scale_boxes(boxes, (height, width), (SIZE, SIZE)).tolist()
+            with Image.open(BytesIO(z.read(masks[key]))) as raw_mask:
+                mask = np.asarray(raw_mask.convert("L"))
+            if mask.shape != (height, width):
+                raise ValueError(f"Image and mask dimensions differ: {key}")
+            foreground = mask >= 128
+            mask_union = mask_to_boxes(foreground).tolist()
+            mask_components = mask_to_boxes(foreground, components=True).tolist()
             row = {"image_id": i, "source_id": key, "width": width,
                    "height": height, "boxes_original": boxes, "boxes": scaled,
-                   "exact_group": digest}
+                   "exact_group": digest,
+                   "annotation_source": "official_supplied_boxes",
+                   "annotation_completeness": "not_independently_established",
+                   "mask_threshold": 128, "mask_union_original": mask_union,
+                   "mask_components_original": mask_components}
             rows.append(row)
             groups[digest].append(i)
         assignment = partition_groups(groups)
@@ -188,7 +209,7 @@ class DetectionImages(Dataset):
         row = self.rows[i]
         image = read_image(self.cache, row, self.corruption)
         pixels = torch.from_numpy(np.array(image)).permute(2, 0, 1).float()/255
-        target = {"boxes": torch.tensor(row["boxes"], dtype=torch.float32),
+        target = {"boxes": torch.tensor(row["boxes"], dtype=torch.float32).reshape(-1, 4),
                   "labels": torch.ones(len(row["boxes"]), dtype=torch.int64),
                   "image_id": torch.tensor(row["image_id"], dtype=torch.int64)}
         return pixels, target

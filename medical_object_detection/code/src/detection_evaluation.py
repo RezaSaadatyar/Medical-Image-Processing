@@ -130,7 +130,7 @@ def froc_curve(rows, predictions, thresholds=None):
         tp, fp, fn = np.sum([match_image(r["boxes"], preds[r["image_id"]],
                                           threshold) for r in rows], axis=0)
         records.append({"threshold": threshold, "tp": int(tp), "fp": int(fp),
-                        "fn": int(fn), "sensitivity": tp/(tp+fn),
+                        "fn": int(fn), "sensitivity": tp/(tp+fn) if tp+fn else np.nan,
                         "precision": tp/(tp+fp) if tp+fp else np.nan,
                         "fp_per_image": fp/len(rows)})
     return pd.DataFrame(records)
