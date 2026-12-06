@@ -1,0 +1,123 @@
+# ==================== Presented by: Reza Saadatyar (2026) ====================
+"""Independent MedMNIST proxy tasks, not pooled with the PathMNIST benchmark."""
+
+import numpy as np
+import pandas as pd
+import medmnist
+from sklearn.linear_model import SGDClassifier
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import (accuracy_score, f1_score, cohen_kappa_score,
+    mean_absolute_error, roc_auc_score, average_precision_score, confusion_matrix)
+from config import SEED
+
+
+# ============== 01. Task-Specific Data and Binary Probabilities ==============
+def source(flag, split, root):
+    info = medmnist.INFO[flag]
+    root.mkdir(parents=True, exist_ok=True)
+    data = getattr(medmnist, info["python_class"])(
+        split=split, root=str(root), size=28, download=True)
+    x = data.images.reshape(len(data.images), -1).astype(np.float32) / 255
+    y = np.asarray(data.labels, dtype=int)
+    if len(x) != len(y) or not len(y):
+        raise ValueError("Invalid proxy task alignment.")
+    return x, y
+
+
+def fit_binary(x, y):
+    classes = np.unique(y)
+    if not np.isin(classes, [0, 1]).all():
+        raise ValueError("Binary target must be zero or one.")
+    if len(classes) == 1:
+        return float(classes[0])
+    model = make_pipeline(StandardScaler(), SGDClassifier(
+        loss="log_loss", max_iter=100, random_state=SEED))
+    return model.fit(x, y)
+
+
+def positive(model, x):
+    return np.full(len(x), model) if isinstance(model, float) else model.predict_proba(x)[:, 1]
+
+
+def select_threshold(y, p):
+    if len(np.unique(y)) < 2:
+        return 0.5
+    grid = np.linspace(0.05, 0.95, 19)
+    return float(max(grid, key=lambda t: (f1_score(y, p >= t, zero_division=0),
+                                         -abs(t - 0.5))))
+
+
+# =================== 02. Binary and Multilabel Evaluation ====================
+def binary_or_multilabel(flag, root):
+    xt, yt = source(flag, "train", root)
+    xv, yv = source(flag, "val", root)
+    if yt.ndim != 2 or yv.shape[1] != yt.shape[1]:
+        raise ValueError("Expected explicit binary target columns.")
+    models = [fit_binary(xt, yt[:, j]) for j in range(yt.shape[1])]
+    thresholds = [select_threshold(yv[:, j], positive(model, xv))
+                  for j, model in enumerate(models)]
+    # Test loads after model fitting and threshold selection.
+    xe, ye = source(flag, "test", root)
+    if ye.shape[1] != yt.shape[1]:
+        raise ValueError("Test label schema differs.")
+    rows, pred = [], []
+    names = medmnist.INFO[flag]["label"]
+    for j, (model, threshold) in enumerate(zip(models, thresholds)):
+        p = positive(model, xe)
+        y = ye[:, j]
+        if not np.isin(y, [0, 1]).all():
+            raise ValueError("Invalid binary Test targets.")
+        h = (p >= threshold).astype(int)
+        tn, fp, fn, tp = confusion_matrix(y, h, labels=[0, 1]).ravel()
+        both = len(np.unique(y)) == 2
+        name = names.get(str(j), str(j)) if yt.shape[1] > 1 else names.get("1", "positive")
+        rows.append(dict(task=flag, label=j, label_name=name, threshold=threshold,
+            train_positive=int(yt[:, j].sum()), test_positive=int(y.sum()),
+            test_negative=int(len(y)-y.sum()), f1=f1_score(y, h, zero_division=0),
+            sensitivity=tp/(tp+fn) if tp+fn else np.nan,
+            specificity=tn/(tn+fp) if tn+fp else np.nan,
+            auroc=roc_auc_score(y, p) if both else np.nan,
+            average_precision=average_precision_score(y, p) if y.sum() else np.nan))
+        pred.append(pd.DataFrame(dict(task=flag, sample_id=np.arange(len(y)),
+            label=j, target=y, probability=p, prediction=h)))
+    return pd.DataFrame(rows), pd.concat(pred, ignore_index=True)
+
+
+# ================= 03. Ordinal Cumulative Probability Models =================
+def ordinal_retina(root):
+    xt, yt = source("retinamnist", "train", root)
+    xv, yv = source("retinamnist", "val", root)
+    yt, yv = yt.ravel(), yv.ravel()
+    if not (np.isin(yt, np.arange(5)).all() and np.isin(yv, np.arange(5)).all()):
+        raise ValueError("Expected grades 0 to 4.")
+    models = [fit_binary(xt, (yt > k).astype(int)) for k in range(4)]
+
+    def probabilities(x):
+        cumulative = np.minimum.accumulate(
+            np.column_stack([positive(model, x) for model in models]), axis=1)
+        return np.column_stack([1-cumulative[:, 0],
+            cumulative[:, :-1]-cumulative[:, 1:], cumulative[:, -1]])
+
+    def decision(p, rule):
+        return p.argmax(1) if rule == "argmax" else (p.cumsum(1) < 0.5).sum(1)
+
+    pv = probabilities(xv)
+    rule = min(("argmax", "median"),
+               key=lambda r: mean_absolute_error(yv, decision(pv, r)))
+    xe, ye = source("retinamnist", "test", root)
+    y = ye.ravel()
+    p = probabilities(xe)
+    h = decision(p, rule)
+    if not np.isin(y, np.arange(5)).all() or not np.allclose(p.sum(1), 1):
+        raise ValueError("Ordinal target/probability schema invalid.")
+    score = pd.DataFrame([dict(task="retinamnist", decision=rule, n=len(y),
+        mae=mean_absolute_error(y, h), accuracy=accuracy_score(y, h),
+        macro_f1=f1_score(y,h,labels=np.arange(5),average="macro",zero_division=0),
+        quadratic_kappa=cohen_kappa_score(y,h,labels=np.arange(5),weights="quadratic"),
+        within_one=np.mean(np.abs(y-h)<=1))])
+    pred = pd.DataFrame(p, columns=[f"probability_{k}" for k in range(5)])
+    pred.insert(0, "prediction", h)
+    pred.insert(0, "target", y)
+    pred.insert(0, "sample_id", np.arange(len(y)))
+    return score, pred

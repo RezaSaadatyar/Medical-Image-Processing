@@ -11,13 +11,13 @@ import torch
 # ========================== 01. Study Configuration ==========================
 SEED = 17
 SIZE = 384
-MODELS = ("hog_sliding", "faster_rcnn", "retinanet", "yolo11n", "detr")
+MODELS = ("hog_sliding", "faster_rcnn", "ssd300", "retinanet", "yolo11n", "detr")
 SCORE_FLOOR = 0.001
 MAX_DETECTIONS = 100
 NMS_IOU = 0.5
-EPOCHS = {"faster_rcnn": 6, "retinanet": 6, "yolo11n": 10, "detr": 6}
-BATCHES = {"faster_rcnn": 2, "retinanet": 2, "detr": 2, "yolo11n": 8}
-LR = {"faster_rcnn": 1e-4, "retinanet": 1e-4, "detr": 1e-5}
+EPOCHS = {"ssd300": 6, "faster_rcnn": 6, "retinanet": 6, "yolo11n": 10, "detr": 6}
+BATCHES = {"ssd300": 1, "faster_rcnn": 2, "retinanet": 2, "detr": 2, "yolo11n": 8}
+LR = {"ssd300": 1e-4, "faster_rcnn": 1e-4, "retinanet": 1e-4, "detr": 1e-5}
 DETR_ID = "facebook/detr-resnet-50"
 SOURCE_URL = "https://datasets.simula.no/downloads/kvasir-seg.zip"
 SOURCE_PAGE = "https://datasets.simula.no/kvasir-seg/"
@@ -28,7 +28,7 @@ YOLO_WEIGHTS_URL = (
 # ========================== 02. Runtime Environment ==========================
 def cache_directory():
     base = Path(os.environ.get("MEDICAL_IMAGE_CACHE", "/content/medical_image_cache"))
-    root = base / "kvasir_seg_detection"
+    root = base / "kvasir_seg_detection_v9"
     for name in ("images", "checkpoints", "weights", "runs"):
         (root / name).mkdir(parents=True, exist_ok=True)
     return root
@@ -41,7 +41,8 @@ def seed_everything(seed=SEED):
         torch.cuda.manual_seed_all(seed)
 
 def protocol():
-    return {"seed": SEED, "size": SIZE, "models": list(MODELS),
+    return {"schema": "MIP04-V9-2D-1", "target_source": "official_supplied_boxes",
+            "seed": SEED, "size": SIZE, "models": list(MODELS),
             "score_floor": SCORE_FLOOR, "max_detections": MAX_DETECTIONS,
             "nms_iou": NMS_IOU, "epochs": EPOCHS, "batches": BATCHES, "lr": LR,
             "source_url": SOURCE_URL,

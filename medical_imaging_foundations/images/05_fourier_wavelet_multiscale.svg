@@ -96,7 +96,7 @@
 <text x="689.3333333333334" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Spectrum</text>
 <path d="M735.6666666666666 409.5L745.6666666666666 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
 <rect x="748.6666666666666" y="388" width="86.66666666666667" height="43" rx="6" fill="#F7FAFD" stroke="#B8CFDE" stroke-width="1"/>
-<text x="792" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Frequency mask</text>
+<text x="792" y="406" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle"><tspan x="792">Frequency</tspan><tspan x="792" dy="14">mask</tspan></text>
 <path d="M838.3333333333333 409.5L848.3333333333333 409.5" stroke="#245E9D" stroke-width="1.5" stroke-linecap="round" fill="none" marker-end="url(#arr)"/>
 <rect x="851.3333333333334" y="388" width="86.66666666666667" height="43" rx="6" fill="#E0F2EC" stroke="#B8CFDE" stroke-width="1"/>
 <text x="894.6666666666667" y="414" font-size="11.8" font-weight="400" fill="#173453" text-anchor="middle">Inverse FFT</text>

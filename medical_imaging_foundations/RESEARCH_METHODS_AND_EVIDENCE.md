@@ -2,7 +2,7 @@
 
 **Study:** Medical Imaging Foundations (MIP01), the first study in Medical Image Processing. **Evaluated material:** analytical arrays, controlled synthetic phantoms, generated medical-format examples and simulated acquisitions. **Maintained implementation:** [Notebooks 01–07](code/notebooks/). This document provides the scientific definitions, representations, configurations, comparative numerical evidence, conditional uncertainty and reproducibility boundaries. See the [study README](README.md), [study-wide workflow](images/study_overview.svg) and [execution guidance](README.md#4-running-and-reviewing-the-study).
 
-**Evidence status:** All seven notebooks have recorded executions and 83 stage-owned output files. The 72 specified known-reference comparisons in Notebook 01 meet their recorded tolerances; Notebook 03 records zero DICOM–NIfTI intensity discrepancy. The remaining stages evaluate conditional processing, reconstruction, feature and quality trade-offs. The study is not clinical validation, supervised prediction or independent full reproduction.
+**Experimental evidence:** Seven notebooks provide 83 tables, array archives and plots. The 72 specified known-reference comparisons in Notebook 01 meet their recorded tolerances; Notebook 03 records zero DICOM–NIfTI intensity discrepancy. The remaining stages evaluate conditional processing, reconstruction, feature and quality trade-offs. The examples characterise synthetic images and simulated acquisitions.
 
 ## 1. Research Objective and Scope
 
@@ -24,7 +24,7 @@ The 2D foreground is the union of two overlapping ellipses forming one connected
 
 MIP01.03 constructs DICOM slices, NIfTI volumes, raster arrays, masks, synthetic identities and metadata. An optional independent exercise reads technical metadata from pydicom CT/MR and NiBabel example files and the resized Training proxies PneumoniaMNIST, BreastMNIST and PathMNIST. These public examples do not establish an original clinical sampling frame, patient identity or scanner geometry. Source terms and permissions govern acquisition; the exercise exports technical metadata, not third-party image files.
 
-The optional public metadata exercise is disabled in the recorded run. Generated medical-format files are not de-identified clinical scans, and no patient-level performance is inferred from teaching proxies.
+The optional public metadata exercise contributes no measurements to these results. Generated medical-format files are not de-identified clinical scans, and no patient-level performance is inferred from teaching proxies.
 
 ### 2.3 Analytical quantities and independent units
 
@@ -118,13 +118,13 @@ The stage 01 NPZ was decoded: all 18 named entries were read, the numerical imag
 
 ### MIP01.02 — Imaging physics and image formation
 
-The 10 output files comprise eight plots, the [physical parameter table](output/02_physical_parameter_errors.csv) and the [phantom measurement archive](output/02_phantom_measurements.npz). The CSV contains 42 distinct records: 13 analytical comparisons, six population comparisons, five generating-parameter comparisons and 18 descriptive observations. These categories have different scientific meanings and are not combined into a universal pass count.
+The 10 output files comprise eight plots, the [physical parameter table](output/02_physical_parameter_errors.csv) and the [phantom measurement archive](output/02_phantom_measurements.npz). The CSV contains 42 distinct records: 13 analytical comparisons, six population comparisons, five generating-parameter comparisons and 18 descriptive observations. The `reference_kind` column distinguishes analytical values, population expectations and simulation parameters.
 
 The Gaussian PSF FWHM is 2.355336 mm, differing from its analytical value by 0.000516 mm (0.0219%). Transmission for the specified attenuation example is 0.367879. Observed relative count standard deviations fall from 16.63% to 5.25% and 1.65% as the incident expectation increases. CT reconstruction MSE for 15, 45 and 180 views is 0.0179681, 0.00163161 and 0.00101076, respectively. The 94.37% reduction between 15 and 180 views is specific to the noiseless dimensionless phantom and FBP settings. MRI signed A-minus-B contrast is +0.213123, −0.023352 and +0.159455 for the three specified TR/TE pairs. The full inverse Fourier reconstruction has maximum absolute error 5.70 × 10⁻¹⁶; the symmetric central 33 × 33 mask retains 6.65% of the coefficients and yields a maximum imaginary residual of 1.61 × 10⁻¹⁶ and MSE 0.00835605. The restricted image exhibits loss of detail and ringing.
 
 The ultrasound depth estimates are 15.0300, 29.9830 and 45.0130 mm, with errors smaller than the 0.03854 mm half-grid interval. The Doppler example yields 649.35065 Hz. The PET and SPECT count means are 315.375 and 89.326, respectively, for different simplified projection models, not directly comparable scanner sensitivity estimates. OCT peak depths are 31.41593 and 76.29582 µm; both localisation errors are smaller than half the 4.48799 µm depth-grid increment. The OCTA decorrelation map represents a constructed frame perturbation rather than blood flow. The analytical microscopy resolution is not a calibration of the blurred phantom.
 
-The stage 02 NPZ was decoded: all 30 named entries were read and stored numerical values are finite in this run. Inspection of the archived arrays confirms the CT/MRI reconstruction MSEs, the conjugate-symmetric MRI mask, count means, and sampled ultrasound and OCT peak locations. These observations support the specified synthetic forward models and numerical comparisons, not scanner accuracy or clinical performance.
+The 30 entries in the stage 02 NPZ contain the arrays used to calculate the CT/MRI reconstruction MSEs, MRI mask symmetry, count means, and sampled ultrasound and OCT peak locations. These observations support the specified synthetic forward models and numerical comparisons, not scanner accuracy or clinical performance.
 
 ### MIP01.03 — Medical formats and physical geometry
 
@@ -214,35 +214,35 @@ Exact transform checks do not establish fidelity after coefficient truncation. A
 
 ### 7.2 Descriptor sensitivity and controlled comparisons
 
-The fixed-disc moment comparisons distinguish theoretical invariance from numerical behaviour under translation, rotation, scale and noise. Discrete resampling changes the support and values. The candidate mask comparison includes a reference-assisted flood seed, which is not a fully independent segmentation baseline. The binary watershed overlap does not establish separation of instances. The low-order polynomial reconstructions are teaching demonstrations, not a certified radiomics benchmark.
+The fixed-disc moment comparisons distinguish theoretical invariance from numerical behaviour under translation, rotation, scale and noise. Discrete resampling changes the support and values. The candidate mask comparison includes a reference-assisted flood seed, which is not a fully independent segmentation baseline. The binary watershed overlap does not establish separation of instances. The watershed helper assigns a marker to each 4-connected foreground component, including components near image borders, before segmentation. The low-order polynomial reconstructions are teaching demonstrations, not a certified radiomics benchmark.
 
 ### 7.3 Repeatability, paired uncertainty and grouping
 
 The repeatability limits and paired intervals concern a defined synthetic object. They do not quantify variability across patients or scanners. Random record splitting illustrates potential overlap (10 artificial identifiers), while group splitting retains distinct identities; training-only fitting preserves the information boundary. No predictive generalisation metric is calculated for the split demonstration.
 
-### 7.4 Reproduction limits
+### 7.4 Scope of the simulations
 
-The named saved evidence supports inspection and targeted numerical verification. The full sequence has recorded executions, but an independent end-to-end reproduction in a fresh Colab runtime is not established. No external cohort, expert clinical annotation, prospective or deployment evaluation was performed. Negative and mixed outcomes remain visible.
+The simulations use known references and fixed acquisition conditions. Variation across scanners, readers and patient populations requires independently acquired data.
 
 ## 8. Current Outputs and Reproducibility
 
-The seven notebooks provide **83 current output files** in [`output/`](output/): 25 CSV tables, seven NPZ archives and 51 experimental PNGs. All numerical tables and arrays are listed below by producing notebook; the figures retain the same stage prefix.
+The seven notebooks provide **83 output files** in [`output/`](output/): 25 CSV tables, seven NPZ archives and 51 experimental PNGs. All numerical tables and arrays are listed below by producing notebook; the figures retain the same stage prefix.
 
-| Producing notebook | Current named evidence | Producer-to-consumer relationship |
+| Producing notebook | Tables and array archives | Producer-to-consumer relationship |
 | --- | --- | --- |
 | [01 — Mathematical and Computational Foundations of Digital Images](code/notebooks/01_mathematical_computational_foundations.ipynb) (15 files) | `01_numerical_examples.csv`, `01_synthetic_images.npz`; 13 computed PNGs | Generated analytical arrays and phantom; downstream reference for 04–07. |
 | [02 — Medical Imaging Physics, Modalities and Image Formation](code/notebooks/02_imaging_physics_and_formation.ipynb) (10 files) | `02_phantom_measurements.npz`, `02_physical_parameter_errors.csv`; 8 computed PNGs | Independent modality phantoms; no preceding saved array required. |
 | [03 — Medical Image Formats, Coordinate Systems and Data Engineering](code/notebooks/03_image_formats_coordinates_and_data.ipynb) (8 files) | `03_data_manifest.csv`, `03_geometry_aligned_arrays.npz`, `03_geometry_annotations.csv`, `03_geometry_dicom_slices.csv`, `03_geometry_qc.csv`, `03_split_examples.csv`; 2 computed PNGs | Independent generated medical-format geometry and synthetic identity exercise. |
-| [04 — Intensity Transformations, Spatial Filtering and Image Enhancement](code/notebooks/04_intensity_filtering_and_enhancement.ipynb) (12 files) | `04_enhancement_contrast.csv`, `04_enhancement_edge_checks.csv`, `04_enhancement_histograms.csv`, `04_filter_quality.csv`, `04_filtered_images.npz`; 7 computed PNGs | Reads stage 01 phantom; provides filter arrays and quality table to 07. |
+| [04 — Intensity Transformations, Spatial Filtering and Image Enhancement](code/notebooks/04_intensity_filtering_and_enhancement.ipynb) (12 files) | `04_enhancement_contrast.csv`, `04_enhancement_edge_checks.csv`, `04_enhancement_histograms.csv`, `04_filter_quality.csv`, `04_filtered_images.npz`; 7 computed PNGs | Reads stage 01 phantom; provides `04_filtered_images.npz` to 07. The quality CSV supplies comparison evidence, not a required runtime input. |
 | [05 — Fourier, Wavelet and Multiscale Image Processing](code/notebooks/05_fourier_wavelet_multiscale.ipynb) (8 files) | `05_reconstruction_errors.csv`, `05_spectra.npz`; 6 computed PNGs | Reads stage 01 phantom; separate analytical transform examples. |
 | [06 — Mathematical Morphology, Image Moments and Classical Features](code/notebooks/06_morphology_moments_classical_features.ipynb) (16 files) | `06_classical_features.csv`, `06_features_components.csv`, `06_features_morphology.csv`, `06_features_orthogonal_errors.csv`, `06_invariance_metrics.csv`, `06_morphology_masks.npz`; 10 computed PNGs | Reads stage 01 phantom and mask; feature/mask teaching outputs. |
-| [07 — Image Quality, Statistical Analysis and Reproducibility](code/notebooks/07_image_quality_statistics_reproducibility.ipynb) (14 files) | `07_quality_group_splits.csv`, `07_quality_image_qc.csv`, `07_quality_metrics.csv`, `07_quality_paired_comparisons.csv`, `07_quality_reference_arrays.npz`, `07_quality_repeat_measurements.csv`, `07_quality_software_versions.csv`, `07_quality_train_scaling.csv`, `07_repeatability_intervals.csv`; 5 computed PNGs | Reads stage 01 phantom and compatible stage 04 filtered arrays and metrics; separate simulation and grouping examples. |
+| [07 — Image Quality, Statistical Analysis and Reproducibility](code/notebooks/07_image_quality_statistics_reproducibility.ipynb) (14 files) | `07_quality_group_splits.csv`, `07_quality_image_qc.csv`, `07_quality_metrics.csv`, `07_quality_paired_comparisons.csv`, `07_quality_reference_arrays.npz`, `07_quality_repeat_measurements.csv`, `07_quality_software_versions.csv`, `07_quality_train_scaling.csv`, `07_repeatability_intervals.csv`; 5 computed PNGs | Reads `01_synthetic_images.npz` and `04_filtered_images.npz`, checks the shared reference, mask, Gaussian-noise input, phantom seed, intensity units and required filter arrays, and recomputes quality metrics; separate simulation and grouping examples. |
 
-Each stage owns its flat, stage-prefixed files. Reruns replace the stage's own current artefacts; downstream notebooks read compatible inputs. Curated [stage SVGs](images/) and the [study overview](images/study_overview.svg) are distinct from computed experimental figures. The shared [core utilities](../python_modules/core/) manage runtime setup, synchronisation, output download and restoration. Temporary archives and raw or restricted data are not committed.
+The numeric prefix identifies the notebook that writes each file. Rerunning a notebook replaces files with its prefix. Curated [stage SVGs](images/) and the [study overview](images/study_overview.svg) are distinct from computed experimental figures. The shared [core utilities](../python_modules/core/) manage runtime setup, synchronisation, output download and restoration. Temporary archives and raw or restricted data are not committed.
 
-Review existing tables and plots without running scientific cells. For re-execution, follow the [README execution guidance](README.md#4-running-and-reviewing-the-study), [study requirements](requirements.txt) and [repository requirements](../requirements.txt). In a fresh Colab runtime, retrieve the committed upstream files or restore their appropriate stage ZIP; the runtime checkout and local editor remain distinct.
+Review existing tables and plots without running scientific cells. For re-execution, follow the [README execution guidance](README.md#4-running-and-reviewing-the-study), [study requirements](requirements.txt) and [repository requirements](../requirements.txt). In a fresh Colab runtime, use the upstream files in the repository or restore their appropriate stage ZIP; the runtime checkout and local editor remain distinct.
 
-Known-reference assertions, units, source conventions, deterministic seeds, compatible downstream checks and [focused numerical tests](tests/test_foundation_methods.py) are retained. The [software table](output/07_quality_software_versions.csv) records the Notebook 07 base seed and observed package versions, not a guarantee of identical behaviour across environments. The optional public metadata exercise remains separate. The presence of saved outputs and tests is not an independent end-to-end reproduction.
+The [numerical tests](tests/test_foundation_methods.py) illustrate how to compare implementations with known references. The [software table](output/07_quality_software_versions.csv) records the simulation seed and package versions. Across the 12 shared filter conditions, stages 04 and 07 give the same MSE, PSNR, reference SNR and SSIM. Both synthetic grouped splits have zero subject overlap.
 
 ## 9. Discussion, Limitations and Future Work
 
@@ -255,9 +255,8 @@ The learning programme establishes mathematical and computational foundations fo
 | Finite grids and interpolation | Sampled geometry, boundaries and moment estimates depend on discretisation and support. |
 | Corruption-specific and metric-specific comparisons | No universal best filter or descriptor follows from the observed rankings. |
 | Conditional simulation uncertainty | Intervals do not generalise to patients or acquisition sites. |
-| Optional public teaching examples | Not evaluated in the recorded run; no original clinical cohort is claimed. |
-| Reproduction evidence | Recorded runs and targeted checks are distinct from independent full runtime reproduction. |
+| Optional public teaching examples | The examples illustrate metadata handling. All reported measurements use synthetic inputs. |
 
-The seven-notebook programme is complete for its bounded educational and methodological scope. Independent scanner measurements, clinically annotated data, other objects/noise models or external acquisition conditions would constitute separately specified extensions. Subsequent studies should establish their own targets, permissions, physical conventions and independent evaluation. Finalising the current presentation does not close the wider Medical Image Processing programme.
+Independent scanner measurements, clinically annotated data, other objects/noise models or external acquisition conditions would constitute separately specified extensions. Subsequent studies should establish their own targets, permissions, physical conventions and independent evaluation.
 
 **Sources:** [MedMNIST v2](https://doi.org/10.1038/s41597-022-01721-8), [DICOM standard](https://www.dicomstandard.org/current), [pydicom teaching examples](https://pydicom.github.io/pydicom/stable/reference/examples.html), [NiBabel NIfTI documentation](https://nipy.org/nibabel/nifti_images.html), [BIDS specification](https://bids-specification.readthedocs.io/), and [IBSI](https://theibsi.github.io/).

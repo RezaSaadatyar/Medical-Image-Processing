@@ -130,9 +130,9 @@ def sync_repository(
                             for a in local_files for b in changed_files
                         )
                         if overlaps:
-                            if not quiet:
-                                print("Local changes kept; continuing with the current "
-                                      "checkout. Conflicting Git update deferred.")
+                            # A deferred update is material even in quiet mode.
+                            print("Local changes kept; continuing with the current "
+                                  "checkout. Conflicting Git update deferred.")
                             return path
                     imported = [
                         name for name, module in tuple(sys.modules.items())

@@ -19,7 +19,8 @@ def roi_features(image, mask, spacing=None):
            "p90": float(np.percentile(values, 90)),
            "eccentricity_pixel_grid": float(p.eccentricity)}
     if spacing is not None:
-        if len(spacing) != 2 or min(spacing) <= 0:
+        if (len(spacing) != 2 or not np.isfinite(spacing).all()
+                or min(spacing) <= 0):
             raise ValueError("Expected positive row/column spacing.")
         out["area_mm2"] = float(m.sum() * spacing[0] * spacing[1])
     return out
@@ -28,7 +29,8 @@ def roi_features(image, mask, spacing=None):
 def masked_glcm(image, mask, low=0.0, high=1.0, levels=16, offset=(0, 1)):
     """Count only pairs with both pixels in ROI; fixed equal-width bins."""
     x, m = np.asarray(image, float), np.asarray(mask, bool)
-    if x.ndim != 2 or x.shape != m.shape or high <= low or levels < 2:
+    if (x.ndim != 2 or x.shape != m.shape or not np.isfinite([low, high]).all()
+            or high <= low or levels < 2):
         raise ValueError("Invalid ROI or discretisation.")
     if not np.isfinite(x).all():
         raise ValueError("Image must be finite.")
@@ -58,8 +60,11 @@ def texture_summary(matrix):
 def full_reference_quality(reference, image):
     """Metrics require aligned arrays and a known unit-range clean reference."""
     a, b = np.asarray(reference, float), np.asarray(image, float)
-    if a.shape != b.shape or not np.isfinite(a).all() or not np.isfinite(b).all():
-        raise ValueError("Images must be finite and share a grid.")
+    if (a.ndim not in (2, 3) or a.shape != b.shape or not a.size
+            or not np.isfinite(a).all() or not np.isfinite(b).all()):
+        raise ValueError("Images must be finite, non-empty 2D or 3D arrays on the same grid.")
+    if min(a.shape) < 7:
+        raise ValueError("Default SSIM requires at least 7 samples per axis.")
     if min(a.min(), b.min()) < 0 or max(a.max(), b.max()) > 1:
         raise ValueError("This metric implementation expects [0, 1].")
     error = float(np.mean((a - b)**2))
@@ -68,5 +73,5 @@ def full_reference_quality(reference, image):
             "psnr_db": float(10*np.log10(1/error)) if error else np.inf,
             "reference_snr_db": (float(10*np.log10(power/error))
                                  if error and power else
-                                 np.inf if power else np.nan),
+                                 np.inf if power else -np.inf if error else np.nan),
             "ssim": float(metrics.structural_similarity(a, b, data_range=1.0))}

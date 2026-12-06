@@ -1,6 +1,7 @@
-# Study-specific packages already specified by the preserved notebooks.
+# Install only missing compatible dependencies; retain Colab PyTorch.
 -r ../requirements.txt
 medmnist==3.0.2
 transformers==4.48.3
 peft==0.14.0
+huggingface-hub
 timm

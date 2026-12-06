@@ -79,10 +79,7 @@ def reference_quality(reference, estimate):
     a, b = checked_pair(reference, estimate)
     if min(a.shape) < 7:
         raise ValueError("Default SSIM requires at least 7 samples per axis.")
-    out = full_reference_quality(a, b)
-    if np.mean(a**2) == 0:
-        out["reference_snr_db"] = (-np.inf if out["mse"] > 0 else np.nan)
-    return out
+    return full_reference_quality(a, b)
 
 
 def roi_signal_quality(image, foreground, background):

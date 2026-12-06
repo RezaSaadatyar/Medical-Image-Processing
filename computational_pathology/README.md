@@ -1,60 +1,69 @@
-# Computational Pathology
+# Computational Pathology & Spatial Bioimaging
 
-![Conceptual pathology workflow](images/study_overview.svg)
+**MIP10 | Medical Image Processing, Blueprint V9**
 
-*Figure 1. From digital-slide geometry and tissue representation to patch classification, controlled multiple instance learning and held-out hospital evaluation. Conceptual illustrations, not measured results.*
+![Conceptual scientific workflow for the seven-stage pathology and spatial bioimaging programme](images/study_overview.svg)
 
-This module introduces H&E histopathology and develops two separate experiments: central-region tumour classification of histology patches and bag-level classification using controlled collections of patches from the same original slide. A separate synthetic pyramid and an actual small Aperio region provide practical teaching exercises for slide geometry and OpenSlide.
+*Figure 1. Independent source and reference tasks support a learning progression from microscopy to tissue representations, spectral and volumetric imaging, and governed feature export. All panels are conceptual, not experimental measurements.*
 
-**Status:** Implemented — Colab execution and empirical validation pending.
-
-**Detailed methods and evidence:** [RESEARCH_METHODS_AND_EVIDENCE.md](RESEARCH_METHODS_AND_EVIDENCE.md).
+**Status:** Initial implementation; full Colab execution and experimental evidence pending. See [Research methods and evidence](RESEARCH_METHODS_AND_EVIDENCE.md) for mathematical definitions, protocols, limitations and handoff contracts.
 
 ## 1. Dataset and Experimental Protocol
 
-CAMELYON17-WILDS is derived from H&E lymph-node whole-slide images. The source includes 96 × 96 RGB patches, a binary tumour annotation for the central 32 × 32 region, patient and slide/node identifiers, coordinates and hospital identifiers. The public labelled archive is approximately 10.7 GB. Use the versioned author mirror and extract only the fixed selected subset. The actual source file structure and counts will be audited during the first run.
+The default programme uses separately generated, reference-labelled synthetic slide, nuclei, patch/bag, spatial-cell, spectral, landmark and tomographic exercises. Simulated identities are not patients, and these independent exercises must not be joined as one biological cohort. Physical units are used only when specified by the simulation or calibrated source metadata.
 
-The custom hospital partition assigns centres 0, 3 and 4 to Training, centre 1 to Validation and centre 2 to Test (zero-indexed WILDS numbering). This pools the original in-domain Validation patches from Training hospitals into the Training candidate source; it is not the official WILDS leaderboard experiment. Each patient and slide remains in one partition. Exact decoded copies across partitions cause an explicit error.
+The optional real-patch branch preserves the previous CAMELYON17-WILDS protocol. The source contains 96 × 96 RGB H&E lymph-node patches with a binary tumour label for the central 32 × 32 region and patient, slide and hospital metadata. The custom split uses centres 0, 3 and 4 for Training, 1 for Validation and 2 for Test. Patient/slide linkage and decoded-image duplicates are checked. Up to twelve matched positive/negative bag pairs of eight disjoint patches per eligible slide are constructed using the annotation-defined OR label; these are controlled real-patch bags, not natural WSI diagnoses. Actual acquisition, source layout and cohort counts remain to be verified during execution.
 
-Construct up to twelve matched positive/negative bag pairs per eligible source slide, eight unique patches per bag. Positive bags contain one to three central-positive patches and negative bags contain no central-positive patches. All patches are disjoint across bags. The OR of the constituent labels defines the constructed bag target. These are controlled real-patch bags, not naturally sampled WSIs or clinical slide labels. The eligible subset and designed prevalence do not represent clinical populations.
+Optional authorised local WSI and annotated instance data have separate metadata and reference requirements. UNI/CONCH access requires the publisher's current licence and permission; a small teaching CNN is not a specialist foundation model. No data or restricted weights are committed.
 
 ## 2. Experimental Programme
 
-| Stage | Notebook | Main topics |
-| --- | --- | --- |
-| 01 | [Histopathology foundations and protocol](code/notebooks/01_histopathology_foundations_and_data_protocol.ipynb) | H&E, optical density, slide pyramid, OpenSlide, tissue mask, tiling, source grouping |
-| 02 | [Patch classification and stain normalisation](code/notebooks/02_patch_classification_and_stain_normalisation.ipynb) | Train-only Reinhard-style normalisation, handcrafted OD, frozen ResNet-18, scratch CNN |
-| 03 | [Multiple instance learning and attention](code/notebooks/03_multiple_instance_learning_and_attention.ipynb) | Mean and max pooling, gated attention MIL, transformer set aggregation |
-| 04 | [Comparative evaluation and domain shift](code/notebooks/04_comparative_evaluation_and_domain_shift.ipynb) | Separate Validation selection, held-out hospital, AP, AUROC, fixed thresholds, patient bootstrap and colour perturbation |
+| Stage | Notebook | Research and learning scope | Figure |
+| --- | --- | --- | --- |
+| 01 | [Microscopy, Histopathology and Whole-slide Image Foundations](code/notebooks/01_microscopy_histopathology_wsi_foundations.ipynb) | Optics, pyramid and calibrated coordinates; donor/specimen/slide hierarchy; H&E, cytology and ROSE as distinct concepts; optional bounded WSI metadata and WILDS acquisition. | [SVG](images/01_microscopy_histopathology_wsi_foundations.svg) |
+| 02 | [Tissue Tiling, Stain Normalisation and Image Quality Control](code/notebooks/02_tissue_tiling_stain_normalisation_qc.ipynb) | Tissue masks, full-window tiles, optical density, known-basis unmixing, Train-fitted colour reference, QC proxies and matched offline adaptive-selection budgets. | [SVG](images/02_tissue_tiling_stain_normalisation_qc.svg) |
+| 03 | [Cell and Nucleus Detection, Segmentation and Phenotyping](code/notebooks/03_cell_nucleus_detection_segmentation_phenotyping.ipynb) | Classical watershed; compact PyTorch foreground, distance and radial prediction; instance metrics, shape-stratified errors, physical morphometry and optional authorised annotated data/Cellpose. | [SVG](images/03_cell_nucleus_detection_segmentation_phenotyping.svg) |
+| 04 | [Patch Classification and Multiple Instance Learning](code/notebooks/04_patch_classification_multiple_instance_learning.ipynb) | Handcrafted descriptors, CNN and ViT; variable-length masked pooling, attention and position-aware MIL; separate optional real-patch and controlled bag development. | [SVG](images/04_patch_classification_multiple_instance_learning.svg) |
+| 05 | [Spatial Cell Graphs, Tissue Niches and Multiscale Tokenisation](code/notebooks/05_spatial_cell_graphs_tissue_niches_multiscale_tokenisation.ipynb) | Physical radius/k-NN graphs, composition, diversity, Moran's I, permutation null, sparse GCN/GAT and position-aware tokens; missing-cell and location sensitivity. | [SVG](images/05_spatial_cell_graphs_tissue_niches_multiscale_tokenisation.svg) |
+| 06 | [Spectral, Chemical and Volumetric Bioimaging](code/notebooks/06_spectral_chemical_volumetric_bioimaging.ipynb) | Independent IR and MSI mixtures, NNLS, PCA/NMF, affine landmarks and held-out TRE; parallel-beam limited-angle volume simulation and 3D target FROC. | [SVG](images/06_spectral_chemical_volumetric_bioimaging.svg) |
+| 07 | [Tissue Foundation Representations, Generalisation and Feature Export](code/notebooks/07_tissue_foundation_representations_generalisation_feature_export.ipynb) | Frozen versus adapted teaching encoders, fixed Test scoring, calibration, grouped uncertainty, stain and mask sensitivity; optional UNI/CONCH and real hospital evaluation; governed image-feature export. | [SVG](images/07_tissue_foundation_representations_generalisation_feature_export.svg) |
 
-The patch-supervised classifiers use tile labels. The four bag models share frozen raw ImageNet ResNet-18 features and use only constructed bag labels for their fitted aggregators. No trained patch-classifier head or patch-supervised CNN is used as a MIL feature extractor. A compact transformer set encoder is not a reproduction of TransMIL or a pathology foundation model.
+The learning order is not a mandatory shared-data chain. Stage 02 consumes Stage 01 synthetic geometry; Stage 07 consumes Stage 04 development evidence. Stages 03, 05 and 06 generate independent reference tasks; their available image-side features can be indexed by Stage 07 without inventing matched donors or assays.
 
 ## 3. Main Results
 
-No source-data experiment or original-data outcome has been recorded. Report observed support, learning curves, complete matched evaluations, negative results and limitations after execution. Do not combine patch and bag metrics as one model ranking.
+No full notebook run, completed training experiment, real-data evaluation or clinical validation is recorded for this V9 implementation. Numerical tables, charts and conclusions will be generated and reviewed after execution. The conceptual figures do not show measured performance. A focused offline check compiled the six newly developed Python modules and passed fourteen small tests of numerical and model interfaces. These do not validate full notebook execution or third-party runtime branches.
 
 ## 4. Running and Reviewing the Study
 
-Open Notebook 01 in VS Code connected to Google Colab, or web Colab. Execute 01–04 in order. Use the existing shared environment helpers and sparse checkout; no large legacy datasets need to be checked out. A GPU is recommended for feature extraction and patch CNN training.
+Start with [Notebook 01 in Colab](https://colab.research.google.com/github/RezaSaadatyar/Medical-Image-Processing/blob/main/computational_pathology/code/notebooks/01_microscopy_histopathology_wsi_foundations.ipynb), or open the notebooks in VS Code connected to a Colab runtime. Execute cells in order. The repository setup uses sparse checkout and the existing shared environment and output helpers. Install [study requirements](requirements.txt) using the compatible Colab torch/torchvision environment; GPU is recommended for neural stages. No full experiment needs to run on a personal computer.
 
-The source archive, extracted patches, feature arrays, patient-linked manifests/predictions and weights stay under `/content/medical_image_cache/camelyon17_pathology/`. Set `MEDICAL_IMAGE_CACHE` before setup to choose another authorised runtime location. Allow sufficient disk space for the approximately 10.7 GB archive and selected files, feature caches and temporary downloads. The extraction makes sequential archive passes; it avoids extracting the full benchmark, but still requires acquiring the entire labelled archive. No personal-computer data download is required. The source archive revision is pinned; actual download and layout have not yet been verified in this implementation.
+- Default: run the reference-based synthetic branches. Keep the Stage 01 and Stage 04 named outputs for their downstream consumers. If a runtime resets, restore the appropriate stage ZIP using the existing stage-input helper or rerun its producer. Run Stage 07 only once Stage 04 development evidence is available.
+- Optional WSI: set `MIP10_WSI_PATH` to an authorised runtime-local slide and optionally `MIP10_WSI_LEVEL` before the relevant notebooks. Metadata, thumbnails and bounded regions are read lazily; do not copy private images into the repository.
+- Optional annotated instances: set `MIP10_INSTANCE_NPZ` to a permitted prepared archive containing aligned grayscale `images` in [0,1], integer `labels`, `donor_id`, `specimen_id`, `split` and per-image x/y `mpp`. Unknown calibration must remain unknown. Set `MIP10_CELLPOSE_CHECKPOINT` only for an authorised compatible local checkpoint and install its publisher-compatible backend. Do not treat the educational radial model as official StarDist.
+- Optional WILDS: set `MIP10_RUN_WILDS=1` consistently before Stages 01, 02, 04 and 07. Stage 01 prepares the private source manifest; Stage 02 fits the stain reference; Stage 04 fits the development models; Stage 07 freezes the roster and thresholds before held-out scoring. The approximately 10.7 GB labelled archive requires substantial runtime disk space. The cache defaults to `/content/medical_image_cache/camelyon17_pathology/`; set `MEDICAL_IMAGE_CACHE` before setup for an authorised alternative. Source images, manifests, feature arrays, weights and patient-linked records stay in the private runtime cache.
+- Optional specialist representation: only in the authorised WILDS branch, set `MIP10_FOUNDATION_ENCODER=uni` or `conch` and install the relevant publisher-compatible package. Authenticate privately, check terms for the actual intended use and keep restricted embeddings/weights out of public outputs. Do not substitute another model silently.
 
-Notebook 01 prepares the private manifest. Notebook 02 saves the Training stain reference, Train/Validation embeddings, four patch classifiers and private Validation predictions. Notebook 03 consumes the same frozen raw embeddings and saves four bag aggregators and private Validation predictions. Notebook 04 requires these named artefacts, saves both Validation rankings, then produces Test features and scores without refitting. Restore the cache after a runtime reset or rerun the producing stage. See [requirements](requirements.txt); retain a compatible torch/torchvision pair. The output download helper packages stage-prefixed aggregate tables and plots rather than source images, embeddings or checkpoints. Keep patient-linked results private unless permitted and reviewed.
+From the repository root, run focused offline checks with `python -m pytest computational_pathology/tests -q`. Run the full notebook sequence later; record actual runtime/library versions and resolved source access. The optional dependencies are not required for the default synthetic branches.
 
 ## 5. Files and Saved Outputs
 
 | Location | Purpose |
 | --- | --- |
-| [code/notebooks/](code/notebooks/) | Four educational and research notebooks |
-| [code/src/](code/src/) | Source audit, slide teaching exercises, colour normalisation, features, models, training and metrics |
-| [images/](images/) | Five editable conceptual SVGs |
-| [tests/](tests/) | Synthetic offline numerical tests |
-| `output/` | Stage-prefixed aggregate CSV and PNG evidence created on execution |
+| [code/notebooks/](code/notebooks/) | Seven V9 notebooks |
+| [code/src/](code/src/) | Preserved WILDS-specific modules and six new geometry, instance, spatial, spectral, model and evaluation modules |
+| [images/](images/) | Eight editable 1700 × 816 conceptual scientific SVGs |
+| [tests/](tests/) | Existing method tests and new independent numerical/interface tests |
+| `output/` | Current stage-prefixed, permitted numerical arrays, tables, models and figures generated during execution |
 
-The Aperio test region and synthetic pyramid are independent teaching examples. Real source images are displayed inline only. Review notebook outputs and third-party terms before public commits.
+Named interfaces include `01_source_manifest.csv`, `01_slides.npz`, `02_tile_manifest.csv`, `03_cell_morphology.csv`, `04_synthetic_bags.npz`, `04_synthetic_models.pt`, `04_synthetic_patch_logistic.joblib`, `04_synthetic_selection.csv`, `04_synthetic_validation_predictions.csv`, `05_graph_nodes.csv`, `05_graph_edges.csv`, `05_niche_statistics.csv`, `06_object_coordinates.csv` and the Stage 07 export files. Stage 07 writes `07_feature_export_manifest.csv`, `07_patch_embeddings.npz`, `07_bag_embeddings.npz` and `07_independent_feature_index.csv`. The index is a provenance inventory, not a matched multimodal cohort. Do not publish actual patient records or restricted data; review all generated outputs first.
 
 ## 6. Interpretation and Scope
 
-Patch annotations refer to the central region only. The controlled OR bag label is not a real slide diagnosis, nor does it support clinical staging or detection of patient-level metastases. Bag construction uses known instance annotations and balances classes, which limits clinical extrapolation. The Test domain is one held-out hospital and selected slides, not a general external clinical validation. Colour interventions and attention weights do not establish real-world robustness or clinical explanation. Specialist pathology foundation-model experiments and complete WSI evaluation are future studies requiring appropriate data and access conditions.
+An optical or simulated reference validates only the specified calculation. Synthetic nuclei and radial approximations are not clinical phenotyping; ROSE adequacy and SCLC/NSCLC classification require independent appropriate labels. Graph adjacency is not a biological interaction. Spectral recovery and the simplified parallel-beam tilt exercise are not validation on measured MSI/IR or real cryo-ET. WILDS central-region and constructed-bag outcomes are not natural WSI or clinical staging endpoints. A held-out hospital is not multi-centre clinical validation. Attention weights, perturbation sensitivity and inferred embeddings do not establish faithful reasoning or molecular truth.
+
+This study owns image-side geometry, representations, QC and uncertainty. MMAI06 may consume compatible permitted features using explicit identifiers, coordinate frame, scale, model/preprocessing version and observed/inferred status; molecular and clinical fusion are separate tasks.
 
 **Sources and further reading:** [CAMELYON17 data](https://camelyon17.grand-challenge.org/Data/), [Bándi et al., CAMELYON17](https://doi.org/10.1109/TMI.2018.2867350), [WILDS benchmark](https://proceedings.mlr.press/v139/koh21a.html), [WILDS dataset implementation](https://github.com/p-lambda/wilds/blob/main/wilds/datasets/camelyon17_dataset.py), [WILDS download guidance](https://wilds.stanford.edu/get_started/), [author archive mirror](https://huggingface.co/datasets/pangwei/wilds-camelyon17), [OpenSlide Python API](https://openslide.org/api/python/), [Aperio test files](https://openslide.cs.cmu.edu/download/openslide-testdata/Aperio/), [Reinhard et al., Colour Transfer](https://doi.org/10.1109/38.946629), [Macenko et al.](https://doi.org/10.1109/ISBI.2009.5193250), [ResNet](https://arxiv.org/abs/1512.03385), [Attention-based Deep Multiple Instance Learning](https://proceedings.mlr.press/v80/ilse18a.html), and [Deep Sets](https://arxiv.org/abs/1703.06114). CAMELYON17-WILDS is released under CC0. Cite the original data and benchmark; the repository code licence is distinct from third-party data, software and model terms.
+
+Additional source guidance: [Cellpose](https://github.com/MouseLand/cellpose), [StarDist](https://github.com/stardist/stardist), [UNI model card](https://huggingface.co/MahmoodLab/UNI), [CONCH model card](https://huggingface.co/MahmoodLab/CONCH), [EMPIAR](https://www.ebi.ac.uk/empiar/), [CryoET Data Portal](https://cryoetdataportal.czscience.com/). These are reference or candidate resources; access to a particular dataset, checkpoint or matched cohort is not asserted.

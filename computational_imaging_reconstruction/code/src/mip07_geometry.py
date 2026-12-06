@@ -1,0 +1,125 @@
+# ==================== Presented by: Reza Saadatyar (2026) ====================
+"""Synthetic sparse-view 3D+t mask completion and physical-space evaluation."""
+import numpy as np
+from scipy.ndimage import distance_transform_edt, zoom
+from scipy.spatial import cKDTree
+from skimage.measure import marching_cubes
+import torch
+from torch import nn
+
+
+# ============================== 01. Heart Proxy ==============================
+def heart_proxy(n=24,phases=8,seed=0,spacing=(2.,2.,2.)):
+    """One synthetic chamber; not four-chamber or a physiological twin."""
+    rng=np.random.default_rng(seed); z,y,x=np.mgrid[-1:1:complex(0,n),-1:1:complex(0,n),-1:1:complex(0,n)]
+    a=.53+rng.uniform(-.06,.06); b=.63+rng.uniform(-.06,.06); c=.78+rng.uniform(-.05,.05)
+    phase=np.arange(phases)/phases; scale=1-.18*(1-np.cos(2*np.pi*phase))/2
+    dense=np.array([((x/(a*s))**2+(y/(b*s))**2+(z/(c*s))**2<=1) for s in scale])
+    return dense,phase,np.diag([*spacing,1.])
+
+
+# ============================= 02. Sparse Views ==============================
+def sparse_views(mask):
+    observed=np.zeros_like(mask,dtype=bool); n=mask.shape[-1]
+    observed[:,::max(1,n//5),:,:]=True; observed[:,:,:,n//2]=True
+    return mask & observed,observed
+
+
+# ============================ 03. Signed Distance ============================
+def signed_distance(mask,spacing):
+    return distance_transform_edt(~mask,sampling=spacing)-distance_transform_edt(mask,sampling=spacing)
+
+
+# ======================== 04. Interpolation Baseline =========================
+def interpolation_baseline(sparse,observed):
+    planes=np.flatnonzero(observed[0].all((1,2)))
+    if len(planes)<2: raise ValueError('At least two fully observed planes required')
+    result=np.zeros_like(sparse,dtype=float)
+    for t in range(len(sparse)):
+        d=np.stack([signed_distance(sparse[t,z],(1.,1.)) for z in planes])
+        for z in range(sparse.shape[1]):
+            hi=np.searchsorted(planes,z); lo=max(0,hi-1); hi=min(hi,len(planes)-1)
+            if lo==hi: result[t,z]=d[lo]
+            else:
+                w=(z-planes[lo])/(planes[hi]-planes[lo]); result[t,z]=(1-w)*d[lo]+w*d[hi]
+    return np.where(observed,sparse,result<0)
+
+
+# ============================ 05. World Vertices =============================
+def world_vertices(vertices,affine):
+    return vertices@affine[:3,:3].T+affine[:3,3]
+
+
+# ================================= 06. Mesh ==================================
+def mesh(mask,affine):
+    if not mask.any() or mask.all(): raise ValueError('Both foreground and background required')
+    vertices,faces,_,_=marching_cubes(mask.astype(float),.5)
+    return world_vertices(vertices,affine),faces
+
+
+# =========================== 07. Geometry Metrics ============================
+def geometry_metrics(ref,pred,observed,affine):
+    if ref.shape!=pred.shape or ref.shape!=observed.shape: raise ValueError('Geometry mismatch')
+    voxel_mm3=abs(np.linalg.det(affine[:3,:3])); rows=[]
+    for t,(r,p,o) in enumerate(zip(ref,pred,observed)):
+        denom=r.sum()+p.sum(); row=dict(phase_index=t,dice=2*(r&p).sum()/denom if denom else 1.,observed_error=float((r[o]!=p[o]).mean()) if o.any() else np.nan,unobserved_error=float((r[~o]!=p[~o]).mean()) if (~o).any() else np.nan,ref_ml=float(r.sum()*voxel_mm3/1000),pred_ml=float(p.sum()*voxel_mm3/1000))
+        if r.any() and p.any() and not r.all() and not p.all():
+            a,_=mesh(r,affine); b,_=mesh(p,affine); ab=cKDTree(b).query(a)[0]; ba=cKDTree(a).query(b)[0]
+            row.update(asd_mm=float((ab.mean()+ba.mean())/2),hd95_mm=float(max(np.quantile(ab,.95),np.quantile(ba,.95))))
+        else: row.update(asd_mm=np.nan,hd95_mm=np.nan)
+        rows.append(row)
+    return rows
+
+
+# ============================= 08. Completionnet =============================
+class CompletionNet(nn.Module):
+    """Condition on sparse occupancy, observation mask and periodic phase."""
+    def __init__(self,latent=0):
+        super().__init__(); self.latent=latent
+        self.net=nn.Sequential(nn.Conv3d(4+latent,12,3,padding=1),nn.ReLU(),nn.Conv3d(12,12,3,padding=1),nn.ReLU(),nn.Conv3d(12,1,3,padding=1))
+    def forward(self,sparse,observed,phase,z=None):
+        phase=phase.reshape(-1,1,1,1,1); spatial=sparse.shape[2:]
+        parts=[sparse,observed,torch.sin(2*torch.pi*phase).expand(-1,1,*spatial),torch.cos(2*torch.pi*phase).expand(-1,1,*spatial)]
+        if self.latent:
+            if z is None: raise ValueError('Latent code required')
+            parts.append(z[:,:,None,None,None].expand(-1,-1,*spatial))
+        return self.net(torch.cat(parts,1))
+
+
+# ========================== 09. Conditionalshapevae ==========================
+class ConditionalShapeVAE(nn.Module):
+    def __init__(self,latent=4):
+        super().__init__(); self.latent=latent
+        self.encoder=nn.Sequential(nn.Conv3d(3,8,3,padding=1),nn.ReLU(),nn.AdaptiveAvgPool3d(2),nn.Flatten(),nn.Linear(64,2*latent))
+        self.decoder=CompletionNet(latent)
+    def loss(self,s,o,p,truth):
+        mu,lv=self.encoder(torch.cat([s,o,truth],1)).chunk(2,1); lv=lv.clamp(-10,8)
+        z=mu+torch.exp(.5*lv)*torch.randn_like(mu); logits=self.decoder(s,o,p,z)
+        unknown=~o.bool(); recon=nn.functional.binary_cross_entropy_with_logits(logits[unknown],truth[unknown]); kl=-.5*(1+lv-mu.square()-lv.exp()).sum(1).mean()
+        return recon+.01*kl
+    def sample(self,s,o,p):
+        z=torch.randn(len(s),self.latent,device=s.device)
+        return torch.where(o.bool(),s,torch.sigmoid(self.decoder(s,o,p,z)))
+
+
+# ============================== 10. Phase Scale ==============================
+def phase_scale(phase):
+    return 1-.18*(1-np.cos(2*np.pi*np.asarray(phase)))/2
+
+
+# ============================= 11. Radial Motion =============================
+def radial_motion(shape,spacing,phase_from,phase_to):
+    """Known analytic ellipsoid scale deformation, in physical mm (z,y,x)."""
+    coords=np.moveaxis(np.indices(shape,dtype=float),0,-1)
+    world=(coords-(np.asarray(shape)-1)/2)*np.asarray(spacing)
+    scale=float(phase_scale(phase_to)/phase_scale(phase_from))
+    return (scale-1)*world,scale**3
+
+
+# =========================== 12. Warp Mask Scaling ===========================
+def warp_mask_scaling(mask,phase_from,phase_to):
+    """Pull target grid back to source by inverse isotropic scale about centre."""
+    from scipy.ndimage import affine_transform
+    scale=float(phase_scale(phase_to)/phase_scale(phase_from))
+    centre=(np.asarray(mask.shape)-1)/2
+    return affine_transform(mask.astype(float),np.eye(3)/scale,offset=centre-centre/scale,order=0,mode='constant')>=.5

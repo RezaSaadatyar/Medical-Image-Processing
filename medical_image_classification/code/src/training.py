@@ -53,11 +53,21 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint):
     model.to(device)
     optimiser = torch.optim.AdamW(model.parameters(), lr=cfg["lr"],
                                   weight_decay=WEIGHT_DECAY)
-    criterion = nn.CrossEntropyLoss()
+    weights = None
+    if name == "small_cnn_weighted":
+        counts = np.bincount(train_loader.dataset.labels, minlength=9)
+        if (counts == 0).any():
+            raise ValueError("Class weighting requires all training classes.")
+        weights = torch.as_tensor(counts.sum() / (len(counts)*counts),
+                                  dtype=torch.float32, device=device)
+    criterion = nn.CrossEntropyLoss(weight=weights)
     best_score, best_state, history = -1.0, None, []
     for epoch in range(1, cfg["epochs"] + 1):
         started = perf_counter()
         model.train()
+        if name == "resnet18_frozen":
+            model.eval()  # Preserve frozen BatchNorm statistics.
+            model.fc.train()
         total_loss, seen = 0.0, 0
         for x, y, _ in train_loader:
             x, y = x.to(device), y.to(device)
@@ -67,8 +77,9 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint):
                 raise ValueError("Non-finite training loss.")
             loss.backward()
             optimiser.step()
-            total_loss += loss.item() * len(y)
-            seen += len(y)
+            normaliser = float(weights[y].sum().item()) if weights is not None else len(y)
+            total_loss += loss.item() * normaliser
+            seen += normaliser
         ids, labels, logits = predict(model, val_loader, device)
         scores = metrics(labels, logits)
         history.append({"model": name, "epoch": epoch,

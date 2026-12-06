@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc">
+<title id="title">RETINAL, MICROVASCULAR AND SPECTRAL QUANTIFICATION</title><desc id="desc">Calibrated layer geometry, vessel responses, mixture estimation and area density. Conceptual method diagram; numerical execution pending.</desc>
+<defs><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#245E9D"/></marker><style>text { font-family: DejaVu Sans, Arial, sans-serif; font-weight: 400; }.figure-title { font-size:23px; font-weight:700; fill:#173453; }.subtitle { font-size:15px; font-weight:400; fill:#54738A; }.source-heading { font-size:11.5px; font-weight:700; fill:#53738A; }.source-label { font-size:13px; font-weight:400; fill:#173453; }.context-heading { font-size:15px; font-weight:700; fill:#173453; }.context-body { font-size:13.5px; font-weight:400; fill:#506C7E; }.section-label { font-size:13.2px; font-weight:700; fill:#FFFFFF; }.focus-heading { font-size:16.5px; font-weight:700; fill:#173453; }.focus-body { font-size:13.1px; font-weight:400; fill:#506C7E; }.qualification { font-size:11.5px; font-weight:700; fill:#506C7E; }.card-heading { font-size:13.5px; font-weight:700; fill:#FFFFFF; }.card-body { font-size:12.1px; font-weight:400; fill:#506C7E; }.chart-label { font-size:11.8px; font-weight:400; fill:#506C7E; }.scientific-note { font-size:12.1px; font-weight:700; fill:#173453; }.workflow-id { font-size:12.5px; font-weight:700; fill:#506C7E; }.workflow-heading { font-size:15px; font-weight:700; fill:#173453; }.workflow-body { font-size:12.1px; font-weight:400; fill:#506C7E; }.terminal-id { font-size:12.5px; font-weight:700; fill:#DBF2EF; }.terminal-heading { font-size:15px; font-weight:700; fill:#FFFFFF; }.terminal-body { font-size:12.1px; font-weight:400; fill:#DBF2EF; }.footer { font-size:13.3px; font-weight:400; fill:#54738A; }</style></defs>
+<rect id="canvas" x="0" y="0" width="1700" height="816" rx="20" fill="#F4F9FD"/>
+<g id="band-0-header">
+<text id="text-001" x="30" y="38" class="figure-title" text-anchor="start">RETINAL, MICROVASCULAR AND SPECTRAL QUANTIFICATION</text>
+<text id="text-002" x="30" y="67" class="subtitle" text-anchor="start">Calibrated layer geometry, vessel responses, mixture estimation and area density</text>
+</g>
+<g id="band-1-context">
+<rect id="context-container" x="24" y="84" width="1652" height="160" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+<g id="source-schematic">
+<polyline points="57.00,143.00 59.24,143.93 61.47,144.81 63.71,145.59 65.94,146.23 68.18,146.69 70.41,146.95 72.65,146.99 74.88,146.81 77.12,146.42 79.35,145.84 81.59,145.10 83.82,144.25 86.06,143.33 88.29,142.39 90.53,141.49 92.76,140.67 95.00,139.97 97.24,139.45 99.47,139.12 101.71,139.00 103.94,139.10 106.18,139.42 108.41,139.94 110.65,140.62 112.88,141.44 115.12,142.34 117.35,143.28 119.59,144.20 121.82,145.06 124.06,145.80 126.29,146.39 128.53,146.79 130.76,146.98 133.00,146.96" fill="none" stroke="#236CDE" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="57.00,165.00 59.24,165.93 61.47,166.81 63.71,167.59 65.94,168.23 68.18,168.69 70.41,168.95 72.65,168.99 74.88,168.81 77.12,168.42 79.35,167.84 81.59,167.10 83.82,166.25 86.06,165.33 88.29,164.39 90.53,163.49 92.76,162.67 95.00,161.97 97.24,161.45 99.47,161.12 101.71,161.00 103.94,161.10 106.18,161.42 108.41,161.94 110.65,162.62 112.88,163.44 115.12,164.34 117.35,165.28 119.59,166.20 121.82,167.06 124.06,167.80 126.29,168.39 128.53,168.79 130.76,168.98 133.00,168.96" fill="none" stroke="#E87929" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="57.00,187.00 59.24,187.93 61.47,188.81 63.71,189.59 65.94,190.23 68.18,190.69 70.41,190.95 72.65,190.99 74.88,190.81 77.12,190.42 79.35,189.84 81.59,189.10 83.82,188.25 86.06,187.33 88.29,186.39 90.53,185.49 92.76,184.67 95.00,183.97 97.24,183.45 99.47,183.12 101.71,183.00 103.94,183.10 106.18,183.42 108.41,183.94 110.65,184.62 112.88,185.44 115.12,186.34 117.35,187.28 119.59,188.20 121.82,189.06 124.06,189.80 126.29,190.39 128.53,190.79 130.76,190.98 133.00,190.96" fill="none" stroke="#168C5B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M113.0 144.0 L113.0 165.0" fill="none" stroke="#245E9D" stroke-width="1.6" stroke-linecap="round" marker-end="url(#arr)"/>
+<text id="text-003" x="153" y="110" class="source-heading" text-anchor="start">SYNTHETIC RETINA</text>
+<text id="text-004" x="153" y="157" class="source-label" text-anchor="start">Layer boundaries</text>
+<text id="text-005" x="153" y="182" class="source-label" text-anchor="start">Calibrated vessel FOV</text>
+<text id="text-006" x="153" y="207" class="source-label" text-anchor="start">Independent proxies</text>
+</g>
+<g id="context-module-1">
+<text id="text-007" x="358" y="115" class="context-heading" text-anchor="start">OCT / OCTA</text>
+<text id="text-008" x="358" y="148" class="context-body" text-anchor="start">Axial thickness scale</text>
+<text id="text-009" x="358" y="174" class="context-body" text-anchor="start">Area and length density</text>
+<text id="text-010" x="358" y="200" class="context-body" text-anchor="start">Not absolute velocity</text>
+</g>
+<g id="context-module-2">
+<text id="text-011" x="690" y="115" class="context-heading" text-anchor="start">Dynamics</text>
+<text id="text-012" x="690" y="148" class="context-body" text-anchor="start">Known stimulus and time</text>
+<text id="text-013" x="690" y="174" class="context-body" text-anchor="start">Point-target assignment</text>
+<text id="text-014" x="690" y="200" class="context-body" text-anchor="start">Physical speed bound</text>
+</g>
+<g id="context-module-3">
+<text id="text-015" x="1020" y="115" class="context-heading" text-anchor="start">Spectral</text>
+<text id="text-016" x="1020" y="148" class="context-body" text-anchor="start">Dark / white reference</text>
+<text id="text-017" x="1020" y="174" class="context-body" text-anchor="start">Beer–Lambert model</text>
+<text id="text-018" x="1020" y="200" class="context-body" text-anchor="start">Non-negative unmixing</text>
+</g>
+<g id="context-module-4">
+<text id="text-019" x="1360" y="115" class="context-heading" text-anchor="start">Mammography</text>
+<text id="text-020" x="1360" y="148" class="context-body" text-anchor="start">Same-view ROI</text>
+<text id="text-021" x="1360" y="174" class="context-body" text-anchor="start">Area fraction only</text>
+<text id="text-022" x="1360" y="200" class="context-body" text-anchor="start">Not BI-RADS grade</text>
+</g>
+</g><g id="band-2-analysis">
+<rect id="analysis-container" x="24" y="258" width="1652" height="314" rx="16" fill="#EDF6FB" stroke="#B4CFE0" stroke-width="1.5"/>
+<g id="analysis-focus">
+<rect id="section-label-box" x="38" y="272" width="238" height="32" rx="9" fill="#173453" stroke="#173453" stroke-width="1.5"/>
+<text id="text-023" x="157" y="293" class="section-label" text-anchor="middle">PHYSICAL FEATURES</text>
+<rect id="focus-card" x="38" y="312" width="238" height="215" rx="10" fill="#F7FAFD" stroke="#DFEAF0" stroke-width="1.5"/>
+<text id="text-024" x="54" y="344" class="focus-heading" text-anchor="start">Analysis focus</text>
+<text id="text-025" x="54" y="389" class="focus-body" text-anchor="start">Measure calibrated masks.</text>
+<text id="text-026" x="54" y="416" class="focus-body" text-anchor="start">Separate optical proxies.</text>
+<text id="text-027" x="54" y="443" class="focus-body" text-anchor="start">Test known reference.</text>
+<text id="text-028" x="54" y="470" class="focus-body" text-anchor="start">Report invalid geometry.</text>
+<text id="text-029" x="54" y="508" class="qualification" text-anchor="start">No clinical physiology</text>
+</g>
+<g id="evidence-panel-1">
+<rect id="evidence-card-1" x="292" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path id="evidence-header-1" d="M303 272 H605 Q616 272 616 283 V305 H292 V283 Q292 272 303 272 Z" fill="#174B70"/>
+<text id="text-030" x="454.0" y="294" class="card-heading" text-anchor="middle">Layers and vessels</text>
+<polyline points="350.64,350.05 356.72,351.31 362.80,352.50 368.88,353.55 374.96,354.41 381.04,355.04 387.12,355.38 393.20,355.43 399.28,355.19 405.36,354.66 411.44,353.88 417.52,352.89 423.60,351.74 429.68,350.50 435.76,349.23 441.84,348.01 447.92,346.90 454.00,345.96 460.08,345.25 466.16,344.81 472.24,344.65 478.32,344.79 484.40,345.22 490.48,345.92 496.56,346.84 502.64,347.94 508.72,349.16 514.80,350.43 520.88,351.67 526.96,352.83 533.04,353.83 539.12,354.63 545.20,355.17 551.28,355.43 557.36,355.39" fill="none" stroke="#236CDE" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="350.64,379.75 356.72,381.01 362.80,382.20 368.88,383.25 374.96,384.11 381.04,384.74 387.12,385.08 393.20,385.13 399.28,384.89 405.36,384.36 411.44,383.58 417.52,382.59 423.60,381.44 429.68,380.20 435.76,378.93 441.84,377.71 447.92,376.60 454.00,375.66 460.08,374.95 466.16,374.51 472.24,374.35 478.32,374.49 484.40,374.92 490.48,375.62 496.56,376.54 502.64,377.64 508.72,378.86 514.80,380.13 520.88,381.37 526.96,382.53 533.04,383.53 539.12,384.33 545.20,384.87 551.28,385.13 557.36,385.09" fill="none" stroke="#E87929" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="350.64,409.45 356.72,410.71 362.80,411.90 368.88,412.95 374.96,413.81 381.04,414.44 387.12,414.78 393.20,414.83 399.28,414.59 405.36,414.06 411.44,413.28 417.52,412.29 423.60,411.14 429.68,409.90 435.76,408.63 441.84,407.41 447.92,406.30 454.00,405.36 460.08,404.65 466.16,404.21 472.24,404.05 478.32,404.19 484.40,404.62 490.48,405.32 496.56,406.24 502.64,407.34 508.72,408.56 514.80,409.83 520.88,411.07 526.96,412.23 533.04,413.23 539.12,414.03 545.20,414.57 551.28,414.83 557.36,414.79" fill="none" stroke="#168C5B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M502.96000000000004 351.4 L502.96000000000004 379.75" fill="none" stroke="#245E9D" stroke-width="1.6" stroke-linecap="round" marker-end="url(#arr)"/>
+<text id="text-031" x="454.0" y="445.9" class="chart-label" text-anchor="middle">Ordered layer boundaries</text>
+<text id="text-032" x="454.0" y="477" class="card-body" text-anchor="middle">Ordered boundaries × axial scale</text>
+<text id="text-033" x="454.0" y="496" class="card-body" text-anchor="middle">Calibrated thickness in µm</text>
+</g>
+<g id="evidence-panel-2">
+<rect id="evidence-card-2" x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path id="evidence-header-2" d="M641 272 H943 Q954 272 954 283 V305 H630 V283 Q630 272 641 272 Z" fill="#174B70"/>
+<text id="text-034" x="792.0" y="294" class="card-heading" text-anchor="middle">Vessel morphology</text>
+<ellipse cx="792.0" cy="377.05" rx="87.04" ry="47.25" fill="#D9E7F1" stroke="#66879D" stroke-width="1.6"/>
+<polyline points="710.40,375.70 778.40,375.70 860.00,375.70" fill="none" stroke="#236CDE" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="778.40,375.70 824.64,341.95" fill="none" stroke="#236CDE" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="778.40,375.70 819.20,410.80" fill="none" stroke="#236CDE" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="737.60,375.70 762.08,348.70" fill="none" stroke="#236CDE" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text id="text-035" x="792.0" y="445.9" class="chart-label" text-anchor="middle">Vessel mask and centreline</text>
+<text id="text-036" x="792.0" y="477" class="card-body" text-anchor="middle">Area, centreline length and calibre</text>
+<text id="text-037" x="792.0" y="496" class="card-body" text-anchor="middle">Tortuosity and gradability</text>
+</g>
+<g id="evidence-panel-3">
+<rect id="evidence-card-3" x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path id="evidence-header-3" d="M979 272 H1281 Q1292 272 1292 283 V305 H968 V283 Q968 272 979 272 Z" fill="#174B70"/>
+<text id="text-038" x="1130.0" y="294" class="card-heading" text-anchor="middle">Dynamic measurements</text>
+<rect x="1004.88" y="328.45" width="92.48" height="45.900000000000006" rx="4" fill="#EDF6FB" stroke="#66879D" stroke-width="1.2"/>
+<text id="text-039" x="1051.12" y="347.35" class="chart-label" text-anchor="middle">Frame 1</text>
+<text id="text-040" x="1051.12" y="364.9" class="chart-label" text-anchor="middle">Points</text>
+<path d="M1097.36 351.4 L1149.04 378.4" fill="none" stroke="#245E9D" stroke-width="1.4" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="1004.88" y="382.45" width="92.48" height="45.900000000000006" rx="4" fill="#EDF6FB" stroke="#66879D" stroke-width="1.2"/>
+<text id="text-041" x="1051.12" y="401.35" class="chart-label" text-anchor="middle">Frame 2</text>
+<text id="text-042" x="1051.12" y="418.9" class="chart-label" text-anchor="middle">Points</text>
+<path d="M1097.36 405.4 L1149.04 378.4" fill="none" stroke="#245E9D" stroke-width="1.4" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect x="1154.48" y="350.05" width="100.64" height="58.05" rx="4" fill="#EDF6FB" stroke="#66879D" stroke-width="1.2"/>
+<text id="text-043" x="1204.8" y="374.35" class="chart-label" text-anchor="middle">Match</text>
+<text id="text-044" x="1204.8" y="393.25" class="chart-label" text-anchor="middle">Velocity</text>
+<text id="text-045" x="1130.0" y="445.9" class="chart-label" text-anchor="middle">Conceptual relationship</text>
+<text id="text-046" x="1130.0" y="477" class="card-body" text-anchor="middle">Stimulus response and point tracking</text>
+<text id="text-047" x="1130.0" y="496" class="card-body" text-anchor="middle">Calibrated space and time</text>
+</g>
+<g id="evidence-panel-4">
+<rect id="evidence-card-4" x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+<path id="evidence-header-4" d="M1317 272 H1651 Q1662 272 1662 283 V305 H1306 V283 Q1306 272 1317 272 Z" fill="#174B70"/>
+<text id="text-048" x="1484.0" y="294" class="card-heading" text-anchor="middle">Spectral / density</text>
+<path d="M1362.4 332.5 L1362.4 431.05" fill="none" stroke="#66879D" stroke-width="1.7" stroke-linecap="round"/>
+<path d="M1362.4 431.05 L1608.6399999999999 431.05" fill="none" stroke="#66879D" stroke-width="1.7" stroke-linecap="round"/>
+<rect x="1380.64" y="351.4" width="30.400000000000002" height="75.60000000000001" rx="2" fill="#D9E7F1" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1435.36" y="360.85" width="30.400000000000002" height="66.15" rx="2" fill="#B4CFE0" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1490.08" y="370.3" width="30.400000000000002" height="56.7" rx="2" fill="#7298B0" stroke="#66879D" stroke-width="1.2"/>
+<rect x="1544.8" y="379.75" width="30.400000000000002" height="47.25000000000001" rx="2" fill="#245E9D" stroke="#66879D" stroke-width="1.2"/>
+<text id="text-049" x="1496.16" y="449.95" class="chart-label" text-anchor="middle">Calibrated bands</text>
+<text id="text-050" x="1484.0" y="477" class="card-body" text-anchor="middle">Rank-aware non-negative unmixing</text>
+<text id="text-051" x="1484.0" y="496" class="card-body" text-anchor="middle">Separate mammography area fraction</text>
+</g>
+<g id="optional-scientific-note">
+<rect id="note-strip" x="301" y="540" width="1064" height="25" rx="12" fill="#E0F2EC" stroke="#D3EAE2" stroke-width="1.5"/>
+<ellipse cx="324" cy="552" rx="9" ry="9" fill="#23749A" stroke="#23749A" stroke-width="1.6"/>
+<text x="324" y="556" class="scientific-note" text-anchor="middle" style="fill:#FFFFFF;font-size:12px">i</text>
+<text id="text-052" x="342" y="556" class="scientific-note" text-anchor="start">Conceptual scientific schematic; all empirical numerical outputs remain pending execution.</text>
+</g></g>
+<g id="band-3-workflow">
+<rect id="workflow-container" x="24" y="588" width="1652" height="174" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+<g id="workflow-input">
+<rect id="workflow-node-0" x="38" y="613" width="208" height="132" rx="15" fill="#173453" stroke="#173453" stroke-width="1.8"/>
+<text id="text-053" x="142" y="636" class="terminal-id" text-anchor="middle">INPUT</text>
+<text id="text-054" x="142" y="662" class="terminal-heading" text-anchor="middle">Source masks</text>
+<text id="text-055" x="142" y="684" class="terminal-body" text-anchor="middle">Layer and vessel ROI</text>
+<text id="text-056" x="142" y="704" class="terminal-body" text-anchor="middle">Spectral reference</text>
+<text id="text-057" x="142" y="724" class="terminal-body" text-anchor="middle">Breast mask</text>
+</g>
+<path id="workflow-connector-0" d="M252 679 H266" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-1">
+<rect id="workflow-node-1" x="274" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-058" x="378" y="636" class="workflow-id" text-anchor="middle">01</text>
+<text id="text-059" x="378" y="662" class="workflow-heading" text-anchor="middle">Calibration</text>
+<text id="text-060" x="378" y="684" class="workflow-body" text-anchor="middle">Axial / lateral scale</text>
+<text id="text-061" x="378" y="704" class="workflow-body" text-anchor="middle">Dark and white</text>
+<text id="text-062" x="378" y="724" class="workflow-body" text-anchor="middle">Time and FOV</text>
+</g>
+<path id="workflow-connector-1" d="M488 679 H502" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-2">
+<rect id="workflow-node-2" x="510" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-063" x="614" y="636" class="workflow-id" text-anchor="middle">02</text>
+<text id="text-064" x="614" y="662" class="workflow-heading" text-anchor="middle">Geometry</text>
+<text id="text-065" x="614" y="684" class="workflow-body" text-anchor="middle">Thickness / density</text>
+<text id="text-066" x="614" y="704" class="workflow-body" text-anchor="middle">Skeleton and path</text>
+<text id="text-067" x="614" y="724" class="workflow-body" text-anchor="middle">Valid ROI</text>
+</g>
+<path id="workflow-connector-2" d="M724 679 H738" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-3">
+<rect id="workflow-node-3" x="746" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-068" x="850" y="636" class="workflow-id" text-anchor="middle">03</text>
+<text id="text-069" x="850" y="662" class="workflow-heading" text-anchor="middle">Dynamics</text>
+<text id="text-070" x="850" y="684" class="workflow-body" text-anchor="middle">Calibre and lag</text>
+<text id="text-071" x="850" y="704" class="workflow-body" text-anchor="middle">Point assignment</text>
+<text id="text-072" x="850" y="724" class="workflow-body" text-anchor="middle">Separate exercise</text>
+</g>
+<path id="workflow-connector-3" d="M960 679 H974" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-4">
+<rect id="workflow-node-4" x="982" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-073" x="1086" y="636" class="workflow-id" text-anchor="middle">04</text>
+<text id="text-074" x="1086" y="662" class="workflow-heading" text-anchor="middle">Spectral fit</text>
+<text id="text-075" x="1086" y="684" class="workflow-body" text-anchor="middle">Known coefficients</text>
+<text id="text-076" x="1086" y="704" class="workflow-body" text-anchor="middle">NNLS and residual</text>
+<text id="text-077" x="1086" y="724" class="workflow-body" text-anchor="middle">Density distinct</text>
+</g>
+<path id="workflow-connector-4" d="M1196 679 H1210" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-process-5">
+<rect id="workflow-node-5" x="1218" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+<text id="text-078" x="1322" y="636" class="workflow-id" text-anchor="middle">05</text>
+<text id="text-079" x="1322" y="662" class="workflow-heading" text-anchor="middle">Quality control</text>
+<text id="text-080" x="1322" y="684" class="workflow-body" text-anchor="middle">Mask sensitivity</text>
+<text id="text-081" x="1322" y="704" class="workflow-body" text-anchor="middle">Scale / rank</text>
+<text id="text-082" x="1322" y="724" class="workflow-body" text-anchor="middle">Agreement proxy</text>
+</g>
+<path id="workflow-connector-5" d="M1432 679 H1446" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+<g id="workflow-output">
+<rect id="workflow-node-6" x="1454" y="613" width="208" height="132" rx="15" fill="#176363" stroke="#176363" stroke-width="1.8"/>
+<text id="text-083" x="1558" y="636" class="terminal-id" text-anchor="middle">OUTPUT</text>
+<text id="text-084" x="1558" y="662" class="terminal-heading" text-anchor="middle">Features</text>
+<text id="text-085" x="1558" y="684" class="terminal-body" text-anchor="middle">Physical units</text>
+<text id="text-086" x="1558" y="704" class="terminal-body" text-anchor="middle">Definitions and QC</text>
+<text id="text-087" x="1558" y="724" class="terminal-body" text-anchor="middle">Versioned tables</text>
+</g>
+</g><g id="band-4-summary">
+<text id="text-088" x="30" y="792" class="footer" text-anchor="start">OCTA contrast is not calibrated flow, artificial spectral mixtures are not oxygen saturation, and density alone is not diagnosis.</text>
+</g></svg>

@@ -1,84 +1,80 @@
 # Medical Image Processing
 
-A research and learning programme in medical imaging, from first principles of image formation and classical computer vision to advanced recognition, registration, temporal imaging, inverse problems, reconstruction, quantitative imaging, scientific modelling, computational pathology, foundation models and trustworthy AI. The programme combines mathematical and biomedical foundations, explanatory notebooks, reusable Python code and task-specific scientific evaluation.
+**Imaging physics, image analysis and biomedical AI**
 
-**Status:** Blueprint V9 defines 12 active studies and 77 planned notebooks. The seven MIP01 foundations notebooks provide current scientific implementations and saved synthetic numerical evidence. Other V9 studies retain their own development status; the preserved earlier notebooks are implementation references, not automatically V9 evidence.
+A Python research and learning programme on how medical images are formed, represented and measured. The first study, Medical Imaging Foundations, uses seven notebooks to follow an image from its physical and mathematical representation through processing to quantitative evaluation. The wider roadmap covers 12 studies and 77 planned notebooks.
 
-## Research and learning programme
+## Research projects
 
-| ID | Approved study | Planned notebooks | Existing material / status | Study documentation |
-| --- | --- | ---: | --- | --- |
-| MIP01 | Medical Imaging Foundations | 7 | Seven V9 notebooks with saved numerical evidence; controlled synthetic foundations programme. | [README](medical_imaging_foundations/README.md) · [Methods](medical_imaging_foundations/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_imaging_foundations/images/study_overview.svg) |
-| MIP02 | Medical Image Classification | 5 | Four preserved notebooks; PathMNIST class prior, HOG/colour, CNN, ResNet-18, ViT and DINOv2 candidates. | [README](medical_image_classification/README.md) · [Methods](medical_image_classification/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_image_classification/images/study_overview.svg) |
-| MIP03 | Medical Image Segmentation | 7 | Original nine Keras notebooks preserved independently; new PyTorch programme planned. | [README](medical_image_segmentation/README.md) · [Methods](medical_image_segmentation/RESEARCH_METHODS_AND_EVIDENCE.md) |
-| MIP04 | Medical Object Detection & Landmark Localisation | 5 | Four preserved notebooks; Kvasir-SEG HOG, Faster R-CNN, RetinaNet, YOLO11n and DETR candidates. | [README](medical_object_detection/README.md) · [Methods](medical_object_detection/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_object_detection/images/study_overview.svg) |
-| MIP05 | Medical Image Registration & Volumetric Analysis | 6 | Four preserved notebooks; paired lung CT identity, classical optimisation, CNN and attention-based dense fields. | [README](medical_image_registration/README.md) · [Methods](medical_image_registration/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_image_registration/images/study_overview.svg) |
-| MIP06 | Temporal & Longitudinal Medical Imaging | 7 | Four preserved notebooks; CAMUS EF candidates and separate synthetic irregular-visit forecasting. | [README](temporal_and_longitudinal_medical_imaging/README.md) · [Methods](temporal_and_longitudinal_medical_imaging/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](temporal_and_longitudinal_medical_imaging/images/study_overview.svg) |
-| MIP07 | Computational Imaging, Reconstruction & Generative AI | 8 | New scaffold; no scientific implementation. | [README](computational_imaging_reconstruction/README.md) · [Methods](computational_imaging_reconstruction/RESEARCH_METHODS_AND_EVIDENCE.md) |
-| MIP08 | Quantitative Medical Imaging & Physiological Analysis | 7 | New scaffold; no scientific implementation. | [README](quantitative_medical_imaging/README.md) · [Methods](quantitative_medical_imaging/RESEARCH_METHODS_AND_EVIDENCE.md) |
-| MIP09 | Biophysical, Biomechanical & Scientific Modelling | 6 | New scaffold; no scientific implementation. | [README](biophysical_scientific_modelling/README.md) · [Methods](biophysical_scientific_modelling/RESEARCH_METHODS_AND_EVIDENCE.md) |
-| MIP10 | Computational Pathology & Spatial Bioimaging | 7 | Four preserved notebooks; patch classification and controlled same-slide bag models. | [README](computational_pathology/README.md) · [Methods](computational_pathology/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](computational_pathology/images/study_overview.svg) |
-| MIP11 | Medical Vision Foundation Models | 6 | Six preserved notebooks; SSL, few-shot probing, adaptation, cross-plane CT transfer and pathology-pretrained encoder. | [README](medical_vision_foundation_models/README.md) · [Methods](medical_vision_foundation_models/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_vision_foundation_models/images/study_overview.svg) |
-| MIP12 | Trustworthy & Explainable Medical Imaging AI | 6 | Five preserved notebooks; calibration, selective prediction, OOD, robustness and subgroup audit. | [README](trustworthy_medical_imaging_ai/README.md) · [Methods](trustworthy_medical_imaging_ai/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](trustworthy_medical_imaging_ai/images/study_overview.svg) |
+**Suggested reading order.** Start with the Study 01 overview for the notebook sequence. Follow the workflow to see how the experiments fit together, or open Methods and evidence for equations, measurement definitions and results.
 
-**Total: 12 active studies / 77 planned notebooks.** Learning begins with foundations; subsequent studies have task-specific dependencies rather than a mandatory single linear pipeline. Study documents in existing folders retain their earlier implementation descriptions pending authorised study-specific reconciliation with V9.
+| Study | Dataset and research scope | Explore |
+| --- | --- | --- |
+| **01. Medical Imaging Foundations** | Analytical signals, synthetic phantoms and generated medical-image files. Seven notebooks cover digital image mathematics, modality physics, file formats and coordinates, spatial filters, Fourier and wavelet methods, morphology and classical features, and image-quality statistics. | [Overview](medical_imaging_foundations/README.md) · [Methods and evidence](medical_imaging_foundations/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_imaging_foundations/images/study_overview.svg) |
+| **02. Medical Image Classification** | PathMNIST patch classification, classical descriptors, CNNs, transfer learning, frozen vision encoders and hybrid features; independent binary, multilabel and ordinal proxy tasks. Five notebooks implemented; experimental execution pending. | [Overview](medical_image_classification/README.md) · [Methods and evidence](medical_image_classification/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_image_classification/images/study_overview.svg) |
+| **03. Medical Image Segmentation** | Classical masks, U-Net variants, 2D/2.5D/3D and transformer segmentation, independent instance and label-efficiency experiments, and reliability analysis. Seven notebooks implemented; experimental execution pending. | [Overview](medical_image_segmentation/README.md) · [Methods and evidence](medical_image_segmentation/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_image_segmentation/images/study_overview.svg) |
+| **04. Medical Object Detection and Localisation** | Classical HOG, Faster R-CNN, SSD, RetinaNet, YOLO and DETR; independent 2D/3D landmark and rare-target localisation; size-stratified evaluation, tiling and reliability. Five notebooks implemented; experimental execution pending. | [Overview](medical_object_detection/README.md) · [Methods and evidence](medical_object_detection/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_object_detection/images/study_overview.svg) |
+| **05. Medical Image Registration & Volumetric Analysis** | Known-transform geometry, paired Learn2Reg respiratory CT, rigid/affine/deformable and PyTorch registration; physical surfaces, synthetic atlas and spatial QC. Six notebooks implemented; experimental execution pending. | [Overview](medical_image_registration/README.md) · [Methods and evidence](medical_image_registration/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_image_registration/images/study_overview.svg) |
+| **06. Temporal & Longitudinal Medical Imaging** | Seven V9 notebooks covering timebase, motion, temporal video learning, cardiac cine, functional connectivity, longitudinal change and gaze-guided reliability; initial implementation, execution pending. | [Study](temporal_and_longitudinal_medical_imaging/README.md) · [Methods](temporal_and_longitudinal_medical_imaging/RESEARCH_METHODS_AND_EVIDENCE.md) |
+| **07. Computational Imaging, Reconstruction & Generative AI** | Eight V9 notebooks covering inverse operators, MRI/CT/spectral/PET, restoration, learned and generative reconstruction, sparse 3D+t geometry and offline bounded acquisition; initial implementation, experimental execution pending. | [Overview](computational_imaging_reconstruction/README.md) · [Methods and evidence](computational_imaging_reconstruction/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](computational_imaging_reconstruction/images/study_overview.svg) |
+| **08. Quantitative Medical Imaging & Physiological Analysis** | Seven V9 notebooks covering quantitative features, qMRI, diffusion MRI, PET kinetics, perfusion and CVR, retinal and spectral measurement, normative anatomy and reliability; initial implementation, experimental execution pending. | [Overview](quantitative_medical_imaging/README.md) · [Methods and evidence](quantitative_medical_imaging/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](quantitative_medical_imaging/images/study_overview.svg) |
+| **09. Biophysical, Biomechanical & Scientific Modelling** | Six V9 notebooks covering numerical verification, statistical shapes and tetrahedral geometry, FEM, reduced CFD, scientific surrogates and radiotherapy/inverse calibration; initial implementation, full notebook execution pending. | [Overview](biophysical_scientific_modelling/README.md) · [Methods and evidence](biophysical_scientific_modelling/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](biophysical_scientific_modelling/images/study_overview.svg) |
+| **10. Computational Pathology & Spatial Bioimaging** | Seven V9 notebooks covering microscopy and WSI geometry, tiling and QC, cell instances, patch/MIL, spatial graphs, independent spectral/volumetric references and tissue representation export; initial implementation, experimental execution pending. | [Overview](computational_pathology/README.md) · [Methods and evidence](computational_pathology/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](computational_pathology/images/study_overview.svg) |
+| **11. Medical Vision Foundation Models** | Six V9 notebooks covering representation learning, masked image modelling, contrast and distillation, efficient adaptation, independent promptable segmentation and label-budget/transfer benchmarking; initial code prepared, experimental execution pending. | [Overview](medical_vision_foundation_models/README.md) · [Methods and evidence](medical_vision_foundation_models/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_vision_foundation_models/images/study_overview.svg) |
+| **12. Trustworthy & Explainable Medical Imaging AI** | Six V9 notebooks covering task metrics, statistical inference, calibration and selective prediction, Bayesian/conformal uncertainty, domain generalisation, silent failures, attribution, controlled causal interventions and imaging fidelity; initial implementation, full experimental execution pending. | [Overview](trustworthy_medical_imaging_ai/README.md) · [Methods and evidence](trustworthy_medical_imaging_ai/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](trustworthy_medical_imaging_ai/images/study_overview.svg) |
 
-## Preserved independent implementations
+## Key findings
 
-- [Original segmentation notebooks](Code/), [functions](Code/Functions/), [original README](medical_image_segmentation/ORIGINAL_README.md), [original images](Image/), [historical data inventory](data/README.md) and [historical training logs](Results/) stay in place. The remote baseline contains the historical CSV logs, not tracked raw datasets or model weights. Historical outputs are not results of V9 protocols.
-- [Volumetric Medical Image Analysis](volumetric_medical_image_analysis/README.md) ([methods](volumetric_medical_image_analysis/RESEARCH_METHODS_AND_EVIDENCE.md), [workflow](volumetric_medical_image_analysis/images/study_overview.svg)) remains a separate preserved implementation: four MSD spleen CT candidates comparing 2D, 2.5D, 3D U-Net and UNETR with native-grid metrics; execution pending at Stage A. Its science may later inform MIP03 and MIP05; it is not a thirteenth active V9 study.
-- Existing study notebooks, source modules, tests, figures and documentation are retained in place, with only necessary data-path and infrastructure documentation corrections. Study-specific requirements are separated from the common environment. Do not treat matching stage numbers as compatible output contracts. Review dependencies and avoid overlapping output/ZIP prefixes before developing corresponding V9 notebooks.
+| Study 01 experiment | Experimental material | Main evidence |
+| --- | --- | --- |
+| CT reconstruction | One synthetic phantom, reconstructed from 15, 45 and 180 noiseless projection views | With filtered backprojection, mean squared error (MSE) fell from **0.01797** at 15 views to **0.00101** at 180 views. [Reconstruction measurements](medical_imaging_foundations/output/02_physical_parameter_errors.csv) |
+| DICOM and NIfTI alignment | One generated volume with 12 slices and 48 × 64 voxels per slice | After alignment, the maximum absolute intensity difference between formats was **0**. The voxel volume was 0.8 mm³ and the foreground mask occupied 4,051.2 mm³. [Geometry measurements](medical_imaging_foundations/output/03_geometry_qc.csv) |
+| Spatial filtering | Gaussian and median filters applied to the same 60 simulated acquisitions of one phantom | The Gaussian filter had lower global MSE. The mean paired difference (Gaussian minus median) was **−0.00026718**, with a 95% paired t interval of −0.00027232 to −0.00026204. [Paired estimates](medical_imaging_foundations/output/07_repeatability_intervals.csv) |
 
 ## Repository structure
 
 ```text
 Medical-Image-Processing/
-├── Code/                         # Original segmentation notebooks and functions
-├── data/                         # Historical inventory and runtime data guidance
-├── Image/                        # Original segmentation graphics
-├── Results/                      # Historical training logs
-├── python_modules/core/          # Shared setup, sync, device, plotting, ZIP helpers
-├── medical_imaging_foundations/  # MIP01
-├── medical_image_classification/  # MIP02
-├── medical_image_segmentation/  # MIP03
-├── medical_object_detection/  # MIP04
-├── medical_image_registration/  # MIP05
-├── temporal_and_longitudinal_medical_imaging/  # MIP06
-├── computational_imaging_reconstruction/  # MIP07
-├── quantitative_medical_imaging/  # MIP08
-├── biophysical_scientific_modelling/  # MIP09
-├── computational_pathology/  # MIP10
-├── medical_vision_foundation_models/  # MIP11
-├── trustworthy_medical_imaging_ai/  # MIP12
-├── volumetric_medical_image_analysis/  # Independently preserved
-├── requirements.txt              # Common scientific and notebook environment
+├── medical_imaging_foundations/                 # Study 01: start here
+├── medical_image_classification/
+├── medical_image_segmentation/
+├── medical_object_detection/
+├── medical_image_registration/
+├── temporal_and_longitudinal_medical_imaging/
+├── computational_imaging_reconstruction/
+├── quantitative_medical_imaging/
+├── biophysical_scientific_modelling/
+├── computational_pathology/
+├── medical_vision_foundation_models/
+├── trustworthy_medical_imaging_ai/
+├── Code/                                        # Original segmentation notebooks and functions
+├── Image/                                       # Illustrations for the original implementation
+├── Results/                                     # Original segmentation training logs
+├── data/                                        # Data sources and access guidance
+├── python_modules/core/                         # Shared notebook utilities
+├── README.md
+├── requirements.txt
 └── LICENSE
 ```
 
-Each active study has a README and principal research methods and evidence document, with `code/notebooks/`, `code/src/`, `images/` and `output/` for development. Existing `tests/` or `code/tests/` locations are retained; new study tests are added when useful. Empty directory markers do not represent completed implementation. Notebook paths and stage-specific outputs are governed by the approved V9 plan; no placeholder notebooks are created.
+The study directories contain their own guides. The [original Keras segmentation notebooks](medical_image_segmentation/ORIGINAL_README.md) retain their separate historical methods and results. The former standalone volumetric spleen CT methods are incorporated into [Study 03](medical_image_segmentation/README.md), including optional native-grid evaluation.
 
-## Getting started
+## Explore and reproduce the research
 
-The V9 programme is developed study by study rather than as a single pipeline. Begin with the foundations notebooks; the remaining links identify existing implementations or planned study entry points according to each study's current documentation.
+Open the [first notebook](medical_imaging_foundations/code/notebooks/01_mathematical_computational_foundations.ipynb) to work through image sampling, convolution and numerical optimisation, or browse the [saved tables, arrays and figures](medical_imaging_foundations/output/) to inspect a result directly.
 
-- MIP01: [Mathematical and Computational Foundations of Digital Images](medical_imaging_foundations/code/notebooks/01_mathematical_computational_foundations.ipynb).
-- MIP02: [Medical Image Classification, existing Notebook 01](medical_image_classification/code/notebooks/01_data_inspection_and_protocol.ipynb).
-- MIP04: [Medical Object Detection & Landmark Localisation, existing Notebook 01](medical_object_detection/code/notebooks/01_detection_foundations_and_data_protocol.ipynb).
-- MIP05: [Medical Image Registration & Volumetric Analysis, existing Notebook 01](medical_image_registration/code/notebooks/01_registration_foundations_and_data_protocol.ipynb).
-- MIP06: [Temporal & Longitudinal Medical Imaging, existing Notebook 01](temporal_and_longitudinal_medical_imaging/code/notebooks/01_temporal_imaging_foundations_and_protocol.ipynb).
-- MIP10: [Computational Pathology & Spatial Bioimaging, existing Notebook 01](computational_pathology/code/notebooks/01_histopathology_foundations_and_data_protocol.ipynb).
-- MIP11: [Medical Vision Foundation Models, existing Notebook 01](medical_vision_foundation_models/code/notebooks/01_protocol.ipynb).
-- MIP12: [Trustworthy & Explainable Medical Imaging AI, existing Notebook 01](trustworthy_medical_imaging_ai/code/notebooks/01_protocol_and_reference.ipynb).
-- Preserved volumetric reference: [existing Notebook 01](volumetric_medical_image_analysis/code/notebooks/01_volumetric_geometry_and_data_protocol.ipynb).
+To run Study 01, clone the repository and open a notebook in Colab or in VS Code connected to Colab. A CPU is sufficient. The [study requirements](medical_imaging_foundations/requirements.txt) include the [common requirements](requirements.txt). Notebooks 02 and 03 generate their own inputs. Notebooks 04–06 use reference arrays from Notebook 01. Notebook 07 uses arrays from both 01 and 04. These inputs are included with the saved results. The [study guide](medical_imaging_foundations/README.md#4-running-and-reviewing-the-study) explains how to regenerate them.
 
-For future authorised development, use Colab or VS Code connected to Colab, with separate repository setup and grouped imports. Select CPU or GPU according to the actual computation. The infrastructure harmonisation has not executed research notebooks or validated the GPU runtime. Reuse the seven shared modules from the pinned [engineering reference](https://github.com/RezaSaadatyar/Eye-Tracking-Neurocognitive-Intelligence/tree/a65444782cf109d041eebadd7a364aa703f34ab2/python_modules/core). Use `setup_colab` from `python_modules.core.colab_setup` and the established helper imports; keep one import namespace per module, especially the stateful setup/synchronisation helpers. Use the [common requirements](requirements.txt) and existing study-specific requirements where needed. Preserve compatible Colab PyTorch/CUDA and torchvision installations; install only missing compatible packages required by the current stage, without routine upgrades. PyTorch is the exclusive framework for new deep learning; appropriate NumPy, SciPy, pandas, scikit-learn, OpenCV, SimpleITK, NiBabel and other scientific libraries remain valid for classical methods. Original TensorFlow/Keras implementations retain their historical environment.
+## Scientific scope and future directions
 
-Acquire verified, licensed data at runtime; use compatible shared raw caches and distinct task-specific splits and preprocessing. Existing PathMNIST, Kvasir-SEG, paired CT, MSD, CAMUS and CAMELYON17-WILDS examples require their respective source terms, access and storage checks. Use lowercase `data/`; see the [data guide](data/README.md). Keep original and processed datasets, patient-identifiable information, restricted artefacts, credentials, checkpoints and temporary ZIPs out of Git. Colab access is not permission to process restricted data. Keep flat stage-prefixed restorable outputs; use permitted caches for large or multi-file assets and publish eligible figures, tables, metrics and derived features only after checking actual content, permissions, privacy, relevance and size. Every newly committed or updated file must be at most **50,000,000 bytes** (inclusive); review actual staged sizes before commit and push. Larger files remain in permitted storage. Git ignore rules do not enforce size or grant publication permission. Reruns replace owned current outputs; downstream stages read compatible files explicitly.
+Study 01 uses known inputs so that errors can be measured directly. The geometry result applies to the generated volume, and the filter interval describes repeated acquisitions of one simulated object. Patient variability, scanner performance and diagnostic accuracy require independent clinical data.
 
-## Related programme and scientific boundary
+The roadmap extends from these foundations to classification, segmentation, detection, registration, longitudinal imaging, reconstruction, quantitative imaging, biophysical modelling, computational pathology, foundation models and trustworthy AI. The related [Multimodal Medical AI programme](https://github.com/RezaSaadatyar/Multimodal-Medical-AI) explores how imaging information can be combined with text and other clinical data.
 
-Complete Medical Image Processing, then perform its final scientific and repository review, before beginning scientific development of Multimodal Medical AI. Reuse suitable validated imaging methods and artefacts under the agreed interface; no speculative integration pipeline is created. The historical Keras segmentation implementation remains independent until its relevant PyTorch replacements are completed and verified; any later removal needs separate approval.
+## References and licensing
 
-[Multimodal Medical AI](https://github.com/RezaSaadatyar/Multimodal-Medical-AI) owns matched image–text, image–clinical and image–omics fusion, language, outcome/state modelling, evidence and agent orchestration. MIP owns imaging physics, image-only models and encoders, geometry, reconstruction and quantitative imaging. Planned versioned exports will carry permitted study/subject keys, modality, acquisition and available-at times, physical frames and units, feature/model/data versions, QC, uncertainty and observed/estimated/simulated status. No interface exporter, consumer or clinical pipeline is implemented by the scaffold.
+The repository uses the [MIT licence](LICENSE). Consult the [data guide](data/README.md) for source-specific access and reuse terms. Scientific references for Study 01, including the DICOM and BIDS specifications, are listed in [Methods and evidence](medical_imaging_foundations/RESEARCH_METHODS_AND_EVIDENCE.md).
 
-Repository code licence: [LICENSE](LICENSE). Dataset and pretrained model terms are separate.
+## Project contact
+
+Reza Saadatyar · [R.Saadatyar90@gmail.com](mailto:R.Saadatyar90@gmail.com)

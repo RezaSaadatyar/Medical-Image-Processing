@@ -1,4 +1,3 @@
-# Study-specific dependencies; preserve the compatible Colab runtime.
-# The root file supplies common scientific and notebook dependencies.
 -r ../requirements.txt
 SimpleITK>=2.3,<3
+scikit-image>=0.22,<1

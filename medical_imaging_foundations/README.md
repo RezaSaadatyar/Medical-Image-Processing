@@ -4,11 +4,11 @@
 
 *Figure 1. Seven-stage learning workflow: mathematical representations (01), physical image formation (02), medical formats and geometry (03), spatial enhancement (04), frequency and multiscale processing (05), morphology and classical features (06), and quality and reproducibility (07). The study-wide diagram is a conceptual method schematic; computed results are saved by the notebooks.*
 
-**Aim:** Establish the mathematical, physical and computational foundations of medical imaging using known-reference calculations, controlled synthetic phantoms and explicit measurement conventions. This is an executed educational and methodological study, rather than a supervised diagnostic or clinical validation experiment.
+**Aim:** Establish the mathematical, physical and computational foundations of medical imaging using known-reference calculations, controlled synthetic phantoms and explicit measurement conventions. The examples illustrate image-processing behaviour under controlled conditions.
 
 **Main findings:** All 72 specified known-reference comparisons in Notebook 01 meet their recorded tolerances. The generated DICOM–NIfTI example records zero aligned intensity discrepancy. Spatial filtering shows metric-dependent trade-offs between global fidelity and boundary preservation. Across 60 paired simulated acquisitions, Gaussian filtering has a mean global MSE difference of −0.00026718 relative to median filtering (95% paired t interval −0.00027232 to −0.00026204).
 
-**Evidence and independence:** All seven notebooks have recorded executions, with **83 current stage-owned output files**. The common phantom is reused where appropriate; physical modality and medical-format examples have independent constructed references. No patient cohort or clinical labels are represented. Optional public metadata examples are separate from the reported synthetic evidence.
+**Study materials:** The seven notebooks provide **83 output files** containing measurements, reference arrays and plots. The common phantom is reused where appropriate; physical modality and medical-format examples have independent constructed references. No patient cohort or clinical labels are represented. Optional public metadata examples are separate from the reported synthetic evidence.
 
 **Detailed scientific account:** [Research Methods and Evidence](RESEARCH_METHODS_AND_EVIDENCE.md). **Execution guidance:** [Running and Reviewing the Study](#4-running-and-reviewing-the-study).
 
@@ -21,16 +21,16 @@
 | Imaging physics | Independent synthetic X-ray/CT, MRI, ultrasound, PET/SPECT, OCT/OCTA and microscopy examples, not paired clinical acquisitions. |
 | Medical formats and identity | Generated DICOM, NIfTI, raster and HDF5 representations, annotations and a separate 12-subject, 24-study, 48-series manifest. |
 | Statistical evaluation | 40 repeat pairs (80 simulated acquisitions), 60 paired filter acquisitions and a separate 20-subject/60-record grouped-split demonstration. |
-| Optional public examples | pydicom CT/MR and NiBabel examples, plus resized MedMNIST Training proxies (PneumoniaMNIST, BreastMNIST, PathMNIST). The optional metadata exercise is disabled in the recorded run. |
+| Optional public examples | pydicom CT/MR and NiBabel examples, plus resized MedMNIST Training proxies (PneumoniaMNIST, BreastMNIST, PathMNIST). The reported measurements use synthetic inputs. |
 | Evaluation units | Analytical reference, aligned phantom condition, constructed mask, independent simulated acquisition or synthetic subject, depending on the question. Pixels are not independent people. |
 
 Synthetic intensity values are not assigned a physical calibration unless explicitly defined by the relevant model. Public resized proxies do not establish original acquisition geometry, patient identity or patient-level accuracy. Source access and permissions must be checked before optional use; the metadata exercise exports no third-party images.
 
 ## 2. Experimental Programme
 
-The seven notebooks form one completed learning sequence, with explicit computational dependencies rather than a requirement to rerun every preceding stage.
+The seven notebooks form one learning sequence, with explicit computational dependencies rather than a requirement to rerun every preceding stage.
 
-| Notebook | Scientific role and observed evidence | Named current outputs |
+| Notebook | Scientific role and observed evidence | Output files |
 | --- | --- | --- |
 | [01 — Mathematical and Computational Foundations of Digital Images](code/notebooks/01_mathematical_computational_foundations.ipynb) | Discrete representation, operators, sampling, noise and optimisation; 72 known-reference checks meet recorded tolerances. | `01_numerical_examples.csv`, `01_synthetic_images.npz`; 13 plots |
 | [02 — Medical Imaging Physics, Modalities and Image Formation](code/notebooks/02_imaging_physics_and_formation.ipynb) | Physical forward models and sampling limits across X-ray/CT, MRI, ultrasound, nuclear and optical imaging. | `02_phantom_measurements.npz`, `02_physical_parameter_errors.csv`; 8 plots |
@@ -40,7 +40,7 @@ The seven notebooks form one completed learning sequence, with explicit computat
 | [06 — Mathematical Morphology, Image Moments and Classical Features](code/notebooks/06_morphology_moments_classical_features.ipynb) | Morphology, candidate masks, geometric and orthogonal moments and classical image features. | `06_classical_features.csv`, `06_features_components.csv`, `06_features_morphology.csv`, `06_features_orthogonal_errors.csv`, `06_invariance_metrics.csv`, `06_morphology_masks.npz`; 10 plots |
 | [07 — Image Quality, Statistical Analysis and Reproducibility](code/notebooks/07_image_quality_statistics_reproducibility.ipynb) | Quality metrics, simulated repeatability, paired comparisons, grouped splits and training-only scaling. | `07_quality_group_splits.csv`, `07_quality_image_qc.csv`, `07_quality_metrics.csv`, `07_quality_paired_comparisons.csv`, `07_quality_reference_arrays.npz`, `07_quality_repeat_measurements.csv`, `07_quality_software_versions.csv`, `07_quality_train_scaling.csv`, `07_repeatability_intervals.csv`; 5 plots |
 
-Notebooks 02 and 03 use independent examples. Notebooks 04–07 reuse compatible stage 01 arrays; Notebook 07 also consumes stage 04 filter arrays and metrics. Each stage retains theory, worked examples, grouped imports, implementation, results and interpretation. The individual scientific SVGs explain the operations; computed PNGs show experimental evidence.
+Notebooks 02 and 03 use independent examples. Notebooks 04–07 reuse compatible stage 01 arrays; Notebook 07 reads stage 04 filtered arrays and recomputes reference-quality metrics; the stage 04 CSV is comparison evidence, not a runtime input. Before comparison, Notebook 07 checks the reference image, mask, Gaussian-noise input, phantom seed, intensity units and required filter arrays. The individual scientific SVGs explain the operations; computed PNGs show experimental evidence.
 
 ## 3. Main Results
 
@@ -94,41 +94,41 @@ Evidence: [quality metrics](output/07_quality_metrics.csv), [repeat measurements
 
 ### Reviewing saved evidence
 
-The seven notebooks and 83 current outputs support review without rerunning the experiments. Start with the [study overview](images/study_overview.svg) and [scientific account](RESEARCH_METHODS_AND_EVIDENCE.md), then inspect the notebook corresponding to the relevant question. The [final quality notebook](code/notebooks/07_image_quality_statistics_reproducibility.ipynb) integrates compatible spatial-filter evidence and illustrates repeatability and grouped evaluation. No original clinical data or model training is needed to inspect the saved tables and figures.
+The tables and plots in [output/](output/) can be read directly. Start with the [study overview](images/study_overview.svg) and [scientific account](RESEARCH_METHODS_AND_EVIDENCE.md), then inspect the notebook corresponding to the relevant question. The [final quality notebook](code/notebooks/07_image_quality_statistics_reproducibility.ipynb) integrates compatible spatial-filter evidence and illustrates repeatability and grouped evaluation. No original clinical data or model training is needed to inspect the saved tables and figures.
 
 ### Re-running the analysis
 
-Synchronise the repository in VS Code and open the numbered V9 notebook. Connect to Google Colab and run the setup and imports followed by the scientific cells. The setup clones the repository only if missing; shared core utilities manage imports and notebook synchronisation. Do not assume that a locally open notebook has refreshed merely because its remote runtime checkout has updated. The [study requirements](requirements.txt) include the [common requirements](../requirements.txt); the existing [shared core utilities](../python_modules/core/) manage runtime and stage outputs.
+Synchronise the repository in VS Code and open the numbered notebook. Connect to Google Colab and run the setup and imports followed by the scientific cells. The setup clones the repository only if missing; shared core utilities manage imports and notebook synchronisation. Do not assume that a locally open notebook has refreshed merely because its remote runtime checkout has updated. The [study requirements](requirements.txt) include the [common requirements](../requirements.txt); the existing [shared core utilities](../python_modules/core/) manage runtime and stage outputs.
 
-Run Notebook 01 if the downstream reference arrays are unavailable. Notebooks 02 and 03 use independent constructed examples. Notebooks 04–06 require stage 01 arrays; Notebook 07 requires stage 01 arrays and compatible stage 04 filter evidence. Restore the named files instead of rerunning a producer solely to inspect its results.
+Run Notebook 01 if the downstream reference arrays are unavailable. Notebooks 02 and 03 use independent constructed examples. Notebooks 04–06 require stage 01 arrays; Notebook 07 requires stage 01 arrays and the compatible stage 04 filtered-image NPZ. Restore the named files instead of rerunning a producer solely to inspect its results.
 
-Each stage creates `medical_imaging_foundations/output/` under the runtime repository root and writes its owned stage-prefixed files. In Colab the repository normally resides at `/content/Medical-Image-Processing`. The final cell calls the shared download helper, which packages matching current files into `/content/medical_imaging_foundations_Notebook_XX_Outputs.zip` for manual retrieval through Colab Contents. It does not transfer files to the local machine automatically. Use the current archive contents and commit only reviewed, permitted outputs; the ZIP itself is not committed. Keep file sizes within the repository publication policy.
+Each stage creates `medical_imaging_foundations/output/` under the runtime repository root and writes files with its stage prefix. In Colab the repository normally resides at `/content/Medical-Image-Processing`. The final cell calls the shared download helper, which packages files with that prefix into `/content/medical_imaging_foundations_Notebook_XX_Outputs.zip` for manual retrieval through Colab Contents. It does not transfer files to the local machine automatically. Extract the archive to access the tables, arrays and plots.
 
-If a fresh runtime does not contain the upstream files, synchronise the committed outputs or upload their named stage ZIP to `/content`. The shared restoration helper reads current compatible artefacts without recomputing historical data. The optional public-source exercise in stage 03 is off by default; enable it only after confirming access and usage permissions. Temporary source data and caches remain outside published outputs.
+If a fresh runtime does not contain the upstream files, synchronise the committed outputs or upload their named stage ZIP to `/content`. The shared restoration helper reads the required input files without repeating the upstream calculations. The optional public-source exercise in stage 03 is off by default; enable it only after confirming access and usage permissions. Temporary source data and caches remain outside published outputs.
 
 ## 5. Files and Saved Outputs
 
 | Location | Role and availability |
 | --- | --- |
-| [`code/notebooks/`](code/notebooks/) | Seven executed notebooks with scientific explanations and recorded outputs. |
+| [`code/notebooks/`](code/notebooks/) | Seven notebooks with worked examples, calculations and interpretation. |
 | [`code/src/`](code/src/) | Reusable data, processing, segmentation, descriptor and quality utilities. |
 | [`images/study_overview.svg`](images/study_overview.svg) | Editable conceptual study-wide workflow. |
 | [`images/`](images/) | Seven stage-specific SVGs and one overview SVG. |
-| [`output/`](output/) | 83 stage-owned files: 25 CSV tables, seven NPZ archives and 51 computed PNG figures. |
+| [`output/`](output/) | 83 files: 25 CSV tables, seven NPZ archives and 51 computed PNG figures. |
 | [`requirements.txt`](requirements.txt) | Study-specific dependencies. |
-| [`tests/`](tests/) | Retained focused foundation-method tests. |
+| [`tests/`](tests/) | Numerical tests for foundation methods. |
 | [`../python_modules/core/`](../python_modules/core/) | Shared runtime, synchronisation, plotting and output helpers. |
 | [`../data/README.md`](../data/README.md) | Data access and storage guidance. |
 | [`RESEARCH_METHODS_AND_EVIDENCE.md`](RESEARCH_METHODS_AND_EVIDENCE.md) | Scientific definitions, configurations, detailed results and limitations. |
 
-NPZ preserves arrays, masks and relevant geometry or settings; CSV preserves measurements and metadata. Reruns replace the producing notebook's current stage-prefixed files. See [Current Outputs and Reproducibility](RESEARCH_METHODS_AND_EVIDENCE.md#8-current-outputs-and-reproducibility) for the stage inventory and dependencies.
+NPZ preserves arrays, masks and relevant geometry or settings; CSV preserves measurements and metadata. Reruns replace the files with the producing notebook’s prefix. See [Current Outputs and Reproducibility](RESEARCH_METHODS_AND_EVIDENCE.md#8-current-outputs-and-reproducibility) for the stage inventory and dependencies.
 
 ## 6. Interpretation and Scope
 
-The seven-notebook sequence is complete for its **bounded educational and methodological scope**. Known-reference checks establish behaviour on the specified examples, not scanner performance, diagnostic accuracy or clinical validity. Simplified physical models omit acquisition effects; filtering and descriptor behaviour depends on perturbation, discretisation, support and metric. The synthetic foreground does not represent annotated patient anatomy.
+Known-reference checks establish behaviour on the specified examples, not scanner performance, diagnostic accuracy or clinical validity. Simplified physical models omit acquisition effects; filtering and descriptor behaviour depends on perturbation, discretisation, support and metric. The synthetic foreground does not represent annotated patient anatomy.
 
 The paired intervals quantify uncertainty conditional on the simulation, not a patient population. Grouped splits illustrate identity-disjoint evaluation and training-only fitting, not unseen-patient performance. The optional resized teaching proxies do not recover original scanner geometry or patient-level inference. Future task-specific studies must define their own source permissions, targets, physical units and independent evaluation.
 
-Finalising this study's scientific presentation does not close the wider Medical Image Processing programme or establish an independent full reproduction. See [Research Methods and Evidence](RESEARCH_METHODS_AND_EVIDENCE.md#9-discussion-limitations-and-future-work).
+See [Research Methods and Evidence](RESEARCH_METHODS_AND_EVIDENCE.md#9-discussion-limitations-and-future-work) for the assumptions behind each comparison.
 
 **Sources:** [MedMNIST](https://medmnist.com/) and its [v2 paper](https://doi.org/10.1038/s41597-022-01721-8); [DICOM standard](https://www.dicomstandard.org/current); [NiBabel NIfTI examples](https://nipy.org/nibabel/nifti_images.html); [BIDS specification](https://bids-specification.readthedocs.io/); [IBSI](https://theibsi.github.io/). Verify original source terms before acquiring or publishing third-party material.

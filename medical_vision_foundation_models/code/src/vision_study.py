@@ -1,98 +1,241 @@
-"""Small, deterministic CT representation-learning experiments for Colab."""
+# ==================== Presented by: Reza Saadatyar (2026) ====================
+"""Image sources, explicit feature contracts and controlled fitting."""
 from pathlib import Path
+import hashlib
+import json
 import random
+import time
 import numpy as np
+import pandas as pd
 import torch
+from torch import nn
 from PIL import Image
 from probe_protocol import metrics, probe, subset
 
-ROOT = Path('/content/medical_vision_09')
-
-DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
-MODELS = {'dino': 'facebook/dinov2-small', 'mae': 'facebook/vit-mae-base'}
 SEED = 42
+MODELS = {"dino": "facebook/dinov2-small", "mae": "facebook/vit-mae-base"}
+
 
 def seed(value=SEED):
     random.seed(value)
     np.random.seed(value)
     torch.manual_seed(value)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(value)
 
-def data(view, split):
-    from medmnist import OrganAMNIST, OrganCMNIST, INFO
-    if INFO['organamnist']['label'] != INFO['organcmnist']['label']:
-        raise ValueError('The two releases use different class mappings.')
-    ROOT.mkdir(exist_ok=True, parents=True)
-    dataset = {'axial': OrganAMNIST, 'coronal': OrganCMNIST}[view](
-        split=split, size=28, download=True, root=str(ROOT))
-    labels = dataset.labels.ravel()
-    ids = subset(labels, 64 if split == 'train' else 24, SEED)
-    return dataset.imgs[ids], labels[ids], ids
 
-def backbone(kind):
-    from transformers import AutoImageProcessor, AutoModel, ViTMAEModel
-    name = MODELS[kind]
-    processor = AutoImageProcessor.from_pretrained(name)
-    model = (ViTMAEModel if kind == 'mae' else AutoModel).from_pretrained(name)
-    if kind == 'mae':
-        model.config.mask_ratio = 0.
-    return model.to(DEVICE), processor
+def source(name, split, cache, size=28):
+    """Return decoded uint8 images, labels, split-local IDs and provenance."""
+    if split not in {"train", "val", "test"}:
+        raise ValueError("Use the declared split roles.")
+    if name == "synthetic":
+        rng = np.random.default_rng({"train": 41, "val": 42, "test": 43}[split])
+        y = np.repeat(np.arange(3), 64 if split == "train" else 24)
+        yy, xx = np.mgrid[:28, :28]
+        images = []
+        for c in y:
+            cx, cy = 14+rng.uniform(-3,3), 14+rng.uniform(-3,3)
+            shape = ((xx-cx)/(3+c*2))**2 + ((yy-cy)/(7-c))**2 <= 1
+            images.append(np.clip(25+170*shape+rng.normal(0,12,(28,28)),0,255))
+        imgs = np.asarray(images, dtype=np.uint8)
+        meta = {"source": name, "release": "phantom-v1", "size": 28,
+                "label_map": {"0":"ellipse A","1":"ellipse B","2":"ellipse C"},
+                "grouping":"independent simulated objects", "licence":"original simulation"}
+    else:
+        from importlib.metadata import version
+        import medmnist
+        from medmnist import INFO
+        info = INFO[name]
+        if info["task"] not in {"multi-class", "binary-class", "ordinal-regression"}:
+            raise ValueError("This protocol requires a single categorical target.")
+        Path(cache).mkdir(parents=True, exist_ok=True)
+        ds = getattr(medmnist, info["python_class"])(
+            split=split, size=size, download=True, root=str(cache))
+        imgs, y = ds.imgs, ds.labels.ravel()
+        meta = {"source": name, "release": "MedMNIST package "+version("medmnist"),
+                "size": size, "label_map": info["label"], "licence": info["license"],
+                "grouping":"official partitions; patient/donor linkage not used or certified"}
+    ids = np.array([f"{name}:{size}:{split}:{i}" for i in range(len(y))])
+    return imgs, np.asarray(y,dtype=np.int64), ids, meta
 
-def pixels(processor, images):
-    return processor(images=[Image.fromarray(a).convert('RGB') for a in images],
-                     return_tensors='pt').pixel_values.to(DEVICE)
 
-def encode(model, processor, images, kind):
-    x = pixels(processor, images)
-    kwargs = {}
-    if kind == 'mae':
-        n = (x.shape[-1] // model.config.patch_size) ** 2
-        kwargs['noise'] = torch.arange(n, device=DEVICE).float().expand(len(x), -1)
-    return model(pixel_values=x, **kwargs).last_hidden_state[:, 0]
+def digest(im):
+    return hashlib.sha256(np.ascontiguousarray(im).tobytes()).hexdigest()
 
-def features(kind, view, split):
-    path = ROOT / f'features_v1_{kind}_{view}_{split}.npz'
-    if path.exists():
-        with np.load(path) as f:
-            return f['X'], f['y']
-    imgs, y, ids = data(view, split)
-    model, proc = backbone(kind)
+
+def make_manifest(name, cache, size=28, cap=64):
+    """Exclude exact duplicates across splits; never infer patient identity."""
+    seen = set()
+    rows = []
+    for split in ("train","val","test"):
+        imgs, y, ids, meta = source(name, split, cache, size)
+        eligible = subset(y, cap, SEED) if split == "train" else np.arange(len(y))
+        for i in eligible:
+            h = digest(imgs[i])
+            keep = h not in seen
+            rows.append({"split":split,"row":int(i),"id":ids[i],"label":int(y[i]),
+                         "sha256":h,"eligible":keep})
+            seen.add(h)
+    return pd.DataFrame(rows), meta
+
+
+def load_split(manifest, meta, split, cache):
+    imgs, y, ids, actual = source(meta["source"], split, cache, meta["size"])
+    if actual != meta:
+        raise ValueError("Source metadata differs from the saved protocol.")
+    sel = manifest[(manifest.split == split) & manifest.eligible].copy()
+    i = sel.row.to_numpy(dtype=int)
+    if not len(i) or len(set(sel.id)) != len(i):
+        raise ValueError("Missing or duplicated eligible IDs.")
+    if not np.array_equal(ids[i], sel.id.to_numpy()) or not np.array_equal(y[i],sel.label):
+        raise ValueError("Source identity or label alignment changed.")
+    if any(digest(im) != h for im,h in zip(imgs[i],sel.sha256)):
+        raise ValueError("Decoded source differs from the protocol.")
+    return imgs[i], y[i], ids[i]
+
+
+def tensor(images, device):
+    a = torch.as_tensor(np.array(images,copy=True),device=device).float()/255
+    if a.ndim == 3:
+        a = a.unsqueeze(1).repeat(1,3,1,1)
+    else:
+        a = a.permute(0,3,1,2)
+    return torch.nn.functional.interpolate(a,size=(28,28),mode="bilinear",
+                                          align_corners=False,antialias=True)
+
+
+class TinyCNN(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.body = nn.Sequential(nn.Conv2d(3,16,3,padding=1),nn.GELU(),
+                                  nn.MaxPool2d(2),nn.Conv2d(16,32,3,padding=1),
+                                  nn.GELU(),nn.AdaptiveAvgPool2d((2,2)),nn.Flatten(),
+                                  nn.Linear(128,48))
+    def forward(self,x):
+        return self.body(x)
+
+
+def extract(model, images, device, batch=32):
     model.eval()
     with torch.inference_mode():
-        X = np.concatenate([encode(model, proc, imgs[i:i+16], kind).cpu().numpy()
-                            for i in range(0, len(y), 16)])
-    np.savez_compressed(path, X=X, y=y, ids=ids)
-    return X, y
+        return np.concatenate([model(tensor(images[i:i+batch],device)).cpu().numpy()
+                               for i in range(0,len(images),batch)])
 
-def tune(mode, epochs=2):
-    from torch import nn
-    from peft import LoraConfig, get_peft_model
-    seed()
-    model, proc = backbone('dino')
-    if mode == 'lora':
-        model = get_peft_model(model, LoraConfig(r=4, lora_alpha=8,
-                               target_modules=['query','value'], bias='none'))
-    elif mode == 'last_block':
-        model.requires_grad_(False)
-        model.encoder.layer[-1].requires_grad_(True)
-    else:
-        raise ValueError(mode)
-    head = nn.Linear(model.config.hidden_size, 11).to(DEVICE)
-    params = [p for p in list(model.parameters()) + list(head.parameters()) if p.requires_grad]
-    opt = torch.optim.AdamW(params, lr=0.0001)
-    imgs, y, _ = data('axial','train')
-    val, vy, _ = data('axial','val')
+
+def augment(x, strength=0.08):
+    # Small translations and intensity jitter; no assumption of flip invariance.
+    shift = torch.randint(-1,2,(2,)).tolist()
+    return (torch.roll(x,shift,(-2,-1)) +
+            strength*torch.randn_like(x)).clamp(0,1)
+
+
+def train_loop(model, images, labels, device, loss_fn, epochs=3, batch=32,
+               lr=1e-3, min_batch=1):
+    params = [p for p in model.parameters() if p.requires_grad]
+    opt = torch.optim.AdamW(params,lr=lr)
     rows = []
+    if device.type == "cuda":
+        torch.cuda.reset_peak_memory_stats(device)
+        torch.cuda.synchronize(device)
+    start = time.perf_counter()
     for epoch in range(epochs):
         model.train()
-        for ix in torch.randperm(len(y)).split(16):
-            z = encode(model, proc, imgs[ix.numpy()], 'dino')
-            loss = nn.functional.cross_entropy(head(z), torch.as_tensor(y[ix.numpy()], device=DEVICE).long())
-            opt.zero_grad()
+        losses = []
+        for ix in torch.randperm(len(images)).split(batch):
+            if len(ix)<min_batch:
+                continue
+            x = tensor(images[ix.numpy()],device)
+            y = torch.as_tensor(labels[ix.numpy()],device=device)
+            opt.zero_grad(set_to_none=True)
+            loss = loss_fn(model,x,y)
+            if not torch.isfinite(loss):
+                raise FloatingPointError("Non-finite training objective.")
             loss.backward()
             opt.step()
-        model.eval()
-        with torch.no_grad():
-            pred = np.concatenate([head(encode(model, proc, val[i:i+16],'dino')).argmax(1).cpu().numpy()
-                                   for i in range(0,len(vy),16)])
-        rows.append(dict(mode=mode, epoch=epoch+1, trainable=sum(p.numel() for p in params), **metrics(vy,pred)))
-    return rows
+            losses.append(float(loss.detach()))
+        if not losses:
+            raise ValueError("No eligible training batch.")
+        rows.append({"epoch":epoch+1,"mean_batch_loss":float(np.mean(losses))})
+    if device.type == "cuda":
+        torch.cuda.synchronize(device)
+    return rows, {"seconds":time.perf_counter()-start,
+                  "trainable":sum(p.numel() for p in params),
+                  "total":sum(p.numel() for p in model.parameters()),
+                  "peak_cuda_bytes":torch.cuda.max_memory_allocated(device) if device.type=="cuda" else None,
+                  "device":str(device),"batch":batch,"epochs":epochs,"lr":lr}
+
+
+def save_bank(path, features, labels, ids, provenance):
+    if len(features)!=len(labels) or len(labels)!=len(ids) or len(set(ids))!=len(ids):
+        raise ValueError("Feature/label/ID alignment failed.")
+    if features.ndim != 2 or not np.isfinite(features).all():
+        raise ValueError("Expected a finite N by D feature matrix.")
+    meta = dict(provenance,dimension=int(features.shape[1]),dtype=str(features.dtype))
+    np.savez_compressed(path,X=features,y=labels,ids=np.asarray(ids,dtype=str),
+                        provenance=json.dumps(meta,sort_keys=True))
+
+
+def read_bank(path, expected_ids, expected_labels):
+    with np.load(path,allow_pickle=False) as f:
+        X,y,ids = f["X"],f["y"],f["ids"]
+        meta = json.loads(f["provenance"].item())
+    if (X.ndim!=2 or not np.isfinite(X).all() or X.shape[1]!=meta["dimension"]
+            or str(X.dtype)!=meta["dtype"] or not np.array_equal(ids,expected_ids)
+            or not np.array_equal(y,expected_labels) or len(X)!=len(ids)):
+        raise ValueError(f"Incompatible feature bank: {path}")
+    return X,meta
+
+
+def stage_features(model, name, stage, splits, meta, device, output, extra=None):
+    provenance = {"source":meta,"encoder":name,"pooling":"global",
+                  "processor":"RGB, bilinear 28, [0,1]","revision":"local checkpoint",
+                  "pretraining_overlap":"not applicable to local training; split audit only"}
+    provenance.update(extra or {})
+    for split,(images,y,ids) in splits.items():
+        save_bank(output/f"{stage:02d}_{name}_{split}.npz",
+                  extract(model,images,device),y,ids,provenance)
+    X,_ = read_bank(output/f"{stage:02d}_{name}_train.npz",splits["train"][2],splits["train"][1])
+    V,_ = read_bank(output/f"{stage:02d}_{name}_val.npz",splits["val"][2],splits["val"][1])
+    pred = probe(X,splits["train"][1]).predict(V)
+    return dict(encoder=name,**metrics(splits["val"][1],pred))
+
+
+def backbone(kind, revision=None, device="cpu"):
+    from huggingface_hub import HfApi
+    from transformers import AutoImageProcessor, AutoModel, ViTMAEModel
+    name = MODELS[kind]
+    revision = revision or HfApi().model_info(name).sha
+    processor = AutoImageProcessor.from_pretrained(name,revision=revision)
+    cls = ViTMAEModel if kind=="mae" else AutoModel
+    model = cls.from_pretrained(name,revision=revision,use_safetensors=True)
+    if kind=="mae":
+        model.config.mask_ratio=0.
+    return model.to(device).eval(),processor,revision
+
+
+def pixels(processor, images, device):
+    return processor(images=[Image.fromarray(a).convert("RGB") for a in images],
+                     return_tensors="pt").pixel_values.to(device)
+
+
+def encode(model, processor, images, kind, device, pooling="cls"):
+    x = pixels(processor,images,device)
+    kwargs = {}
+    if kind=="mae":
+        p=model.config.patch_size
+        n=(x.shape[-2]//p)*(x.shape[-1]//p)
+        kwargs["noise"]=torch.arange(n,device=device).float().expand(len(x),-1)
+    z=model(pixel_values=x,**kwargs).last_hidden_state
+    return z[:,0] if pooling=="cls" else z[:,1:].mean(1)
+
+
+def pretrained_bank(kind,stage,splits,meta,device,output,revision=None):
+    model,proc,revision=backbone(kind,revision,device)
+    provenance={"source":meta,"encoder":MODELS[kind],"revision":revision,
+                "processor":proc.to_dict(),"pooling":"cls","pretraining_overlap":"unknown"}
+    for split,(images,y,ids) in splits.items():
+        with torch.inference_mode():
+            X=np.concatenate([encode(model,proc,images[i:i+16],kind,device).cpu().numpy()
+                              for i in range(0,len(images),16)])
+        save_bank(output/f"{stage:02d}_{kind}_{split}.npz",X,y,ids,provenance)
+    return provenance

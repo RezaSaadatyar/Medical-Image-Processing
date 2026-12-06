@@ -1,0 +1,176 @@
+# ==================== Presented by: Reza Saadatyar (2026) ====================
+"""Shared case-sampled training, sliding-window inference and validation selection."""
+
+from pathlib import Path
+import random
+import time
+import json
+import subprocess
+import numpy as np
+import pandas as pd
+import torch
+from torch import nn
+from seg_data import cases,cache_root,spacing_zyx,native_mask_metrics
+from seg_metrics import binary_metrics
+from seg_models import make_model,final_logits
+from seg_losses import loss_value
+
+# ================= 01. Controlled sampling and configuration =================
+def seed_all(seed):
+    random.seed(seed);np.random.seed(seed);torch.manual_seed(seed)
+    if torch.cuda.is_available(): torch.cuda.manual_seed_all(seed)
+
+def specification(model,mode="2d",width=12,loss="bce_dice",tag=None,**kwargs):
+    return dict(model=model,mode=mode,width=width,loss=loss,tag=tag or model,
+                patch=[32,64,64],epochs=3,steps=24,batch=2 if mode!="3d" else 1,
+                lr=.001,seed=2026,**kwargs)
+
+def stack_slices(volume,z,mode):
+    if mode=="2d": return volume[z:z+1]
+    return volume[np.clip([z-1,z,z+1],0,volume.shape[0]-1)]
+
+def sample_batch(training,spec,rng):
+    """Uniform case sampling; half of draws may use Train-only foreground centres."""
+    mode=spec["mode"]; xs=[];ys=[]
+    for _ in range(spec["batch"]):
+        _,x,y,_=training[int(rng.integers(len(training)))]
+        coords=np.argwhere(y)
+        centre=coords[int(rng.integers(len(coords)))] if len(coords) and rng.random()<.5 else np.array([rng.integers(s) for s in y.shape])
+        if mode=="3d":
+            patch=np.asarray(spec["patch"])
+            start=np.clip(centre-patch//2,0,np.asarray(y.shape)-patch)
+            sl=tuple(slice(int(a),int(a+b)) for a,b in zip(start,patch))
+            a,b=x[sl][None],y[sl][None]
+        else:
+            z=int(centre[0]);a,b=stack_slices(x,z,mode),y[z:z+1]
+        # Joint flip in spatial X/Y; intensity-only perturbation.
+        for axis in (-1,-2):
+            if rng.random()<.5: a,b=np.flip(a,axis),np.flip(b,axis)
+        a=np.clip(a+rng.normal(0,.025,a.shape),0,1)
+        xs.append(a.copy());ys.append(b.copy())
+    return torch.tensor(np.stack(xs),dtype=torch.float32),torch.tensor(np.stack(ys),dtype=torch.float32)
+
+# ======================== 02. Memory-aware inference =========================
+@torch.no_grad()
+def predict_volume(model,volume,spec,device,probability=True,mc=False):
+    if not mc: model.eval()
+    mode=spec["mode"]
+    if mode=="3d":
+        from monai.inferers import sliding_window_inference
+        x=torch.from_numpy(volume[None,None]).float()
+        logits=sliding_window_inference(x,roi_size=tuple(spec["patch"]),sw_batch_size=1,
+                   predictor=lambda t:final_logits(model(t)),overlap=.25,mode="gaussian",
+                   sw_device=device,device=torch.device("cpu"))[0,0]
+    else:
+        parts=[]
+        for begin in range(0,volume.shape[0],8):
+            x=np.stack([stack_slices(volume,z,mode) for z in range(begin,min(begin+8,volume.shape[0]))])
+            parts.append(final_logits(model(torch.from_numpy(x).float().to(device)))[:,0].cpu())
+        logits=torch.cat(parts)
+    return logits.sigmoid().numpy() if probability else logits.numpy()
+
+def score(model,observations,spec,device,threshold=.5,*,surface=True):
+    rows=[]
+    for case,x,y,a in observations:
+        p=predict_volume(model,x,spec,device)
+        rows.append({"case_id":case,"model":spec["tag"],**binary_metrics(y,p>=threshold,spacing_zyx(a),surface=surface)})
+    return pd.DataFrame(rows)
+
+def checkpoint_path(root,protocol,stage,tag):
+    folder=cache_root(root,protocol["profile"])/"checkpoints"
+    folder.mkdir(parents=True,exist_ok=True)
+    return folder/f"{stage:02d}_{tag}.pt"
+
+# ================ 03. Validation-selected checkpoint training ================
+def fit_candidate(root,manifest,protocol,spec,device,stage):
+    if device.type != "cuda":
+        raise RuntimeError("Select a GPU runtime for neural segmentation training.")
+    seed_all(spec["seed"])
+    rng=np.random.default_rng(spec["seed"])
+    training=list(cases(root,manifest,protocol,"train"))
+    validation=list(cases(root,manifest,protocol,"validation"))
+    if not training or not validation: raise ValueError("Empty development partition.")
+    model=make_model(spec).to(device)
+    opt=torch.optim.AdamW(model.parameters(),lr=spec["lr"])
+    amp=device.type=="cuda"
+    scaler=torch.amp.GradScaler("cuda",enabled=amp)
+    best=-np.inf;best_state=None;history=[]
+    if amp: torch.cuda.reset_peak_memory_stats(device)
+    start=time.perf_counter()
+    for epoch in range(1,spec["epochs"]+1):
+        model.train()
+        losses=[]
+        for _ in range(spec["steps"]):
+            x,y=sample_batch(training,spec,rng);x,y=x.to(device),y.to(device)
+            opt.zero_grad(set_to_none=True)
+            with torch.autocast(device_type=device.type,enabled=amp):
+                loss=loss_value(model(x),y,spec["loss"])
+            if not torch.isfinite(loss): raise ValueError("Non-finite training objective.")
+            scaler.scale(loss).backward();scaler.step(opt);scaler.update()
+            losses.append(float(loss.detach()))
+        val=score(model,validation,spec,device,surface=False)
+        metric=float(val.dice.mean())
+        history.append({"model":spec["tag"],"epoch":epoch,"train_loss":float(np.mean(losses)),
+                        "validation_dice":metric})
+        if np.isfinite(metric) and metric>best:
+            best=metric;best_state={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}
+            selected_epoch=epoch
+    if best_state is None: raise ValueError("No defined Validation selection metric.")
+    model.load_state_dict(best_state)
+    # One prespecified threshold grid, Validation only; Test remains unseen.
+    probabilities=[predict_volume(model,x,spec,device) for _,x,_,_ in validation]
+    candidates=[]
+    for threshold in (.3,.4,.5,.6,.7):
+        dice=[binary_metrics(y,p>=threshold,surface=False)["dice"] for (_,_,y,_),p in zip(validation,probabilities)]
+        candidates.append((float(np.nanmean(dice)),threshold))
+    threshold=max(candidates,key=lambda v:(v[0],-abs(v[1]-.5)))[1]
+    folder=cache_root(root,protocol["profile"])/"validation_masks"/f'{stage:02d}_{spec["tag"]}'
+    folder.mkdir(parents=True,exist_ok=True)
+    rows=[]
+    for (case,_,y,a),p in zip(validation,probabilities):
+        mask=(p>=threshold).astype(np.uint8)
+        np.savez_compressed(folder/f"{case}.npz",mask=mask,affine=a,case_id=case,
+                            source=protocol["source"],threshold=threshold,axis_order="ZYX")
+        rows.append({"case_id":case,"model":spec["tag"],**binary_metrics(y,mask,spacing_zyx(a)),
+                     **native_mask_metrics(root,protocol,case,mask,a)})
+    final=pd.DataFrame(rows)
+    final["split"]="validation";final["source"]=protocol["source"]
+    path=checkpoint_path(root,protocol,stage,spec["tag"])
+    record=dict(spec,stage=stage,threshold=threshold,selected_epoch=selected_epoch,
+                source=protocol["source"],grid=protocol["shape"],
+                case_assignments=manifest[["case_id","split"]].sort_values("case_id").to_dict("records"),
+                parameters=sum(p.numel() for p in model.parameters()),
+                elapsed_seconds=time.perf_counter()-start,
+                peak_cuda_bytes=int(torch.cuda.max_memory_allocated(device)) if amp else None,
+                checkpoint=path.name,
+                torch_version=str(torch.__version__),numpy_version=np.__version__,
+                git_commit=subprocess.run(["git","-C",str(root),"rev-parse","HEAD"],
+                              capture_output=True,text=True,check=True).stdout.strip())
+    torch.save(best_state,path)
+    del model,opt
+    if amp: torch.cuda.empty_cache()
+    return record,pd.DataFrame(history),final
+
+def fit_programme(root,manifest,protocol,specs,device,stage,output_dir):
+    records=[];histories=[];metrics=[]
+    for spec in specs:
+        record,h,v=fit_candidate(root,manifest,protocol,spec,device,stage)
+        records.append(record);histories.append(h);metrics.append(v)
+    prefix=f"{stage:02d}"
+    (output_dir/f"{prefix}_model_config.json").write_text(json.dumps(records,indent=2))
+    pd.concat(histories,ignore_index=True).to_csv(output_dir/f"{prefix}_training_history.csv",index=False)
+    result=pd.concat(metrics,ignore_index=True)
+    result.to_csv(output_dir/f"{prefix}_validation_metrics.csv",index=False)
+    return records,pd.concat(histories,ignore_index=True),result
+
+def load_candidate(root,manifest,protocol,record,device):
+    expected=manifest[["case_id","split"]].sort_values("case_id").to_dict("records")
+    if record["source"]!=protocol["source"] or record["grid"]!=protocol["shape"] or record["case_assignments"]!=expected:
+        raise ValueError("Incompatible source, grid or case assignment.")
+    path=checkpoint_path(root,protocol,record["stage"],record["tag"])
+    if not path.is_file():
+        raise FileNotFoundError(f"Restore local-only checkpoint {path} or rerun its producing stage.")
+    model=make_model(record).to(device)
+    model.load_state_dict(torch.load(path,map_location=device,weights_only=True))
+    model.eval()
+    return model

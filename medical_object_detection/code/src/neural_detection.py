@@ -8,11 +8,11 @@ import numpy as np
 import pandas as pd
 import torch
 from torch.nn.utils import clip_grad_norm_
-from torchvision.models import ResNet50_Weights
+from torchvision.models import ResNet50_Weights, VGG16_Weights
 from torchvision.models.detection import (
     fasterrcnn_mobilenet_v3_large_320_fpn,
     FasterRCNN_MobileNet_V3_Large_320_FPN_Weights,
-    retinanet_resnet50_fpn,
+    retinanet_resnet50_fpn, ssd300_vgg16,
 )
 from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
 from torchvision.ops.misc import FrozenBatchNorm2d
@@ -43,6 +43,13 @@ def build_torchvision(name, pretrained=True):
             box_detections_per_img=MAX_DETECTIONS)
         width = model.roi_heads.box_predictor.cls_score.in_features
         model.roi_heads.box_predictor = FastRCNNPredictor(width, 2)
+    elif name == "ssd300":
+        backbone = VGG16_Weights.IMAGENET1K_FEATURES if pretrained else None
+        # SSD includes background and uses a native 300 grid.
+        model = ssd300_vgg16(
+            weights=None, weights_backbone=backbone, num_classes=2,
+            score_thresh=SCORE_FLOOR, nms_thresh=NMS_IOU,
+            detections_per_img=MAX_DETECTIONS)
     elif name == "retinanet":
         # RetinaNet uses sigmoid foreground logits, so one foreground
         # class has index 0; background anchors have no positive target.
@@ -53,14 +60,14 @@ def build_torchvision(name, pretrained=True):
             nms_thresh=NMS_IOU, detections_per_img=MAX_DETECTIONS)
     else:
         raise ValueError(name)
-    if not pretrained:
+    if not pretrained and name != "ssd300":
         _freeze_backbone_norms(model.backbone)
     return model
 
 def torchvision_loss(name, model, images, targets, device):
     images = [x.to(device) for x in images]
     objects = [{"boxes": t["boxes"].to(device),
-                "labels": (t["labels"] if name == "faster_rcnn"
+                "labels": (t["labels"] if name in {"faster_rcnn", "ssd300"}
                            else torch.zeros_like(t["labels"])).to(device)}
                for t in targets]
     losses = model(images, objects)
@@ -70,7 +77,7 @@ def torchvision_loss(name, model, images, targets, device):
 def predict_torchvision(name, model, loader, device):
     model.to(device).eval()
     records = []
-    foreground = 1 if name == "faster_rcnn" else 0
+    foreground = 1 if name in {"faster_rcnn", "ssd300"} else 0
     for images, targets in loader:
         outputs = model([x.to(device) for x in images])
         for t, out in zip(targets, outputs):
@@ -233,3 +240,45 @@ def score_detector(name, cache, rows, device, corruption=None):
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
     return result
+
+
+# ======================= 05. Inspect the Fitted RPN ==========================
+@torch.inference_mode()
+def inspect_rpn(cache, rows, device, budgets=(10, 50, 100, 300),
+                thresholds=(0.5, 0.75)):
+    """Return per-reference proposal recall and native anchor assignment."""
+    from collections import OrderedDict
+    from torchvision.ops import box_iou
+
+    model, _ = restore_detector("faster_rcnn", cache, device)
+    loader = make_loader(cache, rows, BATCHES["faster_rcnn"])
+    recall, assignment = [], []
+    for images, targets in loader:
+        ids = [int(t["image_id"].item()) for t in targets]
+        targets = [{k: v.to(device) for k, v in t.items()} for t in targets]
+        image_list, targets = model.transform(
+            [im.to(device) for im in images], targets)
+        features = model.backbone(image_list.tensors)
+        if isinstance(features, torch.Tensor):
+            features = OrderedDict([("0", features)])
+        proposals, _ = model.rpn(image_list, features)
+        anchors = model.rpn.anchor_generator(image_list, list(features.values()))
+        labels, _ = model.rpn.assign_targets_to_anchors(anchors, targets)
+        for image_id, prop, target, label in zip(ids, proposals, targets, labels):
+            refs = target["boxes"]
+            assignment.append({"image_id": image_id,
+                               "positive": int((label == 1).sum().item()),
+                               "negative": int((label == 0).sum().item()),
+                               "ignored": int((label < 0).sum().item()),
+                               "retained_proposals": len(prop)})
+            for k in budgets:
+                ious = box_iou(refs, prop[:k])
+                best = (ious.max(dim=1).values if len(prop)
+                        else refs.new_zeros(len(refs)))
+                for j, overlap in enumerate(best.tolist()):
+                    for threshold in thresholds:
+                        recall.append({"image_id": image_id, "reference_index": j,
+                                       "budget": k, "iou_threshold": threshold,
+                                       "best_iou": overlap,
+                                       "recalled": overlap >= threshold})
+    return pd.DataFrame(recall), pd.DataFrame(assignment)

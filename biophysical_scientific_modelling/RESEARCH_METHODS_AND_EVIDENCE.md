@@ -1,54 +1,91 @@
-# Biophysical, Biomechanical & Scientific Modelling
+# MIP09 | Research Methods and Evidence
 
-**MIP09 | Blueprint V9 | Status: planned; Stage B scaffold only.**
-
-Develop scientific modelling from verified numerical solutions to image-derived geometries, physical solvers, neural surrogates and inverse calibration.
-
-No scientific notebook, experiment or result has been produced for this study.
-
-This document records the planned design; see the [study README](README.md) for the approved sequence and planned paths.
+**Status:** Initial implementation; full notebook execution, training and scientific assessment pending. The methods below describe implemented educational/experimental code and its intended evaluation, not demonstrated clinical results. [Study navigation](README.md).
 
 ## 1. Research Objective and Scope
 
-Develop scientific modelling from verified numerical solutions to image-derived geometries, physical solvers, neural surrogates and inverse calibration.
+Develop a verification-first foundation for biophysical, biomechanical and scientific modelling. Establish known-reference numerical solvers; represent image geometry in physical coordinates; verify mechanics and reduced flow under explicit boundary conditions; compare scientific learning with independent numerical labels; and evaluate inverse recovery, uncertainty and model discrepancy. This implements the six-stage V9 programme, including the scientific-method lineage associated with P05, M18/M19 and B008. Geometry, solid mechanics, fluid dynamics, dose quantification and biological inverse calibration remain distinct tasks. The learning sequence is not a single mandatory data pipeline.
 
 ## 2. Data Sources, Cohort and Target Definitions
 
-Analytic and manufactured solutions, synthetic geometries, VerSe segmentation as a candidate proxy, DICOM-RT candidates and independently verified physical references where available. No clinical dataset, cohort or solver has been established. Establish eligibility, reference targets and independent evaluation units before acquiring or fitting data. No cohort counts or fixed labels are claimed.
+| Branch | Default data and reference | Unit of evaluation |
+|---|---|---|
+| Numerical computing | Analytic relaxation/oscillator, manufactured Poisson, heat and periodic advection | Independent problem and grid/time refinement |
+| Shape and geometry | Corresponded synthetic ellipsoids, synthetic masks, rectangular physical mesh; exact volumes | Independent synthetic shape, surface or mesh |
+| Solid mechanics | Known SI geometry, elastic constitutive parameters and axial loading; analytic uniform and graded bar displacement | Mesh, load or material condition |
+| Flow | Straight rigid tube/channel, prescribed pressure drop, analytic Poiseuille and transient planar solutions | Independent flow or observation condition |
+| Scientific surrogates | Dimensionless Poisson family, five parameters, known analytic solution and numerical target | Complete problem, independent Train/Validation/Test/OOD |
+| RT dose and inverse dynamics | Synthetic LPS dose and structure; independent reaction–diffusion simulations, sparse observations, known parameters | Dose/structure case or independent simulation replicate |
+
+No patient cohort has been acquired. VerSe ([official repository](https://github.com/anjany/verse), [dataset article](https://doi.org/10.1038/s41597-021-01060-0)) is a candidate for geometry only; release-specific CC BY-SA 4.0 terms, overlapping subjects and actual permitted use must be verified before acquisition. The [TCIA HNC-IMRT-70-33](https://www.cancerimagingarchive.net/collection/hnc-imrt-70-33/) collection is a candidate controlled-access source; its access terms and reference availability require confirmation before use. Neither candidate is automatically downloaded. Mechanical loads, material calibration and independent treatment outcome labels cannot be inferred merely from a segmentation or dose file. Synthetic dose quantification is not an irradiated-patient experiment.
 
 ## 3. Data Preparation and Representations
 
-Define units, coordinate frames, meshes, correspondence, material assumptions, initial and boundary conditions, independent solver reference and held-out parameter regimes. Reuse compatible MIP01/03/05/08 geometry and measurements. Fit data-dependent transformations on permitted training data and preserve identifiers, units and provenance.
+**Geometry.** Ordered shape landmarks use Cartesian xyz in metres. Rigid Procrustes preserves scale; the PCA basis and conditional ridge are fitted on training shapes. A held-out shape is aligned to the fixed training reference. Conditional prediction is limited to training covariate support. Voxel-to-world matrices express physical millimetres; convert to metres explicitly, and compute voxel volume from the absolute determinant. Reject field-of-view contact for closed-surface analysis. Triangular surface topology does not imply volume-mesh validity. Structured rectangular cells use conforming six-tetrahedron subdivisions with positive signed Jacobians, outward boundary triangles and six named plane tags.
+
+**External geometry.** The optional reader accepts the documented `MIP05.mesh.v1` NPZ with `vertices_xyz_mm`, `faces`, `metadata_json`, LPS/mm, identity, region, affine, source and QC. A matching closed, nondegenerate surface is required; the reader does not make a tetrahedral volume or infer a material model. The optional NIfTI pathway requires explicit 3D millimetre coordinates, label, provenance and permitted case identity. Default branches do not require external artefacts. MIP01/MIP03/MIP05/MIP08 references are used only where geometry, units, acquisition, identity and measurement definition are compatible.
+
+**RT geometry.** Use DICOM patient LPS millimetres and array (frame,row,column) indexing. Form dose from stored values × DoseGridScaling; require physical Gy and supported dose summation. Validate orientation cosines, spacing, frame identity, CT SOP references and slice positions; sort CT planes along the normal. The default reader handles uniformly spaced single-frame CT, simple CLOSED_PLANAR contours, and uniformly spaced supported RTDOSE grids. Reject unsupported geometry, holes/multiple overlapping contours on a plane where not supported, mismatch and dose outside the selected structure. Resample on the target physical grid; out-of-support values are not replaced with zero. Partial-volume weights are accepted in DVH calculation; the default contour rasterisation uses voxel centres. See the [DICOM grid definition](https://dicom.nema.org/medical/dicom/current/output/chtml/part03/sect_c.8.8.3.2.html).
 
 ## 4. Experimental Design and Evaluation
 
-Establish analytic-versus-numerical reference and mesh/time convergence before surrogate training. Assess equilibrium, residuals, field/parameter errors, discrepancy, uncertainty and runtime under task-specific protocols. Use independent subject/source groups where available and reserve final evaluation for the agreed protocol; independent task branches retain their own splits and targets.
+- Verification uses independent analytic or manufactured solutions, not a solver's own residual alone. Vary mesh and time independently and report RMSE, maximum error, relative L2 when defined, observed convergence order, boundary checks and measured runtime. Refined numerical references are identified as numerical, not analytic truth.
+- Geometry reports held-out shape reconstruction and conditional prediction separately, sampled symmetric surface error, HD95, mask volume bias and topology; fit no PCA or ridge on held-out cases.
+- Mechanics checks stiffness symmetry, rigid constraints, displacement, stress, strain, reaction equilibrium and energy against known elastic references, with graded-material and nonlinear educational demonstrations. Flow checks analytical profile, flux, wall shear, no slip, assumed mass continuity and sensitivity; a sparse Doppler projection is not a full velocity reference.
+- Scientific learning uses disjoint complete problems. The prescribed synthetic configuration is 96 Train, 24 Validation, 24 Test and 24 OOD problems; these are generation settings, not observed patient counts. Train-only feature normalisation, validation-selected checkpoint per architecture, and separately reported Test/OOD. OOD changes conductivity and boundary regimes. Numerical labels are checked against independent analytic fields before training. Compare data-only and PDE-weighted PINNs without changing the evaluation partition. Evaluate field, analytic, residual, boundary and integral errors, resolution transfer, generation/fitting/inference costs and marginal GP coverage. No test-based architecture selection is required.
+- RT validates physical alignment, known volume, constant-dose DVH, heterogeneous dose and perturbations. Inverse experiments compare direct bounded optimisation and an interpolation surrogate under the same observation operator. Examine multiple starts, scaled parameter recovery, local Jacobian singular values, grid posterior and independent predictive coverage under specified prior and discrepancy. Distinguish discretisation, surrogate interpolation, observation noise and structural discrepancy.
 
 ## 5. Methods, Models and Configurations
 
-The following methods are planned; no configurations have been fitted or selected.
+### 5.1 Mathematical and numerical foundations (01)
 
-- **MIP09.01 — Mathematical Modelling, Differential Equations and Scientific Computing:** ODE/PDE, discretisation, numerical stability, units and analytic solutions.
-- **MIP09.02 — Statistical Shape Models, Meshes and Image-derived Geometry:** Correspondence, Procrustes/PCA, conditional shapes, tetrahedral meshing and topology.
-- **MIP09.03 — Finite Element Analysis and Computational Biomechanics:** Constitutive laws, stiffness, loads, stress/strain, CT density calibration and convergence.
-- **MIP09.04 — Computational Fluid Dynamics and Image-based Physiology:** Conservation, flow, viscosity, boundary conditions and mesh/time-step verification.
-- **MIP09.05 — Physics-informed Neural Networks, Neural Operators and Scientific Surrogates:** PINNs, residuals, FNO/DeepONet, GNN/GP surrogates and solver comparison.
-- **MIP09.06 — Computational Radiotherapy, Inverse Calibration and Model Validation:** DICOM-RT, DVH/dosiomics, reaction-diffusion, inverse calibration and discrepancy.
+Euler and classical RK4 solve initial-value ODEs; compare with known relaxation/oscillator solutions and SciPy adaptive RK45. For diffusion and Poisson, use finite differences with Dirichlet and mixed boundary conditions, sparse solves, explicit and implicit time integration and a stable upwind periodic advection stencil. In the manufactured family, the equation is `-k u'' = f`, with positive conductivity `k`, sinusoidal amplitudes and two endpoint values; the input comprises forcing, conductivity, boundaries and coordinate. The exact field is constructed analytically, while the target is the discretised solution. Numerical checks precede machine learning. Physical and dimensionless examples are labelled separately.
 
-Use appropriate numerical/scientific libraries for non-neural methods and PyTorch-compatible implementations for new neural methods.
+### 5.2 Statistical geometry (02)
+
+Rigid generalised Procrustes aligns corresponded points with proper rotations and translation, without scale normalisation. PCA models centred shape coordinates; conditional ridge maps a synthetic size covariate to scores. Surface extraction uses marching cubes on a physical affine. The independent rectangular tetrahedral mesh includes SI vertices, zero-based element connectivity, boundary triangles, tags, signed volumes and mean-ratio quality. It is not a tetrahedralisation of the ellipsoid mask.
+
+### 5.3 Finite element mechanics (03)
+
+Linear isotropic elasticity uses Lamé parameters from Young modulus and Poisson ratio; the small-strain displacement gradient gives strain and stress. A constant-strain tetrahedron uses `Ke = V B^T D B`; assemble a sparse global system `Ku=f`, apply explicit symmetry/rigid-motion constraints and integrate prescribed surface traction. Compare axial displacement and stress, reaction balance and elastic energy with analytical references. The separate 1D graded bar is solved by FEM and compared with an independent integral of inverse modulus. Synthetic HU-density-modulus transformations and sensitivity are educational only. A monotone cubic stress law and Newton residual/tangent illustrate nonlinear material equilibrium in a bar; large-deformation, contact, anisotropy, failure and validated image-specific constitutive calibration are not implemented.
+
+### 5.4 Computational flow (04)
+
+For incompressible Newtonian fully developed rigid tube flow, momentum reduces to a radial scalar diffusion equation. The Poiseuille reference has parabolic axial velocity, volume flux proportional to radius to the fourth power, and wall shear related to the prescribed pressure gradient. Radial finite-volume control volumes impose axis symmetry and wall closure; planar steady and transient finite differences provide distinct space/time checks. A synthetic varying-radius mask/centreline demonstrates geometry and QC, not a 3D flow solution through the changing geometry. Pressure gauge, viscosity, density and units are explicit; mass continuity follows the reduced ansatz. Sparse beam observations are dot products with specified beam directions and a separate visibility mask. General 3D incompressible flow, compliant walls, turbulence and patient boundary calibration are not claimed.
+
+### 5.5 Scientific learning (05)
+
+Compact PyTorch MLP and CNN baselines, truncated-complex-mode FNO with parallel spectral/local paths, branch–trunk DeepONet, chain-message-passing GNN and parametric PINNs are implemented. PINN loss combines solution error with a specified PDE residual weight and uses an exact endpoint construction. A data-only PINN comparison isolates the added residual term within this architecture. Training uses the same numerical cases and governing information, with representation-specific processing. GP uses a fixed RBF/white-noise kernel and a train-fitted parameter scaler; nearest and training-mean baselines contextualise accuracy. The FNO, DeepONet and GNN are educational 1D implementations, not claims of general-purpose 3D operators. References: [PINN](https://doi.org/10.1016/j.jcp.2018.10.045), [FNO](https://openreview.net/forum?id=c8P9NQVtmnO), [DeepONet](https://doi.org/10.1038/s42256-021-00302-5). No neural training has yet occurred.
+
+### 5.6 Radiotherapy and inverse calibration (06)
+
+Cumulative DVH is the weighted fraction at or above a threshold; differential bins report underflow/overflow; Dxx is the largest observed dose received by at least xx% of the structure, Vxx is the fraction receiving at least xx Gy. Selected first-order dispersion, fixed-bin entropy and within-mask axis gradients are illustrative dosiomics, not a validated clinical feature set. Separately, concentration follows a reaction–diffusion equation with logistic growth and zero-flux boundaries. Verify homogeneous logistic and diffusion-only conservation; use a bounded explicit step and independent refined numerical reference. Constrained least squares and a regular-grid interpolation surrogate recover diffusion and growth from sparse observations. A grid likelihood/prior defines the parameter posterior; predictive samples include specified noise. Simulations with a distinct perturbed growth law assess structural discrepancy and coverage. A radiation survival factor is explained mathematically but not fitted or used in treatment optimisation. There is no causal treatment-effect estimation or integration of dose and growth into a patient model.
 
 ## 6. Results and Comparative Analysis
 
-Not executed. No numerical, clinical or comparative results are available.
+**Full scientific results: pending execution.** No quantitative model performance, full numerical convergence tables, empirical dose measures or uncertainty coverage values have been reported. The independent development tests check specific mathematical identities, numerical approximations, interface invariants, small forward/backward passes and file behaviour. They do not replace the six full notebooks, GPU execution or clinical validation. Curated figures are editable conceptual diagrams; computed plots are generated separately from executed results.
 
 ## 7. Robustness, Uncertainty and Additional Analyses
 
-Test material parameters, boundary conditions, mesh/time discretisation, out-of-regime generalisation, sensitivity and inverse identifiability. Keep solver and measurement uncertainty distinct. No robustness or uncertainty results have yet been produced.
+Prespecified mesh/time refinement, stability, synthetic mask perturbation, material and loading sensitivity, pressure/viscosity/density/radius perturbation, OOD and resolution transfer, predictive uncertainty and discrepancy comparisons are included. Distinguish independent-case metrics from correlated mesh nodes or times. GP standard deviations are marginal under the specified kernel/noise assumptions; coverage is assessed, not guaranteed. Inverse posterior spread depends on likelihood, prior, resolution and model adequacy; inspect identifiability rather than asserting that a narrow interval proves correct physics. Additional multi-seed studies, independently acquired physical calibration, general 3D solver benchmarking and external clinical evidence are future work.
 
 ## 8. Current Outputs and Reproducibility
 
-No scientific outputs exist. Future stages write flat, stage-prefixed current files in `output/`, replace only their owned outputs on rerun, and consume compatible named upstream artefacts. Keep large/restricted data in permitted runtime caches. Record source release, split, physical units, configuration and code revision for final runs. Any MIP-to-MMAI exchange must use agreed versioned schemas, permitted identifiers, acquisition/availability time, geometry, units, QC, uncertainty and observed/estimated/simulated status. No exporter or consumer is implemented here.
+All expected outputs below are generated only at runtime. Stage-owned flat names support the existing ZIP recovery and atomic table/array/JSON/checkpoint replacement. Generated plots are separate from `images/`. Re-run only compatible producers and consumers; current files replace prior stage-owned files. Runtime packages and large/restricted inputs are not repository deliverables.
+
+| Stage | Current required inputs | Main outputs |
+|---|---|---|
+| 01 | None | `01_ode_errors.csv`, `01_poisson_errors.csv`, `01_heat_errors.csv`, `01_advection_metrics.csv`, `01_solver_cases.csv`, `01_solver_family_metrics.csv`, `01_solver_family.npz`, `01_solver_config.json` and plots |
+| 02 | None; optional explicitly permitted geometry | `02_shape_atlas.npz`, `02_shape_errors.csv`, `02_config.json`, `02_mask_surface.npz`, `02_surface_qc.csv`, `02_volume_mesh.npz`, `02_geometry_interface.json`, `02_volume_mesh_qc.csv` and plots |
+| 03 | `02_volume_mesh.npz`, `02_geometry_interface.json` | `03_fem_fields.npz`, `03_fem_qc.csv`, `03_mesh_refinement.csv`, `03_graded_bar_errors.csv`, `03_material_sensitivity.csv`, `03_nonlinear_iterations.csv`, `03_config.json`, `03_physics_export.json` and plots |
+| 04 | None | `04_flow_fields.npz`, `04_tube_refinement.csv`, `04_channel_errors.csv`, `04_vessel_geometry.npz`, `04_geometry_observation_qc.csv`, `04_flow_sensitivity.csv`, `04_config.json`, `04_physics_export.json` and plots |
+| 05 | `01_solver_family.npz`, `01_solver_config.json` | `05_validation_selection.csv`, `05_training_history.csv`, `05_case_metrics.csv`, `05_summary.csv`, `05_runtime.csv`, `05_gp_coverage.csv`, `05_resolution_metrics.csv`, `05_predictions.npz`, `05_config.json`, per-model checkpoints and plots |
+| 06 | None; optional explicitly permitted RT files | `06_synthetic_dose.npz`, `06_dose_metrics.csv`, `06_dvh.csv`, `06_reaction_time_refinement.csv`, `06_inverse_recovery.csv`, `06_inverse_starts.csv`, `06_inverse_grid.npz`, `06_posterior_parameters.csv`, `06_discrepancy_coverage.csv`, `06_config.json`, `06_physics_export.json` and plots |
+
+`mip09.mesh.v1` records synthetic domain, frame, SI units, element and boundary metadata with mesh QC. `mip09.physics.v1` records problem ID, quantity, value, units, frame, source, reference, method, simulated/estimated/observed status, QC and optional uncertainty; synthetic acquisition/availability times remain null. These are research interchange schemas for future compatible downstream analyses, not evidence of patient linkage or clinical integration. Use actual acquisition/available-at times and compatible versioned geometry when integrating any permitted real study. Do not export raw restricted data or identifiers. `allow_pickle=False` is used for portable numerical interfaces; PyTorch checkpoints must be loaded only from trusted sources.
+
+Dependencies are specified in [requirements.txt](requirements.txt). Shared setup, plotting, device and output-recovery helpers are reused without modification. [Independent tests](tests/test_mip09_science.py) can be run on CPU; optional NiBabel/pydicom disk readers need their own installed dependencies and appropriate permitted data. Follow [execution guidance](README.md#4-running-and-reviewing-the-study). Record exact commit and configuration for a final run.
 
 ## 9. Discussion, Limitations and Future Work
 
-Mechanical strength, physiological inference and treatment benefit require suitable independent references. DICOM-RT modelling does not establish causal treatment effects or clinical recommendations. Verify source access, reference adequacy, dependencies and compute before implementing each approved stage; a teaching-scale synthetic example does not validate a clinical task.
+The study supplies explicit implementations and controlled examples, not completed clinical benchmarks. Analytical verification is conditional on the simplified equation, domain and boundary assumptions. Surface QC is not proof of anatomical validity, mechanics fields are not fracture-risk estimates, and synthetic material and fluid relations lack independent physiological calibration. Reduced tube flow is not arbitrary 3D CFD. Operator learning compares one controlled Poisson family; external generalisation, matched real acquisitions and general clinical acceleration are unestablished. Simple RT geometries exclude more complex DICOM objects or contour topologies until independently verified. Inverse uncertainty and discrepancy require an appropriate observation/reference design and do not validate therapy. Future studies may use permitted independently referenced anatomy, calibrated materials, more general meshes/solvers and external measurement data with appropriate patient/donor/site grouping. No separate digital-twin project or causal-treatment pipeline is introduced.

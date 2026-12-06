@@ -9,8 +9,9 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code" / "src"))
 from foundation_processing import unit_scale, frequency_filter, make_phantom
-from foundation_segmentation import overlap, clean_mask
+from foundation_segmentation import overlap, clean_mask, watershed_labels
 from foundation_features import masked_glcm, roi_features, full_reference_quality
+from foundation_quality import reference_quality
 
 
 # ==================== 01. Controlled Numerical Behaviour =====================
@@ -46,6 +47,45 @@ class FoundationMethodsTests(unittest.TestCase):
         self.assertEqual(roi_features(image, mask, (.5, 2.))["area_mm2"], 64)
         self.assertEqual(full_reference_quality(image, image)["ssim"], 1)
         self.assertTrue(np.isinf(full_reference_quality(image, image)["psnr_db"]))
+
+
+    def test_nonfinite_intensity_and_physical_parameters(self):
+        image = np.ones((8, 8)) * 0.5
+        mask = np.ones_like(image, dtype=bool)
+        with self.assertRaises(ValueError):
+            unit_scale(image, np.nan, 1)
+        with self.assertRaises(ValueError):
+            roi_features(image, mask, (np.nan, 1))
+        with self.assertRaises(ValueError):
+            masked_glcm(image, mask, high=np.inf)
+
+    def test_zero_signal_reference_snr(self):
+        zero = np.zeros((8, 8))
+        one = np.ones_like(zero)
+        for quality in (full_reference_quality, reference_quality):
+            self.assertTrue(np.isneginf(quality(zero, one)["reference_snr_db"]))
+            self.assertTrue(np.isnan(quality(zero, zero)["reference_snr_db"]))
+            self.assertTrue(np.isposinf(quality(one, one)["reference_snr_db"]))
+
+    def test_watershed_covers_disconnected_and_border_foreground(self):
+        mask = np.zeros((64, 64), dtype=bool)
+        mask[22:42, 22:42] = True
+        mask[1:4, 1:4] = True
+        mask[0, 63] = True
+        labels, _ = watershed_labels(mask)
+        np.testing.assert_array_equal(labels > 0, mask)
+        self.assertEqual(len(np.unique(labels[mask])), 3)
+
+    def test_clean_mask_preserves_binary_semantics(self):
+        mask = np.zeros((16, 16), dtype=bool)
+        mask[:10, :10] = True
+        mask[15, 15] = True
+        # The disk removes unsupported square corners but retains the border ROI.
+        actual = clean_mask(mask)
+        self.assertEqual(actual.dtype, np.dtype(bool))
+        self.assertTrue(actual[0, 0])
+        self.assertFalse(actual[15, 15])
+        self.assertTrue(actual[5, 5])
 
 
 if __name__ == "__main__":

@@ -1,47 +1,53 @@
-# Medical Image Classification with CNNs and Vision Foundation Models
+# Medical Image Classification
 
-![Conceptual study workflow](images/study_overview.svg)
+![Conceptual MIP02 study workflow](images/study_overview.svg)
 
-This module introduces classical image descriptors, convolutional models and frozen pretrained vision encoders on colorectal tissue patch classification using PathMNIST. It uses a common publisher partition and preserves the distinction between development and independent-centre Test evaluation.
+MIP02 develops medical image classification from task definitions and classical features to convolutional networks, transfer learning, frozen vision encoders, hybrid representations and task-specific evaluation. The common benchmark is nine-class colorectal tissue patch classification. Three additional medical proxy datasets illustrate different target definitions without pooling incompatible tasks.
 
-**Status:** Extended educational and research implementation; full Colab execution and empirical results pending.
+**Status:** Blueprint V9 five-notebook implementation. Full Colab execution and empirical results are pending.
 
-**Detailed methods:** [Research methods and evidence](RESEARCH_METHODS_AND_EVIDENCE.md).
+**Detailed scientific methods:** [Research methods and evidence](RESEARCH_METHODS_AND_EVIDENCE.md).
 
 ## 1. Dataset and Experimental Protocol
 
-PathMNIST (MedMNIST+ 64-pixel RGB) has nine tissue classes. The publisher reports 89,996 Train, 10,004 Validation and 7,180 Test patches; the latter is drawn from a different clinical centre. These are published counts, not counts independently observed in this implementation. Patch indices are retained, not patient identifiers. Validation macro F1 determines model selection; Test is not used for tuning. Notebook 01 records channel statistics and exact image matches within and between development partitions without altering the publisher split. An exact-match audit does not establish patient-level independence.
+PathMNIST (MedMNIST+ 64-pixel RGB) is based on NCT-CRC-HE-100K and CRC-VAL-HE-7K. Published partition sizes are 89,996 Train, 10,004 Validation and 7,180 cross-centre Test patches; the implementation records observed counts at runtime. Official split-local indices and labels identify patches, not patients. Notebook 01 inspects development data, checks exact image matches and creates a task manifest. Test is first evaluated in Notebook 05, after model selection and calibration on Validation.
+
+Separate 28-pixel proxy tasks use PneumoniaMNIST (binary), ChestMNIST (multilabel) and RetinaMNIST (ordinal). BreastMNIST is inspected in the dataset catalogue only; it is an ultrasound dataset, not mammography. Each additional task uses its own publisher partitions, targets and metrics.
 
 ## 2. Experimental Programme
 
 | Notebook | Purpose |
 | --- | --- |
-| [01](code/notebooks/01_data_inspection_and_protocol.ipynb) | Download, inspect development data and record protocol |
-| [02](code/notebooks/02_cnn_and_transfer_learning.ipynb) | Class prior, HOG/colour logistic baseline, compact CNN and ResNet-18 fine-tuning |
-| [03](code/notebooks/03_vision_transformers_and_foundation_models.ipynb) | Frozen ViT-B/16 and DINOv2-S with linear classifiers |
-| [04](code/notebooks/04_comparative_evaluation_and_robustness.ipynb) | Validation selection, cross-centre Test, calibration, perturbations and selective prediction |
+| [01. Classification Foundations and Classical ML](code/notebooks/01_classification_foundations_and_classical_ml.ipynb) | Task definitions; dataset inspection and leakage checks; class prior; HOG, colour, moments and GLCM; logistic, SVM, Random Forest and XGBoost |
+| [02. Convolutional Neural Networks](code/notebooks/02_convolutional_neural_networks.ipynb) | Convolution and receptive fields; pooling, cross-entropy, backpropagation; compact PyTorch CNN with unweighted and Train-weighted losses |
+| [03. Advanced CNN and Transfer Learning](code/notebooks/03_advanced_cnn_and_transfer_learning.ipynb) | Residual, dense and efficient architectures; frozen versus fine-tuned ResNet-18, DenseNet-121 and EfficientNet-B0 |
+| [04. Vision Transformers and Hybrid Classification](code/notebooks/04_vision_transformers_and_hybrid_classification.ipynb) | Patch tokens and attention; frozen ViT-B/16 and DINOv2; ViT/CNN/moment hybrid; 25% head-label experiment |
+| [05. Advanced Classification and Comparative Evaluation](code/notebooks/05_advanced_classification_and_comparative_evaluation.ipynb) | Validation-selected model, calibration, frozen cross-centre Test, perturbations, error analysis, uncertainty and separate binary/multilabel/ordinal tasks |
 
 ## 3. Main Results
 
-No experiments have been executed for this version. Results will be populated from the saved numerical evidence, including mixed and negative findings.
+No empirical results have been generated for this version. The 16-candidate benchmark and the independent proxy tasks will be interpreted after actual execution, including negative findings, class imbalance and limitations.
 
 ## 4. Running and Reviewing the Study
 
-Open the notebooks in VS Code connected to a Google Colab kernel, or web Colab. Start at Notebook 01 and execute in order. A GPU is recommended for 02–04, particularly for full-dataset transformer feature extraction. The six-candidate study is a practical benchmark rather than an exhaustive model search. Specialist libraries are listed in [requirements.txt](requirements.txt). The setup cell uses a sparse checkout so legacy image data and model weights are not required. Existing checkouts are preserved; an existing sparse checkout is extended to include Classification. The setup helper fast-forwards a clean main branch; if tracked files are edited locally, it defers sync. Restart the kernel when changed module definitions require it; do not delete the runtime cache.
+Open in Google Colab or VS Code attached to a Colab kernel. Run 01 through 05 in order and review the outputs of each stage. CPU execution is possible for classical ML; GPU is strongly recommended for 02–05, especially frozen encoder extraction and CNN fine-tuning. The full benchmark is computationally substantial. Specialist dependencies are listed in [requirements.txt](requirements.txt).
 
-The official dataset is downloaded automatically to `/content/medical_image_cache/pathmnist` and reused during the same runtime. Checkpoints are saved in `/content/medical_image_cache/classification_checkpoints`. No dataset download to your computer is necessary. Set the environment variable `MEDICAL_IMAGE_CACHE` before setup to use another accessible durable location (e.g. mounted Drive). Data and weights are not published. If the runtime disconnects, restore the checkpoint directory from durable storage or rerun training; datasets can be re-downloaded. The output ZIP contains current tables and plots, not checkpoints. Keep the stage-owned CSVs and locally trained .pt and .joblib checkpoints together if the runtime may disconnect. The classical joblib file must be loaded only from trusted local storage.
+The checkout cell uses a sparse clone, extends existing sparse checkouts without deleting files and calls the shared environment setup. A clean main branch can be fast-forwarded by the shared sync helper. If local source edits prevent synchronisation, review the message and preserve the edits; restart the kernel when module definitions change.
 
-Notebook 02 and 03 read `01_protocol.csv`; Notebook 04 needs their Validation prediction files and saved checkpoints. Run the producing stage if an input is absent. Stage outputs replace current files. Avoid reselecting models after seeing Test outcomes.
+Data are acquired through the official MedMNIST downloader under `/content/medical_image_cache/`. The main benchmark uses `pathmnist/`; trained weights are held in `classification_v9_checkpoints/`. Set `MEDICAL_IMAGE_CACHE` before setup to use an accessible persistent location, such as mounted Drive. Never publish raw data, downloaded pretrained weights or locally fitted checkpoints by default. Load joblib files only from trusted local storage.
+
+Notebooks 02–04 consume the 01 task manifest; 04 also consumes the unweighted compact CNN checkpoint from 02. Notebook 05 reads the four Validation prediction tables, manifest and Train prior and restores all fitted models. Stage-specific CSV/PNG outputs are written to `output/`. The stage ZIP includes current evidence files, not weights; retain both the output tables and local checkpoints across runtime resets. Reacquire data or rerun the producing stage when a required file is missing. Do not reselect models after inspecting Test.
 
 ## 5. Files and Saved Outputs
 
-- [Notebooks](code/notebooks/) and [study modules](code/src/).
-- [Conceptual figures](images/).
-- `output/`: created at execution; current CSV and PNG evidence.
-- Local-only data and weights: runtime cache described above.
+- [Notebooks](code/notebooks/), [study-specific Python modules](code/src/), [scientific diagrams](images/) and [offline tests](tests/).
+- Stage 01: task manifest, dataset catalogue, class support, channel statistics, exact-match audit, Train prior and Validation evidence.
+- Stages 02–04: aligned Validation predictions, performance and per-class tables, training histories and plots; stage 04 additionally records resource and label efficiency.
+- Stage 05: Validation ranking and temperatures, Test predictions and metrics, exact-match audit, calibration, perturbations, risk–coverage, errors, exploratory paired interval and independent proxy-task predictions/metrics.
+- Local runtime cache: data and model checkpoints; not part of the repository evidence ZIP.
 
 ## 6. Interpretation and Scope
 
-The task classifies histology patches, not patients or clinical diagnoses. Official cross-centre Test offers a specific source-shift evaluation; patient-level independence and uncertainty are not established using the standard arrays. The DINOv2 encoder uses a pinned [model revision](https://huggingface.co/facebook/dinov2-small/tree/ed25f3a31f01632728cabb09d1542f84ab7b0056). The risk–coverage curve is descriptive, not a clinical abstention policy. Encoder resolution, pretraining and optimisation differ, so the comparison concerns configured pipelines rather than isolated architecture effects. Full transformer fine-tuning and clinical validation remain outside scope.
+A histology patch label is not a patient diagnosis. The official independent-centre Test represents a particular source shift, not a prospective or patient-level validation. Exact matching cannot detect all correlated or near-duplicate patches. Pretraining, architecture, input size and computational budgets differ; comparisons refer to the configured pipelines. The reduced-label experiment concerns the classification head only, not encoder pretraining or image acquisition. The hybrid reuses a Train-fitted CNN, so it is not an independent foundation-model experiment. Risk–coverage and patch bootstrap analyses are exploratory; no clinical referral rule, patient-level confidence interval or subgroup fairness claim follows.
 
-Sources: [MedMNIST+ official dataset](https://doi.org/10.5281/zenodo.10519652), [MedMNIST v2 paper](https://doi.org/10.1038/s41597-022-01721-8), [original colorectal histology dataset study](https://doi.org/10.1371/journal.pmed.1002730), [DINOv2](https://github.com/facebookresearch/dinov2), [Torchvision models](https://pytorch.org/vision/stable/models.html). PathMNIST is distributed under CC BY 4.0; repository code licensing does not replace dataset or pretrained-weight terms.
+Sources: [MedMNIST](https://medmnist.com/), [MedMNIST+](https://doi.org/10.5281/zenodo.10519652), [MedMNIST v2 paper](https://doi.org/10.1038/s41597-022-01721-8), [original colorectal histology study](https://doi.org/10.1371/journal.pmed.1002730), [DINOv2](https://github.com/facebookresearch/dinov2), [Torchvision](https://pytorch.org/vision/stable/models.html). Verify each dataset and pretrained-weight licence; the repository code licence does not supersede them.

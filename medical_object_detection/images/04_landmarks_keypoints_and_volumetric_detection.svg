@@ -1,0 +1,188 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc">
+  <title id="title">MIP04.04 | Anatomical Landmarks, Keypoints and Volumetric Detection</title>
+  <desc id="desc">Independent 2D and 3D localisation tasks with physical-coordinate evidence. Conceptual scientific workflow, not measured evidence.</desc>
+  
+  <defs>
+    <marker id="arr" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto">
+      <path d="M0 0 L6 3 L0 6 Z" fill="#245E9D"/>
+    </marker>
+    <style>text { font-family: DejaVu Sans, Arial, sans-serif; font-weight: 400; }
+.figure-title { font-size:23px; font-weight:700; fill:#173453; }
+.subtitle { font-size:15px; fill:#54738A; }
+.source-heading { font-size:11.5px; font-weight:700; fill:#53738A; }
+.source-label { font-size:13px; fill:#173453; }
+.context-heading { font-size:15px; font-weight:700; fill:#173453; }
+.context-body { font-size:13.5px; fill:#506C7E; }
+.section-label { font-size:13.2px; font-weight:700; fill:#FFFFFF; }
+.focus-heading { font-size:16.5px; font-weight:700; fill:#173453; }
+.focus-body { font-size:13.1px; fill:#506C7E; }
+.qualification { font-size:11.5px; font-weight:700; fill:#506C7E; }
+.card-heading { font-size:13.5px; font-weight:700; fill:#FFFFFF; }
+.card-body { font-size:12.1px; fill:#506C7E; }
+.chart-label { font-size:11.8px; fill:#506C7E; }
+.scientific-note { font-size:12.1px; font-weight:700; fill:#173453; }
+.workflow-id { font-size:12.5px; font-weight:700; fill:#506C7E; }
+.workflow-heading { font-size:15px; font-weight:700; fill:#173453; }
+.workflow-body { font-size:12.1px; fill:#506C7E; }
+.terminal-id { font-size:12.5px; font-weight:700; fill:#DBF2EF; }
+.terminal-heading { font-size:15px; font-weight:700; fill:#FFFFFF; }
+.terminal-body { font-size:12.1px; fill:#DBF2EF; }
+.footer { font-size:13.3px; fill:#54738A; }</style>
+  </defs>
+  <rect id="canvas" x="0" y="0" width="1700" height="816" rx="20" fill="#F4F9FD"/>
+  <g id="band-0-header">
+    <text id="text-001" x="30" y="38" class="figure-title" data-container="canvas">MIP04.04 | Anatomical Landmarks, Keypoints and Volumetric Detection</text>
+    <text id="text-002" x="30" y="67" class="subtitle" data-container="canvas">Independent 2D and 3D localisation tasks with physical-coordinate evidence</text>
+  </g>
+  <g id="band-1-context">
+    <rect id="context-container" x="24" y="84" width="1652" height="160" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+    
+    <g id="source-schematic" data-slot="replace-for-actual-data-source">
+      <g transform="translate(54 119)"><rect x="0" y="0" width="85" height="100" rx="6" fill="#F7FAFD" stroke="#245E9D" stroke-width="1.6"/><circle cx="26" cy="28" r="5" fill="#176363"/><circle cx="59" cy="68" r="5" fill="#D88A38"/><text x="42" y="91" class="chart-label" text-anchor="middle">Schematic</text></g>
+      <text id="text-003" x="153" y="110" class="source-heading" data-container="context-container">Spatial phantoms</text>
+      <text id="text-004" x="153" y="157" class="source-label" data-container="context-container">Ordered 2D landmarks</text>
+      <text id="text-005" x="153" y="182" class="source-label" data-container="context-container">Anisotropic 3D volumes</text>
+      <text id="text-006" x="153" y="207" class="source-label" data-container="context-container">Rare-particle control</text>
+    </g>
+    <g id="context-module-1">
+      <text id="text-007" x="358" y="115" class="context-heading" data-container="context-container">2D landmarks</text>
+      <text id="text-008" x="358" y="148" class="context-body" data-container="context-container">Bright and dark targets</text>
+      <text id="text-009" x="358" y="174" class="context-body" data-container="context-container">Heatmaps / direct coordinates</text>
+      <text id="text-010" x="358" y="200" class="context-body" data-container="context-container">PCK and orientation</text>
+    </g>
+    <g id="context-module-2">
+      <text id="text-011" x="690" y="115" class="context-heading" data-container="context-container">3D centres</text>
+      <text id="text-012" x="690" y="148" class="context-body" data-container="context-container">Voxel and world coordinates</text>
+      <text id="text-013" x="690" y="174" class="context-body" data-container="context-container">Template / heatmap detection</text>
+      <text id="text-014" x="690" y="200" class="context-body" data-container="context-container">Physical-distance matching</text>
+    </g>
+    <g id="context-module-3">
+      <text id="text-015" x="1020" y="115" class="context-heading" data-container="context-container">Independent sources</text>
+      <text id="text-016" x="1020" y="148" class="context-body" data-container="context-container">VerSe CT / mask adapter</text>
+      <text id="text-017" x="1020" y="174" class="context-body" data-container="context-container">Cryo-ET point adapter</text>
+      <text id="text-018" x="1020" y="200" class="context-body" data-container="context-container">Authorised external manifest</text>
+    </g>
+    <g id="context-module-4">
+      <text id="text-019" x="1360" y="115" class="context-heading" data-container="context-container">Units and uncertainty</text>
+      <text id="text-020" x="1360" y="148" class="context-body" data-container="context-container">Pixels, millimetres, angstroms</text>
+      <text id="text-021" x="1360" y="174" class="context-body" data-container="context-container">Local heatmap spread</text>
+      <text id="text-022" x="1360" y="200" class="context-body" data-container="context-container">Never pool incompatible units</text>
+    </g>
+  </g>
+  <g id="band-2-analysis">
+    <rect id="analysis-container" x="24" y="258" width="1652" height="314" rx="16" fill="#EDF6FB" stroke="#B4CFE0" stroke-width="1.5"/>
+    <g id="analysis-focus">
+      <rect id="section-label-box" x="38" y="272" width="238" height="32" rx="9" fill="#173453" stroke="#173453" stroke-width="1.5"/>
+      <text id="text-023" x="157" y="293" class="section-label" text-anchor="middle" data-container="section-label-box">SPATIAL LOCALISATION</text>
+      <rect id="focus-card" x="38" y="312" width="238" height="215" rx="10" fill="#F7FAFD" stroke="#DFEAF0" stroke-width="1.5"/>
+      <text id="text-024" x="54" y="344" class="focus-heading" data-container="focus-card">Points and volumes</text>
+      <text id="text-025" x="54" y="389" class="focus-body" data-container="focus-card">Decode spatial predictions</text>
+      <text id="text-026" x="54" y="416" class="focus-body" data-container="focus-card">Map via physical affine</text>
+      <text id="text-027" x="54" y="443" class="focus-body" data-container="focus-card">Match by defined tolerance</text>
+      <text id="text-028" x="54" y="470" class="focus-body" data-container="focus-card">Measure missed targets</text>
+      <text id="text-029" x="54" y="508" class="qualification" data-container="focus-card">Synthetic evidence only</text>
+    </g>
+    
+    <g id="evidence-panel-1">
+      <rect id="evidence-card-1" x="292" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+      <path id="evidence-header-1" d="M303 272 H605 Q616 272 616 283 V305 H292 V283 Q292 272 303 272 Z" fill="#174B70"/>
+      <text id="text-030" x="454.0" y="294" class="card-heading" text-anchor="middle" data-container="evidence-card-1">Ordered 2D landmarks</text>
+      <g id="evidence-content-1"><g transform="translate(454 319)"><rect x="-83" y="4" width="166" height="106" rx="3" fill="#F7FAFD" stroke="#7298B0" stroke-width="1.6"/><circle cx="-38" cy="31" r="5" fill="#176363"/><path d="M-46 31 L-30 31" fill="none" stroke="#D88A38" stroke-width="1.7"/><path d="M-38 23 L-38 39" fill="none" stroke="#D88A38" stroke-width="1.7"/><circle cx="42" cy="78" r="5" fill="#176363"/><path d="M34 78 L50 78" fill="none" stroke="#D88A38" stroke-width="1.7"/><path d="M42 70 L42 86" fill="none" stroke="#D88A38" stroke-width="1.7"/><text x="0" y="129" class="chart-label" text-anchor="middle">Ordered reference points</text></g><text x="454" y="472" class="card-body" text-anchor="middle">Gaussian supervision per point</text><text x="454" y="490" class="card-body" text-anchor="middle">Heatmap peak or direct xy</text><text x="454" y="508" class="card-body" text-anchor="middle">PCK at 3 and 5 pixels</text></g>
+    </g>
+    <g id="evidence-panel-2">
+      <rect id="evidence-card-2" x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+      <path id="evidence-header-2" d="M641 272 H943 Q954 272 954 283 V305 H630 V283 Q630 272 641 272 Z" fill="#174B70"/>
+      <text id="text-034" x="792.0" y="294" class="card-heading" text-anchor="middle" data-container="evidence-card-2">Heatmap localisation</text>
+      <g id="evidence-content-2"><g transform="translate(792 319)"><rect x="-83" y="4" width="166" height="106" rx="3" fill="#F7FAFD" stroke="#7298B0" stroke-width="1.6"/><circle cx="-38" cy="31" r="24" fill="#BBDDDD" stroke="#7298B0" opacity=".7"/><circle cx="-38" cy="31" r="17" fill="#BBDDDD" stroke="#7298B0" opacity=".7"/><circle cx="-38" cy="31" r="9" fill="#BBDDDD" stroke="#7298B0" opacity=".7"/><circle cx="-38" cy="31" r="5" fill="#176363"/><path d="M-46 31 L-30 31" fill="none" stroke="#D88A38" stroke-width="1.7"/><path d="M-38 23 L-38 39" fill="none" stroke="#D88A38" stroke-width="1.7"/><circle cx="42" cy="78" r="24" fill="#BBDDDD" stroke="#7298B0" opacity=".7"/><circle cx="42" cy="78" r="17" fill="#BBDDDD" stroke="#7298B0" opacity=".7"/><circle cx="42" cy="78" r="9" fill="#BBDDDD" stroke="#7298B0" opacity=".7"/><circle cx="42" cy="78" r="5" fill="#176363"/><path d="M34 78 L50 78" fill="none" stroke="#D88A38" stroke-width="1.7"/><path d="M42 70 L42 86" fill="none" stroke="#D88A38" stroke-width="1.7"/><text x="0" y="129" class="chart-label" text-anchor="middle">Gaussian response / peak</text></g><text x="792" y="472" class="card-body" text-anchor="middle">Weighted soft-target BCE</text><text x="792" y="490" class="card-body" text-anchor="middle">Peak score and spatial spread</text><text x="792" y="508" class="card-body" text-anchor="middle">Spread is not calibrated</text></g>
+    </g>
+    <g id="evidence-panel-3">
+      <rect id="evidence-card-3" x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+      <path id="evidence-header-3" d="M979 272 H1281 Q1292 272 1292 283 V305 H968 V283 Q968 272 979 272 Z" fill="#174B70"/>
+      <text id="text-038" x="1130.0" y="294" class="card-heading" text-anchor="middle" data-container="evidence-card-3">Voxel-to-world geometry</text>
+      <g id="evidence-content-3"><g transform="translate(1130 319)"><rect x="-62" y="26" width="89" height="77" rx="0" fill="#EAF3FA" stroke="#245E9D" stroke-width="1.6"/><path d="M-62 26 L-25 3 H64 L27 26 M27 26 L64 3 V80 L27 103 M-62 103 L-25 80 H64" fill="none" stroke="#7298B0" stroke-width="1.7"/><circle cx="-13" cy="61" r="5" fill="#176363"/><path d="M-62 103 L-98 103" fill="none" stroke="#245E9D" stroke-width="1.7" marker-end="url(#arr)"/><path d="M-62 103 L-62 7" fill="none" stroke="#245E9D" stroke-width="1.7" marker-end="url(#arr)"/><path d="M27 103 L80 70" fill="none" stroke="#245E9D" stroke-width="1.7" marker-end="url(#arr)"/><text x="-103" y="117" class="chart-label" text-anchor="middle">x</text><text x="-69" y="6" class="chart-label" text-anchor="middle">z</text><text x="86" y="67" class="chart-label" text-anchor="middle">y</text><text x="0" y="129" class="chart-label" text-anchor="middle">Voxel grid and spatial axes</text></g><text x="1130" y="472" class="card-body" text-anchor="middle">Affine maps xyz to physical space</text><text x="1130" y="490" class="card-body" text-anchor="middle">Anisotropic spacing matters</text><text x="1130" y="508" class="card-body" text-anchor="middle">Support boxes are not segmentations</text></g>
+    </g>
+    <g id="evidence-panel-4">
+      <rect id="evidence-card-4" x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+      <path id="evidence-header-4" d="M1317 272 H1651 Q1662 272 1662 283 V305 H1306 V283 Q1306 272 1317 272 Z" fill="#174B70"/>
+      <text id="text-042" x="1484.0" y="294" class="card-heading" text-anchor="middle" data-container="evidence-card-4">Rare-particle localisation</text>
+      <g id="evidence-content-4"><g transform="translate(1484 319)"><rect x="-83" y="4" width="166" height="106" rx="3" fill="#F7FAFD" stroke="#7298B0" stroke-width="1.6"/><circle cx="-48" cy="26" r="5" fill="#176363"/><path d="M-56 26 L-40 26" fill="none" stroke="#D88A38" stroke-width="1.7"/><path d="M-48 18 L-48 34" fill="none" stroke="#D88A38" stroke-width="1.7"/><circle cx="29" cy="78" r="5" fill="#176363"/><path d="M21 78 L37 78" fill="none" stroke="#D88A38" stroke-width="1.7"/><path d="M29 70 L29 86" fill="none" stroke="#D88A38" stroke-width="1.7"/><text x="0" y="129" class="chart-label" text-anchor="middle">Sparse known synthetic centres</text></g><text x="1484" y="472" class="card-body" text-anchor="middle">Sparse centres and empty volumes</text><text x="1484" y="490" class="card-body" text-anchor="middle">Template response or 3D heatmap</text><text x="1484" y="508" class="card-body" text-anchor="middle">FROC and physical-distance errors</text></g>
+    </g>
+    <g id="optional-scientific-note" data-optional="true">
+      <rect id="note-strip" x="301" y="540" width="1064" height="25" rx="12" fill="#E0F2EC" stroke="#D3EAE2" stroke-width="1.5"/>
+      <circle cx="324" cy="552" r="9" fill="#23749A"/>
+      <text id="text-046" x="324" y="556" class="scientific-note" text-anchor="middle" style="fill:#FFFFFF; font-size:12px">i</text>
+      <text id="text-047" x="342" y="556" class="scientific-note" data-container="note-strip">Method schematic; all original-data metrics and performance conclusions are pending execution.</text>
+    </g>
+  </g>
+  
+  <g id="band-3-workflow">
+    <rect id="workflow-container" x="24" y="588" width="1652" height="174" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+    <g id="workflow-input">
+      <rect id="workflow-node-0" x="38" y="613" width="208" height="132" rx="15" fill="#173453" stroke="#173453" stroke-width="1.8"/>
+      <text id="text-048" x="142" y="636" class="terminal-id" text-anchor="middle" data-container="workflow-node-0">INPUT</text>
+      <text id="text-049" x="142" y="662" class="terminal-heading" text-anchor="middle" data-container="workflow-node-0">Input</text>
+      <text id="text-050" x="142" y="684" class="terminal-body" text-anchor="middle" data-container="workflow-node-0">Independent phantoms</text>
+      <text id="text-051" x="142" y="704" class="terminal-body" text-anchor="middle" data-container="workflow-node-0">Known spatial targets</text>
+      <text id="text-052" x="142" y="724" class="terminal-body" text-anchor="middle" data-container="workflow-node-0">Optional authorised sources</text>
+    </g>
+    <path id="workflow-connector-0" d="M252 679 H266" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-1">
+      <rect id="workflow-node-1" x="274" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-053" x="378" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-1">01</text>
+      <text id="text-054" x="378" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-1">Represent</text>
+      <text id="text-055" x="378" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-1">Point and heatmap targets</text>
+      <text id="text-056" x="378" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-1">Voxel / physical geometry</text>
+      <text id="text-057" x="378" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-1">Separate task units</text>
+    </g>
+    <path id="workflow-connector-1" d="M488 679 H502" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-2">
+      <rect id="workflow-node-2" x="510" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-058" x="614" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-2">02</text>
+      <text id="text-059" x="614" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-2">Partition</text>
+      <text id="text-060" x="614" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-2">Independent seed groups</text>
+      <text id="text-061" x="614" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-2">Training / Validation / Test</text>
+      <text id="text-062" x="614" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-2">External group checks</text>
+    </g>
+    <path id="workflow-connector-2" d="M724 679 H738" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-3">
+      <rect id="workflow-node-3" x="746" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-063" x="850" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-3">03</text>
+      <text id="text-064" x="850" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-3">Fit</text>
+      <text id="text-065" x="850" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-3">Coordinate / heatmap nets</text>
+      <text id="text-066" x="850" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-3">Template baseline</text>
+      <text id="text-067" x="850" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-3">Validation loss</text>
+    </g>
+    <path id="workflow-connector-3" d="M960 679 H974" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-4">
+      <rect id="workflow-node-4" x="982" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-068" x="1086" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-4">04</text>
+      <text id="text-069" x="1086" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-4">Decode</text>
+      <text id="text-070" x="1086" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-4">Peaks and coordinates</text>
+      <text id="text-071" x="1086" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-4">Physical transformation</text>
+      <text id="text-072" x="1086" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-4">Match with tolerance</text>
+    </g>
+    <path id="workflow-connector-4" d="M1196 679 H1210" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-5">
+      <rect id="workflow-node-5" x="1218" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-073" x="1322" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-5">05</text>
+      <text id="text-074" x="1322" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-5">Evaluate</text>
+      <text id="text-075" x="1322" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-5">PCK and distance</text>
+      <text id="text-076" x="1322" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-5">3D FROC and misses</text>
+      <text id="text-077" x="1322" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-5">Spread and support IoU</text>
+    </g>
+    <path id="workflow-connector-5" d="M1432 679 H1446" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-output">
+      <rect id="workflow-node-6" x="1454" y="613" width="208" height="132" rx="15" fill="#176363" stroke="#176363" stroke-width="1.8"/>
+      <text id="text-078" x="1558" y="636" class="terminal-id" text-anchor="middle" data-container="workflow-node-6">OUTPUT</text>
+      <text id="text-079" x="1558" y="662" class="terminal-heading" text-anchor="middle" data-container="workflow-node-6">Evidence</text>
+      <text id="text-080" x="1558" y="684" class="terminal-body" text-anchor="middle" data-container="workflow-node-6">04 spatial artefacts</text>
+      <text id="text-081" x="1558" y="704" class="terminal-body" text-anchor="middle" data-container="workflow-node-6">Separate task summaries</text>
+      <text id="text-082" x="1558" y="724" class="terminal-body" text-anchor="middle" data-container="workflow-node-6">No clinical validation</text>
+    </g>
+  </g>
+  
+  <g id="band-4-summary">
+    <text id="text-083" x="30" y="792" class="footer" data-container="canvas">Synthetic controls establish known-reference methodology; real-volume adapters require verified data, annotation and units.</text>
+  </g>
+</svg>

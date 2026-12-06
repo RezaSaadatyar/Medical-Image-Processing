@@ -1,3 +1,5 @@
-# Study-specific package already specified by the preserved notebooks.
+# Use the existing compatible Colab PyTorch/CUDA runtime; install missing packages only.
 -r ../requirements.txt
-medmnist==3.0.2
+scikit-image>=0.20
+# Optional legacy crop-level proxy only (not used by the default six notebooks):
+# medmnist==3.0.2

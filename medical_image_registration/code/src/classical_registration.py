@@ -14,6 +14,8 @@ def registration_method(iterations, metric="correlation"):
     reg = sitk.ImageRegistrationMethod()
     if metric == "correlation":
         reg.SetMetricAsCorrelation()
+    elif metric == "ssd":
+        reg.SetMetricAsMeanSquares()
     elif metric == "mi":
         reg.SetMetricAsMattesMutualInformation(32)
     else:
@@ -39,21 +41,28 @@ def rigid_transform(fixed, moving, metric="correlation"):
     method.Execute(fixed, moving)
     return rigid
 
-def affine_transform(fixed, moving, rigid):
+def affine_transform(fixed, moving, rigid, metric="correlation"):
     affine = sitk.AffineTransform(3)
     affine.SetCenter(rigid.GetCenter())
     affine.SetMatrix(rigid.GetMatrix())
     affine.SetTranslation(rigid.GetTranslation())
-    method = registration_method(100)
+    method = registration_method(100, metric)
     method.SetInitialTransform(affine, inPlace=True)
     method.Execute(fixed, moving)
     return affine
 
 # =============== 02. Local Deformation after Affine Alignment ================
-def bspline_transform(fixed, moving, affine):
+def bspline_transform(fixed, moving, affine, metric="correlation"):
     spline = sitk.BSplineTransformInitializer(fixed, [4,4,4], order=3)
     reg = sitk.ImageRegistrationMethod()
-    reg.SetMetricAsCorrelation()
+    if metric == "mi":
+        reg.SetMetricAsMattesMutualInformation(32)
+    elif metric == "correlation":
+        reg.SetMetricAsCorrelation()
+    elif metric == "ssd":
+        reg.SetMetricAsMeanSquares()
+    else:
+        raise ValueError(metric)
     reg.SetInterpolator(sitk.sitkLinear)
     reg.SetShrinkFactorsPerLevel([2,1])
     reg.SetSmoothingSigmasPerLevel([1,0])
@@ -79,23 +88,41 @@ def demons_transform(fixed, moving, affine):
     return sitk.CompositeTransform([affine, local])
 
 # ======================== 03. Common Field Interface =========================
-def classical_field(name, case):
+def classical_field(name, case, metric="correlation", return_transform=False):
     started = perf_counter()
     if name == "identity":
-        return identity_field(case["fixed"].shape), perf_counter()-started
+        field = identity_field(case["fixed"].shape)
+        elapsed = perf_counter()-started
+        return (field, elapsed, sitk.Transform(3, sitk.sitkIdentity)) if return_transform else (field, elapsed)
     fixed, moving = as_sitk(case["fixed"],case), as_sitk(case["moving"],case)
-    rigid = rigid_transform(fixed,moving)
+    rigid = rigid_transform(fixed,moving,metric)
     if name == "rigid":
         transform = rigid
     else:
-        affine = affine_transform(fixed,moving,rigid)
+        affine = affine_transform(fixed,moving,rigid,metric)
         if name == "affine":
             transform = affine
         elif name == "bspline":
-            transform = bspline_transform(fixed,moving,affine)
+            transform = bspline_transform(fixed,moving,affine,metric)
         elif name == "demons":
+            if metric != "correlation":
+                raise ValueError("Demons requires comparable intensities.")
             transform = demons_transform(fixed,moving,affine)
         else:
             raise ValueError(name)
     field = sitk_field(transform,fixed)
-    return field, perf_counter()-started
+    elapsed = perf_counter()-started
+    return (field, elapsed, transform) if return_transform else (field, elapsed)
+
+
+# =================== 04. Recover Physical Affine Matrices ====================
+def homogeneous_from_transform(transform):
+    """Recover the physical matrix of a linear SimpleITK transform."""
+    if not transform.IsLinear():
+        raise ValueError("Nonlinear transform cannot be represented by one affine.")
+    origin = np.asarray(transform.TransformPoint((0., 0., 0.)))
+    a = np.eye(4)
+    a[:3, 3] = origin
+    for j in range(3):
+        a[:3, j] = np.asarray(transform.TransformPoint(tuple(np.eye(3)[j]))) - origin
+    return a

@@ -2,3 +2,4 @@
 # The root file supplies common scientific and notebook dependencies.
 -r ../requirements.txt
 nibabel>=5,<6
+opencv-python-headless>=4.8,<5

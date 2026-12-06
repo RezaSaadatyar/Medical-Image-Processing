@@ -16,14 +16,24 @@ def seed_region(image, seed, tolerance=0.12):
 def watershed_labels(mask):
     """Split touching foreground using distance maxima as provisional markers."""
     mask = np.asarray(mask, dtype=bool)
+    if mask.ndim != 2 or not mask.size:
+        raise ValueError("Expected a non-empty 2D mask.")
     distance = ndi.distance_transform_edt(mask)
+    components = measure.label(mask, connectivity=1)
     peaks = feature.peak_local_max(distance, min_distance=14,
-                                   labels=mask.astype(np.uint8))
+                                   labels=components, exclude_border=False)
     markers = np.zeros(mask.shape, dtype=np.int32)
     for i, (r, c) in enumerate(peaks, start=1):
         markers[r, c] = i
-    if mask.any() and not markers.any():
-        raise ValueError("Foreground exists but no watershed marker found.")
+    # Every connected foreground component needs at least one marker.
+    next_label = len(peaks) + 1
+    for component in measure.regionprops(components):
+        coords = component.coords
+        rr, cc = coords.T
+        if not markers[rr, cc].any():
+            r, c = coords[np.argmax(distance[rr, cc])]
+            markers[r, c] = next_label
+            next_label += 1
     return segmentation.watershed(-distance, markers, mask=mask), distance
 
 # ================ 02. Binary Overlap and Region Measurements =================
@@ -46,8 +56,8 @@ def overlap(reference, estimate):
 def clean_mask(mask):
     """Apply a fixed disk opening/closing and remove very small components."""
     foot = morphology.disk(2)
-    opened = morphology.binary_opening(mask, foot)
-    closed = morphology.binary_closing(opened, foot)
+    opened = morphology.opening(np.asarray(mask, dtype=bool), foot, mode="ignore")
+    closed = morphology.closing(opened, foot, mode="ignore")
     # Explicit area filtering avoids version-specific size parameter semantics.
     labels = measure.label(closed, connectivity=1)
     sizes = np.bincount(labels.ravel())

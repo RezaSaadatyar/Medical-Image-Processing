@@ -1,0 +1,55 @@
+# ==================== Presented by: Reza Saadatyar (2026) ====================
+"""Binary logit losses with defined reductions and sparse-label support."""
+
+import torch
+from torch.nn import functional as F
+from scipy import ndimage as ndi
+import numpy as np
+
+# ==================== 01. Region and boundary objectives =====================
+def loss_value(logits,target,kind="bce_dice",valid=None):
+    """Input and target N,1,...; binary float target, never pre-sigmoid logits."""
+    if isinstance(logits,(tuple,list)):
+        return sum(loss_value(z,target,kind,valid) for z in logits)/len(logits)
+    if logits.shape!=target.shape:
+        raise ValueError("Logit and target grids differ.")
+    z,y=logits.float(),target.float()
+    p=z.sigmoid()
+    if valid is not None:
+        if valid.shape!=target.shape or not bool(valid.any()):
+            raise ValueError("Sparse loss requires observed labels.")
+        z,y,p=z[valid],y[valid],p[valid]
+    bce=F.binary_cross_entropy_with_logits(z,y)
+    if kind=="bce": return bce
+    if kind=="ce":
+        # Equivalent binary softmax CE with background logit fixed at zero.
+        return F.cross_entropy(torch.cat([torch.zeros_like(z),z],dim=1),y[:,0].long())
+    if kind=="focal":
+        pt=p*y+(1-p)*(1-y)
+        weight=.75*y+.25*(1-y)
+        return (weight*(1-pt).square()*F.binary_cross_entropy_with_logits(z,y,reduction="none")).mean()
+    axes=tuple(range(1,y.ndim))
+    if not axes:
+        axes=(0,)
+    tp=(p*y).sum(dim=axes)
+    fp=(p*(1-y)).sum(dim=axes)
+    fn=((1-p)*y).sum(dim=axes)
+    dice=(2*tp+1e-6)/(2*tp+fp+fn+1e-6)
+    if kind=="dice": return 1-dice.mean()
+    if kind=="tversky":
+        return 1-((tp+1e-6)/(tp+.3*fp+.7*fn+1e-6)).mean()
+    if kind=="boundary":
+        if valid is not None:
+            raise ValueError("Boundary loss requires dense labels.")
+        distances=[]
+        for mask in y.detach().cpu().numpy()[:,0]:
+            if mask.any() and not mask.all():
+                d=ndi.distance_transform_edt(~mask.astype(bool))-ndi.distance_transform_edt(mask.astype(bool))
+                d=d/max(1,np.abs(d).max())
+            else:
+                d=np.zeros_like(mask)
+            distances.append(d)
+        d=torch.as_tensor(np.stack(distances)[:,None],device=p.device,dtype=p.dtype)
+        return bce+(1-dice.mean())+.1*(p*d).mean()
+    if kind=="bce_dice": return bce+1-dice.mean()
+    raise ValueError(f"Unknown objective: {kind}")

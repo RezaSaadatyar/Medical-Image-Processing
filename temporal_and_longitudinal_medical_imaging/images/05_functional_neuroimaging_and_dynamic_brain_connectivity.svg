@@ -1,0 +1,188 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc">
+  <title id="title">05 | FUNCTIONAL NEUROIMAGING AND DYNAMIC BRAIN CONNECTIVITY</title>
+  <desc id="desc">MIP06.05 · Regional BOLD, aligned nuisance QC, contiguous windows, cross-spectral nulls and CVR lag. Conceptual scientific illustration; no measured performance.</desc>
+  
+  <defs>
+    <marker id="arr" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto">
+      <path d="M0 0 L6 3 L0 6 Z" fill="#245E9D"/>
+    </marker>
+    <style>text { font-family: DejaVu Sans, Arial, sans-serif; font-weight: 400; }
+.figure-title { font-size:23px; font-weight:700; fill:#173453; }
+.subtitle { font-size:15px; fill:#54738A; }
+.source-heading { font-size:11.5px; font-weight:700; fill:#53738A; }
+.source-label { font-size:13px; fill:#173453; }
+.context-heading { font-size:15px; font-weight:700; fill:#173453; }
+.context-body { font-size:13.5px; fill:#506C7E; }
+.section-label { font-size:13.2px; font-weight:700; fill:#FFFFFF; }
+.focus-heading { font-size:16.5px; font-weight:700; fill:#173453; }
+.focus-body { font-size:13.1px; fill:#506C7E; }
+.qualification { font-size:11.5px; font-weight:700; fill:#506C7E; }
+.card-heading { font-size:13.5px; font-weight:700; fill:#FFFFFF; }
+.card-body { font-size:12.1px; fill:#506C7E; }
+.chart-label { font-size:11.8px; fill:#506C7E; }
+.scientific-note { font-size:12.1px; font-weight:700; fill:#173453; }
+.workflow-id { font-size:12.5px; font-weight:700; fill:#506C7E; }
+.workflow-heading { font-size:15px; font-weight:700; fill:#173453; }
+.workflow-body { font-size:12.1px; fill:#506C7E; }
+.terminal-id { font-size:12.5px; font-weight:700; fill:#DBF2EF; }
+.terminal-heading { font-size:15px; font-weight:700; fill:#FFFFFF; }
+.terminal-body { font-size:12.1px; fill:#DBF2EF; }
+.footer { font-size:13.3px; fill:#54738A; }</style>
+  </defs>
+  <rect id="canvas" x="0" y="0" width="1700" height="816" rx="20" fill="#F4F9FD"/>
+  <g id="band-0-header">
+    <text id="text-001" x="30" y="38" class="figure-title" data-container="canvas">05 | FUNCTIONAL NEUROIMAGING AND DYNAMIC BRAIN CONNECTIVITY</text>
+    <text id="text-002" x="30" y="67" class="subtitle" data-container="canvas">MIP06.05 · Regional BOLD, aligned nuisance QC, contiguous windows, cross-spectral nulls and CVR lag</text>
+  </g>
+  <g id="band-1-context">
+    <rect id="context-container" x="24" y="84" width="1652" height="160" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+    
+    <g id="source-schematic" data-slot="replace-for-actual-data-source">
+      <rect x="50" y="125" width="90" height="94" rx="4" fill="#F7FAFD" stroke="#7298B0" stroke-width="1.5"/><ellipse cx="95" cy="172" rx="31.499999999999996" ry="31.96" fill="#D9E7F1" stroke="#7298B0" stroke-width="1.5"/><path d="M95 143.8 L95 200.2" fill="none" stroke="#7298B0" stroke-width="1" stroke-linecap="round"/><path d="M65 219 L125 219" fill="none" stroke="#66879D" stroke-width="1.8" stroke-linecap="round"/><path d="M79 212 L79 225" fill="none" stroke="#245E9D" stroke-width="1.8" stroke-linecap="round"/><path d="M102 212 L102 225" fill="none" stroke="#245E9D" stroke-width="1.8" stroke-linecap="round"/>
+      <text id="text-003" x="153" y="110" class="source-heading" data-container="context-container">BOLD SOURCE</text>
+      <text id="text-004" x="153" y="157" class="source-label" data-container="context-container">4D fMRI volumes</text>
+      <text id="text-005" x="153" y="182" class="source-label" data-container="context-container">Regional atlas</text>
+      <text id="text-006" x="153" y="207" class="source-label" data-container="context-container">TR in seconds</text>
+    </g>
+    <g id="context-module-1">
+      <text id="text-007" x="358" y="115" class="context-heading" data-container="context-container">Acquisition</text>
+      <text id="text-008" x="358" y="148" class="context-body" data-container="context-container">Rest or task BOLD</text>
+      <text id="text-009" x="358" y="174" class="context-body" data-container="context-container">Haemodynamic delay</text>
+      <text id="text-010" x="358" y="200" class="context-body" data-container="context-container">BIDS metadata</text>
+    </g>
+    <g id="context-module-2">
+      <text id="text-011" x="690" y="115" class="context-heading" data-container="context-container">QC and processing</text>
+      <text id="text-012" x="690" y="148" class="context-body" data-container="context-container">FD / DVARS</text>
+      <text id="text-013" x="690" y="174" class="context-body" data-container="context-container">Nuisance regression</text>
+      <text id="text-014" x="690" y="200" class="context-body" data-container="context-container">Censor and retain time</text>
+    </g>
+    <g id="context-module-3">
+      <text id="text-015" x="1020" y="115" class="context-heading" data-container="context-container">Connectivity</text>
+      <text id="text-016" x="1020" y="148" class="context-body" data-container="context-container">Static correlation</text>
+      <text id="text-017" x="1020" y="174" class="context-body" data-container="context-container">Windowed Fisher z</text>
+      <text id="text-018" x="1020" y="200" class="context-body" data-container="context-container">Stationary null</text>
+    </g>
+    <g id="context-module-4">
+      <text id="text-019" x="1360" y="115" class="context-heading" data-container="context-container">Physiology</text>
+      <text id="text-020" x="1360" y="148" class="context-body" data-container="context-container">Independent stimulus</text>
+      <text id="text-021" x="1360" y="174" class="context-body" data-container="context-container">Lag in seconds</text>
+      <text id="text-022" x="1360" y="200" class="context-body" data-container="context-container">Synthetic CVR example</text>
+    </g>
+  </g>
+  <g id="band-2-analysis">
+    <rect id="analysis-container" x="24" y="258" width="1652" height="314" rx="16" fill="#EDF6FB" stroke="#B4CFE0" stroke-width="1.5"/>
+    <g id="analysis-focus">
+      <rect id="section-label-box" x="38" y="272" width="238" height="32" rx="9" fill="#173453" stroke="#173453" stroke-width="1.5"/>
+      <text id="text-023" x="157" y="293" class="section-label" text-anchor="middle" data-container="section-label-box">FUNCTIONAL DYNAMICS</text>
+      <rect id="focus-card" x="38" y="312" width="238" height="215" rx="10" fill="#F7FAFD" stroke="#DFEAF0" stroke-width="1.5"/>
+      <text id="text-024" x="54" y="344" class="focus-heading" data-container="focus-card">Analysis focus</text>
+      <text id="text-025" x="54" y="389" class="focus-body" data-container="focus-card">Preserve temporal grid.</text>
+      <text id="text-026" x="54" y="416" class="focus-body" data-container="focus-card">Do not bridge gaps.</text>
+      <text id="text-027" x="54" y="443" class="focus-body" data-container="focus-card">Test null variability.</text>
+      <text id="text-028" x="54" y="470" class="focus-body" data-container="focus-card">Use separate CVR signal.</text>
+      <text id="text-029" x="54" y="508" class="qualification" data-container="focus-card">No causal inference</text>
+    </g>
+    
+    <g id="evidence-panel-1">
+      <rect id="evidence-card-1" x="292" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+      <path id="evidence-header-1" d="M303 272 H605 Q616 272 616 283 V305 H292 V283 Q292 272 303 272 Z" fill="#174B70"/>
+      <text id="text-030" x="454.0" y="294" class="card-heading" text-anchor="middle" data-container="evidence-card-1">BOLD and nuisance signals</text>
+      <g id="evidence-content-1" data-slot="scientific-content"><path d="M314 429 L594 429" fill="none" stroke="#66879D" stroke-width="1.3" stroke-linecap="round" marker-end="url(#arr)"/><path d="M314 429 L314 344" fill="none" stroke="#66879D" stroke-width="1.3" stroke-linecap="round" marker-end="url(#arr)"/><polyline points="314,387 318.18461538461537,377.679376555165 322.3692307692308,369.78434595402496 326.55384615384617,364.41363740606096 330.73846153846154,362.09861146936737 334.9230769230769,362.7118572845707 339.10769230769233,365.54691180604686 343.2923076923077,369.54450482868015 347.4769230769231,373.6010581592865 351.66153846153844,376.8733401478715 355.84615384615387,378.9951724458517 360.03076923076924,380.1472990772173 364.2153846153846,380.96294401835763 368.4,382.29771798166024 372.5846153846154,384.93060705179363 376.7692307692308,389.2822387921785 380.95384615384614,395.2320770435875 385.13846153846157,402.0888863161539 389.32307692307694,408.7262697356329 393.5076923076923,413.8490768104637 397.6923076923077,416.3197251716405 401.87692307692305,415.4561659865323 406.0615384615385,411.22017081402726 410.24615384615385,404.24396130632573 414.4307692307692,395.68689604613326 418.61538461538464,386.9599633483999 422.8,379.39154786963877 426.9846153846154,373.9235267550395 431.1692307692308,370.91794088225487 435.3538461538462,370.12373609151297 439.53846153846155,370.80888026464004 443.7230769230769,372.01773358291234 447.9076923076923,372.8794091965912 452.0923076923077,372.8794091965912 456.2769230769231,372.0177335829124 460.46153846153845,370.80888026464004 464.6461538461539,370.12373609151297 468.8307692307692,370.9179408822549 473.0153846153846,373.9235267550395 477.2,379.39154786963877 481.38461538461536,386.9599633483999 485.5692307692308,395.68689604613314 489.75384615384615,404.24396130632573 493.9384615384615,411.2201708140272 498.12307692307695,415.4561659865323 502.30769230769226,416.3197251716405 506.4923076923077,413.84907681046377 510.67692307692306,408.7262697356329 514.8615384615384,402.0888863161539 519.0461538461539,395.2320770435875 523.2307692307693,389.2822387921785 527.4153846153846,384.93060705179363 531.6,382.2977179816602 535.7846153846153,380.9629440183576 539.9692307692308,380.14729907721727 544.1538461538462,378.9951724458517 548.3384615384616,376.8733401478715 552.5230769230769,373.60105815928654 556.7076923076924,369.54450482868015 560.8923076923077,365.54691180604686 565.0769230769231,362.7118572845707 569.2615384615385,362.0986114693674 573.4461538461538,364.413637406061 577.6307692307691,369.7843459540249 581.8153846153846,377.67937655516494 586,386.99999999999994" fill="none" stroke="#236CDE" stroke-width="2" stroke-linejoin="round"/><polyline points="314,410.8682397799708 318.18461538461537,411.99766696797906 322.3692307692308,410.2992288576067 326.55384615384617,405.5179946746155 330.73846153846154,398.05542878678745 334.9230769230769,388.9119389451464 339.10769230769233,379.472289730648 343.2923076923077,371.18954091940327 347.4769230769231,365.2509146374233 351.66153846153844,362.3139384556486 355.84615384615387,362.3819919751392 360.03076923076924,364.8502972378649 364.2153846153846,368.7069298030315 368.4,372.83138004552274 372.5846153846154,376.3071273020022 376.7692307692308,378.66174882026644 380.95384615384614,379.96902894579557 385.13846153846157,380.7865253823975 389.32307692307694,381.9482726789641 393.5076923076923,384.27295141928835 397.6923076923077,388.2716653166371 401.87692307692305,393.9398457775242 406.0615384615385,400.6946246845621 410.24615384615385,407.47867727278174 414.4307692307692,413.00518452297274 418.61538461538464,416.0790176071501 422.8,415.90745718591955 426.9846153846154,412.31578652498746 431.1692307692308,405.808430268823 435.3538461538462,397.4580107904086 439.53846153846155,388.6513041281143 443.7230769230769,380.7597824306835 447.9076923076923,374.82259111906984 452.0923076923077,371.3258991072369 456.2769230769231,370.13568649248816 460.46153846153845,370.5986306052055 464.6461538461539,371.779526784789 468.8307692307692,372.76638498704295 473.0153846153846,372.9562500336863 477.2,372.24086258371295 481.38461538461536,371.0397907916613 485.5692307692308,370.171697687749 489.75384615384615,370.60003236315515 493.9384615384615,373.12499478823713 498.12307692307695,378.10925531352507 502.30769230769226,385.3162489741804 506.4923076923077,393.90926437377027 510.67692307692306,402.6154269851928 514.8615384615384,410.0132013145588 519.0461538461539,414.8677568522221 523.2307692307693,416.4249328202568 527.4153846153846,414.58537662895685 531.6,409.91276245581224 535.7846153846153,403.4749374640643 539.9692307692308,396.5620375589689 544.1538461538462,390.35863976342165 548.3384615384616,385.65881187958877 552.5230769230769,382.7002783644651 556.7076923076924,381.16038063484297 560.8923076923077,380.31136780878893 565.0769230769231,379.288299903591 569.2615384615385,377.3917121697537 573.4461538461538,374.3377738802515 577.6307692307691,370.38356621584006 581.8153846153846,366.29016793332516 586,363.1317602200292" fill="none" stroke="#E87929" stroke-width="1.6" stroke-linejoin="round"/><text x="454" y="448" class="chart-label" text-anchor="middle">Illustrative regional signals</text><text x="454" y="485" class="card-body" text-anchor="middle">TR and confounds aligned</text><text x="454" y="507" class="card-body" text-anchor="middle">Motion / distortion provenance</text></g>
+    </g>
+    <g id="evidence-panel-2">
+      <rect id="evidence-card-2" x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+      <path id="evidence-header-2" d="M641 272 H943 Q954 272 954 283 V305 H630 V283 Q630 272 641 272 Z" fill="#174B70"/>
+      <text id="text-034" x="792.0" y="294" class="card-heading" text-anchor="middle" data-container="evidence-card-2">Regional connectivity</text>
+      <g id="evidence-content-2" data-slot="scientific-content"><rect x="750" y="341" width="13" height="13" rx="1" fill="#174B70" stroke="#FFFFFF" stroke-width="1.5"/><rect x="764" y="341" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="778" y="341" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="792" y="341" width="13" height="13" rx="1" fill="#E87929" stroke="#FFFFFF" stroke-width="1.5"/><rect x="806" y="341" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="820" y="341" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="750" y="355" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="764" y="355" width="13" height="13" rx="1" fill="#174B70" stroke="#FFFFFF" stroke-width="1.5"/><rect x="778" y="355" width="13" height="13" rx="1" fill="#E87929" stroke="#FFFFFF" stroke-width="1.5"/><rect x="792" y="355" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="806" y="355" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="820" y="355" width="13" height="13" rx="1" fill="#E87929" stroke="#FFFFFF" stroke-width="1.5"/><rect x="750" y="369" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="764" y="369" width="13" height="13" rx="1" fill="#E87929" stroke="#FFFFFF" stroke-width="1.5"/><rect x="778" y="369" width="13" height="13" rx="1" fill="#174B70" stroke="#FFFFFF" stroke-width="1.5"/><rect x="792" y="369" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="806" y="369" width="13" height="13" rx="1" fill="#E87929" stroke="#FFFFFF" stroke-width="1.5"/><rect x="820" y="369" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="750" y="383" width="13" height="13" rx="1" fill="#E87929" stroke="#FFFFFF" stroke-width="1.5"/><rect x="764" y="383" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="778" y="383" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="792" y="383" width="13" height="13" rx="1" fill="#174B70" stroke="#FFFFFF" stroke-width="1.5"/><rect x="806" y="383" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="820" y="383" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="750" y="397" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="764" y="397" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="778" y="397" width="13" height="13" rx="1" fill="#E87929" stroke="#FFFFFF" stroke-width="1.5"/><rect x="792" y="397" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="806" y="397" width="13" height="13" rx="1" fill="#174B70" stroke="#FFFFFF" stroke-width="1.5"/><rect x="820" y="397" width="13" height="13" rx="1" fill="#E87929" stroke="#FFFFFF" stroke-width="1.5"/><rect x="750" y="411" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="764" y="411" width="13" height="13" rx="1" fill="#E87929" stroke="#FFFFFF" stroke-width="1.5"/><rect x="778" y="411" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="792" y="411" width="13" height="13" rx="1" fill="#D9E7F1" stroke="#FFFFFF" stroke-width="1.5"/><rect x="806" y="411" width="13" height="13" rx="1" fill="#E87929" stroke="#FFFFFF" stroke-width="1.5"/><rect x="820" y="411" width="13" height="13" rx="1" fill="#174B70" stroke="#FFFFFF" stroke-width="1.5"/><text x="792" y="443" class="chart-label" text-anchor="middle">Schematic correlation matrix</text><text x="792" y="485" class="card-body" text-anchor="middle">Atlas in matching physical grid</text><text x="792" y="507" class="card-body" text-anchor="middle">Pearson r and Fisher z</text></g>
+    </g>
+    <g id="evidence-panel-3">
+      <rect id="evidence-card-3" x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+      <path id="evidence-header-3" d="M979 272 H1281 Q1292 272 1292 283 V305 H968 V283 Q968 272 979 272 Z" fill="#174B70"/>
+      <text id="text-038" x="1130.0" y="294" class="card-heading" text-anchor="middle" data-container="evidence-card-3">Dynamic windows and nulls</text>
+      <g id="evidence-content-3" data-slot="scientific-content"><path d="M990 429 L1270 429" fill="none" stroke="#66879D" stroke-width="1.3" stroke-linecap="round" marker-end="url(#arr)"/><path d="M990 429 L990 344" fill="none" stroke="#66879D" stroke-width="1.3" stroke-linecap="round" marker-end="url(#arr)"/><rect x="1002" y="417" width="18" height="12" rx="1" fill="#D9E7F1" stroke="#7298B0" stroke-width="1.5"/><rect x="1027" y="401" width="18" height="28" rx="1" fill="#D9E7F1" stroke="#7298B0" stroke-width="1.5"/><rect x="1052" y="380" width="18" height="49" rx="1" fill="#D9E7F1" stroke="#7298B0" stroke-width="1.5"/><rect x="1077" y="359" width="18" height="70" rx="1" fill="#D9E7F1" stroke="#7298B0" stroke-width="1.5"/><rect x="1102" y="377" width="18" height="52" rx="1" fill="#D9E7F1" stroke="#7298B0" stroke-width="1.5"/><rect x="1127" y="402" width="18" height="27" rx="1" fill="#D9E7F1" stroke="#7298B0" stroke-width="1.5"/><rect x="1152" y="419" width="18" height="10" rx="1" fill="#D9E7F1" stroke="#7298B0" stroke-width="1.5"/><path d="M1228 351 L1228 429" fill="none" stroke="#E87929" stroke-width="2" stroke-linecap="round"/><text x="1130" y="448" class="chart-label" text-anchor="middle">Schematic null distribution</text><text x="1130" y="485" class="card-body" text-anchor="middle">Contiguous windows only</text><text x="1130" y="507" class="card-body" text-anchor="middle">Common Fourier phase rotation</text></g>
+    </g>
+    <g id="evidence-panel-4">
+      <rect id="evidence-card-4" x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
+      <path id="evidence-header-4" d="M1317 272 H1651 Q1662 272 1662 283 V305 H1306 V283 Q1306 272 1317 272 Z" fill="#174B70"/>
+      <text id="text-042" x="1484.0" y="294" class="card-heading" text-anchor="middle" data-container="evidence-card-4">Independent stimulus and lag</text>
+      <g id="evidence-content-4" data-slot="scientific-content"><path d="M1328 429 L1640 429" fill="none" stroke="#66879D" stroke-width="1.3" stroke-linecap="round" marker-end="url(#arr)"/><path d="M1328 429 L1328 344" fill="none" stroke="#66879D" stroke-width="1.3" stroke-linecap="round" marker-end="url(#arr)"/><polyline points="1328,387 1332.676923076923,377.679376555165 1337.3538461538462,369.78434595402496 1342.0307692307692,364.41363740606096 1346.7076923076922,362.09861146936737 1351.3846153846155,362.7118572845707 1356.0615384615385,365.54691180604686 1360.7384615384615,369.54450482868015 1365.4153846153847,373.6010581592865 1370.0923076923077,376.8733401478715 1374.7692307692307,378.9951724458517 1379.446153846154,380.1472990772173 1384.123076923077,380.96294401835763 1388.8,382.29771798166024 1393.4769230769232,384.93060705179363 1398.1538461538462,389.2822387921785 1402.8307692307692,395.2320770435875 1407.5076923076922,402.0888863161539 1412.1846153846154,408.7262697356329 1416.8615384615384,413.8490768104637 1421.5384615384614,416.3197251716405 1426.2153846153847,415.4561659865323 1430.8923076923077,411.22017081402726 1435.5692307692307,404.24396130632573 1440.246153846154,395.68689604613326 1444.923076923077,386.9599633483999 1449.6,379.39154786963877 1454.2769230769231,373.9235267550395 1458.9538461538461,370.91794088225487 1463.6307692307691,370.12373609151297 1468.3076923076924,370.80888026464004 1472.9846153846154,372.01773358291234 1477.6615384615384,372.8794091965912 1482.3384615384616,372.8794091965912 1487.0153846153846,372.0177335829124 1491.6923076923076,370.80888026464004 1496.3692307692309,370.12373609151297 1501.0461538461539,370.9179408822549 1505.7230769230769,373.9235267550395 1510.4,379.39154786963877 1515.076923076923,386.9599633483999 1519.753846153846,395.68689604613314 1524.4307692307693,404.24396130632573 1529.1076923076923,411.2201708140272 1533.7846153846153,415.4561659865323 1538.4615384615386,416.3197251716405 1543.1384615384616,413.84907681046377 1547.8153846153846,408.7262697356329 1552.4923076923078,402.0888863161539 1557.1692307692308,395.2320770435875 1561.8461538461538,389.2822387921785 1566.523076923077,384.93060705179363 1571.2,382.2977179816602 1575.876923076923,380.9629440183576 1580.5538461538463,380.14729907721727 1585.2307692307693,378.9951724458517 1589.9076923076923,376.8733401478715 1594.5846153846155,373.60105815928654 1599.2615384615385,369.54450482868015 1603.9384615384615,365.54691180604686 1608.6153846153848,362.7118572845707 1613.2923076923078,362.0986114693674 1617.9692307692308,364.413637406061 1622.6461538461538,369.7843459540249 1627.323076923077,377.67937655516494 1632,386.99999999999994" fill="none" stroke="#236CDE" stroke-width="2" stroke-linejoin="round"/><polyline points="1328,410.8682397799708 1332.676923076923,411.99766696797906 1337.3538461538462,410.2992288576067 1342.0307692307692,405.5179946746155 1346.7076923076922,398.05542878678745 1351.3846153846155,388.9119389451464 1356.0615384615385,379.472289730648 1360.7384615384615,371.18954091940327 1365.4153846153847,365.2509146374233 1370.0923076923077,362.3139384556486 1374.7692307692307,362.3819919751392 1379.446153846154,364.8502972378649 1384.123076923077,368.7069298030315 1388.8,372.83138004552274 1393.4769230769232,376.3071273020022 1398.1538461538462,378.66174882026644 1402.8307692307692,379.96902894579557 1407.5076923076922,380.7865253823975 1412.1846153846154,381.9482726789641 1416.8615384615384,384.27295141928835 1421.5384615384614,388.2716653166371 1426.2153846153847,393.9398457775242 1430.8923076923077,400.6946246845621 1435.5692307692307,407.47867727278174 1440.246153846154,413.00518452297274 1444.923076923077,416.0790176071501 1449.6,415.90745718591955 1454.2769230769231,412.31578652498746 1458.9538461538461,405.808430268823 1463.6307692307691,397.4580107904086 1468.3076923076924,388.6513041281143 1472.9846153846154,380.7597824306835 1477.6615384615384,374.82259111906984 1482.3384615384616,371.3258991072369 1487.0153846153846,370.13568649248816 1491.6923076923076,370.5986306052055 1496.3692307692309,371.779526784789 1501.0461538461539,372.76638498704295 1505.7230769230769,372.9562500336863 1510.4,372.24086258371295 1515.076923076923,371.0397907916613 1519.753846153846,370.171697687749 1524.4307692307693,370.60003236315515 1529.1076923076923,373.12499478823713 1533.7846153846153,378.10925531352507 1538.4615384615386,385.3162489741804 1543.1384615384616,393.90926437377027 1547.8153846153846,402.6154269851928 1552.4923076923078,410.0132013145588 1557.1692307692308,414.8677568522221 1561.8461538461538,416.4249328202568 1566.523076923077,414.58537662895685 1571.2,409.91276245581224 1575.876923076923,403.4749374640643 1580.5538461538463,396.5620375589689 1585.2307692307693,390.35863976342165 1589.9076923076923,385.65881187958877 1594.5846153846155,382.7002783644651 1599.2615384615385,381.16038063484297 1603.9384615384615,380.31136780878893 1608.6153846153848,379.288299903591 1613.2923076923078,377.3917121697537 1617.9692307692308,374.3377738802515 1622.6461538461538,370.38356621584006 1627.323076923077,366.29016793332516 1632,363.1317602200292" fill="none" stroke="#E87929" stroke-width="1.6" stroke-linejoin="round"/><text x="1484" y="448" class="chart-label" text-anchor="middle">Illustrative delayed response</text><text x="1484" y="485" class="card-body" text-anchor="middle">Positive lag: response follows</text><text x="1484" y="507" class="card-body" text-anchor="middle">Reference timing required</text></g>
+    </g>
+    <g id="optional-scientific-note" data-optional="true">
+      <rect id="note-strip" x="301" y="540" width="1064" height="25" rx="12" fill="#E0F2EC" stroke="#D3EAE2" stroke-width="1.5"/>
+      <circle cx="324" cy="552" r="9" fill="#23749A"/>
+      <text id="text-046" x="324" y="556" class="scientific-note" text-anchor="middle" style="fill:#FFFFFF; font-size:12px">i</text>
+      <text id="text-047" x="342" y="556" class="scientific-note" data-container="note-strip">Conceptual method illustration; experimental execution, numerical outputs and scientific validation are pending.</text>
+    </g>
+  </g>
+  
+  <g id="band-3-workflow">
+    <rect id="workflow-container" x="24" y="588" width="1652" height="174" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2"/>
+    <g id="workflow-input">
+      <rect id="workflow-node-0" x="38" y="613" width="208" height="132" rx="15" fill="#173453" stroke="#173453" stroke-width="1.8"/>
+      <text id="text-048" x="142" y="636" class="terminal-id" text-anchor="middle" data-container="workflow-node-0">INPUT</text>
+      <text id="text-049" x="142" y="662" class="terminal-heading" text-anchor="middle" data-container="workflow-node-0">BOLD / atlas</text>
+      <text id="text-050" x="142" y="684" class="terminal-body" text-anchor="middle" data-container="workflow-node-0">Synthetic or derivative</text>
+      <text id="text-051" x="142" y="704" class="terminal-body" text-anchor="middle" data-container="workflow-node-0">Confounds</text>
+      <text id="text-052" x="142" y="724" class="terminal-body" text-anchor="middle" data-container="workflow-node-0">TR and provenance</text>
+    </g>
+    <path id="workflow-connector-0" d="M252 679 H266" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-1">
+      <rect id="workflow-node-1" x="274" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-053" x="378" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-1">01</text>
+      <text id="text-054" x="378" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-1">Inspect grid</text>
+      <text id="text-055" x="378" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-1">Aligned parcellation</text>
+      <text id="text-056" x="378" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-1">Region coverage</text>
+      <text id="text-057" x="378" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-1">Source metadata</text>
+    </g>
+    <path id="workflow-connector-1" d="M488 679 H502" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-2">
+      <rect id="workflow-node-2" x="510" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-058" x="614" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-2">02</text>
+      <text id="text-059" x="614" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-2">Apply QC</text>
+      <text id="text-060" x="614" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-2">FD and DVARS</text>
+      <text id="text-061" x="614" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-2">Censor</text>
+      <text id="text-062" x="614" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-2">Retained duration</text>
+    </g>
+    <path id="workflow-connector-2" d="M724 679 H738" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-3">
+      <rect id="workflow-node-3" x="746" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-063" x="850" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-3">03</text>
+      <text id="text-064" x="850" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-3">Regress</text>
+      <text id="text-065" x="850" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-3">Intercept / trend</text>
+      <text id="text-066" x="850" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-3">Nuisance columns</text>
+      <text id="text-067" x="850" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-3">No gap bridging</text>
+    </g>
+    <path id="workflow-connector-3" d="M960 679 H974" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-4">
+      <rect id="workflow-node-4" x="982" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-068" x="1086" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-4">04</text>
+      <text id="text-069" x="1086" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-4">Analyse</text>
+      <text id="text-070" x="1086" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-4">Static / dynamic</text>
+      <text id="text-071" x="1086" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-4">Window sensitivity</text>
+      <text id="text-072" x="1086" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-4">Stationary null</text>
+    </g>
+    <path id="workflow-connector-4" d="M1196 679 H1210" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-process-5">
+      <rect id="workflow-node-5" x="1218" y="613" width="208" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8"/>
+      <text id="text-073" x="1322" y="636" class="workflow-id" text-anchor="middle" data-container="workflow-node-5">05</text>
+      <text id="text-074" x="1322" y="662" class="workflow-heading" text-anchor="middle" data-container="workflow-node-5">Separate CVR</text>
+      <text id="text-075" x="1322" y="684" class="workflow-body" text-anchor="middle" data-container="workflow-node-5">Independent stimulus</text>
+      <text id="text-076" x="1322" y="704" class="workflow-body" text-anchor="middle" data-container="workflow-node-5">Lag estimate</text>
+      <text id="text-077" x="1322" y="724" class="workflow-body" text-anchor="middle" data-container="workflow-node-5">Repeatability</text>
+    </g>
+    <path id="workflow-connector-5" d="M1432 679 H1446" fill="none" stroke="#245E9D" stroke-width="2.2" stroke-linecap="round" marker-end="url(#arr)"/>
+    <g id="workflow-output">
+      <rect id="workflow-node-6" x="1454" y="613" width="208" height="132" rx="15" fill="#176363" stroke="#176363" stroke-width="1.8"/>
+      <text id="text-078" x="1558" y="636" class="terminal-id" text-anchor="middle" data-container="workflow-node-6">OUTPUT</text>
+      <text id="text-079" x="1558" y="662" class="terminal-heading" text-anchor="middle" data-container="workflow-node-6">Functional evidence</text>
+      <text id="text-080" x="1558" y="684" class="terminal-body" text-anchor="middle" data-container="workflow-node-6">Regional series</text>
+      <text id="text-081" x="1558" y="704" class="terminal-body" text-anchor="middle" data-container="workflow-node-6">Connectomes / QC</text>
+      <text id="text-082" x="1558" y="724" class="terminal-body" text-anchor="middle" data-container="workflow-node-6">Synthetic or private</text>
+    </g>
+  </g>
+  
+  <g id="band-4-summary">
+    <text id="text-083" x="30" y="792" class="footer" data-container="canvas">Functional correlation and window variability do not establish directed neural causality or clinical cerebrovascular reactivity.</text>
+  </g>
+</svg>

@@ -1,0 +1,206 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="816" viewBox="0 0 1700 816" role="img" aria-labelledby="title desc">
+  <title id="title">COMPUTATIONAL FLUID DYNAMICS AND IMAGE-BASED PHYSIOLOGY</title>
+  <desc id="desc">Reduced rigid Newtonian tube and channel flow; geometry, sparse observations and refinement. All diagrams are schematic method representations; no empirical results.</desc>
+  <defs>
+    <marker id="arr" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto">
+      <path d="M0 0 L6 3 L0 6 Z" fill="#245E9D" />
+    </marker>
+    <style>text { font-family: DejaVu Sans, Arial, sans-serif; font-weight: 400; }
+.figure-title { font-size:23px; font-weight:700; fill:#173453; }
+.subtitle { font-size:15px; fill:#54738A; }
+.source-heading { font-size:11.5px; font-weight:700; fill:#53738A; }
+.source-label { font-size:13px; fill:#173453; }
+.context-heading { font-size:15px; font-weight:700; fill:#173453; }
+.context-body { font-size:13.5px; fill:#506C7E; }
+.section-label { font-size:13.2px; font-weight:700; fill:#FFFFFF; }
+.focus-heading { font-size:16.5px; font-weight:700; fill:#173453; }
+.focus-body { font-size:13.1px; fill:#506C7E; }
+.qualification { font-size:11.5px; font-weight:700; fill:#506C7E; }
+.card-heading { font-size:13.5px; font-weight:700; fill:#FFFFFF; }
+.card-body { font-size:12.1px; fill:#506C7E; }
+.chart-label { font-size:11.8px; fill:#506C7E; }
+.scientific-note { font-size:12.1px; font-weight:700; fill:#173453; }
+.workflow-id { font-size:12.5px; font-weight:700; fill:#506C7E; }
+.workflow-heading { font-size:15px; font-weight:700; fill:#173453; }
+.workflow-body { font-size:12.1px; fill:#506C7E; }
+.terminal-id { font-size:12.5px; font-weight:700; fill:#DBF2EF; }
+.terminal-heading { font-size:15px; font-weight:700; fill:#FFFFFF; }
+.terminal-body { font-size:12.1px; fill:#DBF2EF; }
+.footer { font-size:13.3px; fill:#54738A; }</style>
+  </defs>
+  <rect x="0" y="0" width="1700" height="816" rx="20" fill="#F4F9FD" id="canvas" />
+  <g id="band-0-header">
+    <text x="30" y="38" class="figure-title" text-anchor="start">COMPUTATIONAL FLUID DYNAMICS AND IMAGE-BASED PHYSIOLOGY</text>
+    <text x="30" y="67" class="subtitle" text-anchor="start">Reduced rigid Newtonian tube and channel flow; geometry, sparse observations and refinement.</text>
+  </g>
+  <g id="band-1-context">
+    <rect x="24" y="84" width="1652" height="160" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2" id="context-container" />
+    <g id="source-schematic">
+      <ellipse cx="63" cy="167" rx="12" ry="38" fill="#D9E7F1" stroke="#7298B0" stroke-width="2" />
+      <path d="M63 129 H124 M63 205 H124" stroke="#7298B0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+      <ellipse cx="124" cy="167" rx="12" ry="38" fill="none" stroke="#7298B0" stroke-width="2" />
+      <path d="M68 145 h36" stroke="#245E9D" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)" />
+      <path d="M68 156 h50" stroke="#245E9D" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)" />
+      <path d="M68 167 h57" stroke="#245E9D" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)" />
+      <path d="M68 178 h50" stroke="#245E9D" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)" />
+      <path d="M68 189 h36" stroke="#245E9D" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)" />
+      <text x="153" y="110" class="source-heading" text-anchor="start">FLOW DOMAIN</text>
+      <text x="153" y="157" class="source-label" text-anchor="start">Straight rigid lumen</text>
+      <text x="153" y="182" class="source-label" text-anchor="start">Pressure-driven flow</text>
+      <text x="153" y="207" class="source-label" text-anchor="start">Prescribed wall condition</text>
+    </g>
+    <g id="context-module-1">
+      <text x="358.0" y="115" class="context-heading" text-anchor="start">Physical assumptions</text>
+      <text x="358.0" y="148" class="context-body" text-anchor="start">Incompressible Newtonian fluid</text>
+      <text x="358.0" y="174" class="context-body" text-anchor="start">Fully developed axial velocity</text>
+      <text x="358.0" y="200" class="context-body" text-anchor="start">Prescribed pressure gauge</text>
+    </g>
+    <g id="context-module-2">
+      <text x="798.0" y="115" class="context-heading" text-anchor="start">Numerical solver</text>
+      <text x="798.0" y="148" class="context-body" text-anchor="start">Radial finite-volume tube</text>
+      <text x="798.0" y="174" class="context-body" text-anchor="start">Planar steady and unsteady FD</text>
+      <text x="798.0" y="200" class="context-body" text-anchor="start">Independent analytical references</text>
+    </g>
+    <g id="context-module-3">
+      <text x="1238.0" y="115" class="context-heading" text-anchor="start">Observation and QC</text>
+      <text x="1238.0" y="148" class="context-body" text-anchor="start">Mask radius and surface quality</text>
+      <text x="1238.0" y="174" class="context-body" text-anchor="start">Sparse beam projections</text>
+      <text x="1238.0" y="200" class="context-body" text-anchor="start">Flow, shear and time refinement</text>
+    </g>
+  </g>
+  <g id="band-2-analysis">
+    <rect x="24" y="258" width="1652" height="314" rx="16" fill="#EDF6FB" stroke="#B4CFE0" stroke-width="1.5" id="analysis-container" />
+    <g id="analysis-focus">
+      <rect x="38" y="272" width="238" height="32" rx="9" fill="#173453" stroke="#173453" stroke-width="1.5" id="section-label-box" />
+      <text x="157" y="293" class="section-label" text-anchor="middle">FLOW VERIFICATION</text>
+      <rect x="38" y="312" width="238" height="215" rx="10" fill="#F7FAFD" stroke="#DFEAF0" stroke-width="1.5" id="focus-card" />
+      <text x="54" y="344" class="focus-heading" text-anchor="start">Analysis focus</text>
+      <text x="54" y="389" class="focus-body" text-anchor="start">Conservation and no slip</text>
+      <text x="54" y="416" class="focus-body" text-anchor="start">Compare velocity profile</text>
+      <text x="54" y="443" class="focus-body" text-anchor="start">Inspect flux and shear</text>
+      <text x="54" y="470" class="focus-body" text-anchor="start">Quantify parameter effects</text>
+      <text x="54" y="508" class="qualification" text-anchor="start">No patient CFD claim</text>
+    </g>
+    <g id="evidence-panel-1">
+      <rect x="292" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5" id="evidence-card-1" />
+      <path d="M303 272 H605 Q616 272 616 283 V305 H292 V283 Q292 272 303 272 Z" fill="#174B70" id="evidence-header-1" />
+      <text x="454.0" y="294" class="card-heading" text-anchor="middle">Rigid tube reference</text>
+      <g id="evidence-content-1">
+        <rect x="323" y="340" width="262" height="70" rx="5" fill="#F7FAFD" stroke="#7298B0" stroke-width="1.5" />
+        <path d="M340 348 L375 348" stroke="#245E9D" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)" />
+        <path d="M340 361 L417 361" stroke="#245E9D" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)" />
+        <path d="M340 375 L445 375" stroke="#245E9D" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)" />
+        <path d="M340 389 L417 389" stroke="#245E9D" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)" />
+        <path d="M340 402 L375 402" stroke="#245E9D" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)" />
+        <text x="454.0" y="428" class="chart-label" text-anchor="middle">No-slip walls; axial flow</text>
+      </g>
+      <text x="454.0" y="466" class="card-body" text-anchor="middle">Poiseuille velocity and flux</text>
+      <text x="454.0" y="490" class="card-body" text-anchor="middle">Prescribed pressure gradient</text>
+    </g>
+    <g id="evidence-panel-2">
+      <rect x="630" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5" id="evidence-card-2" />
+      <path d="M641 272 H943 Q954 272 954 283 V305 H630 V283 Q630 272 641 272 Z" fill="#174B70" id="evidence-header-2" />
+      <text x="792.0" y="294" class="card-heading" text-anchor="middle">Radial control volumes</text>
+      <g id="evidence-content-2">
+        <rect x="702.0" y="355" width="36" height="38" rx="0" fill="#FFFFFF" stroke="#7298B0" stroke-width="1.3" />
+        <rect x="738.0" y="355" width="36" height="38" rx="0" fill="#D9E7F1" stroke="#7298B0" stroke-width="1.3" />
+        <rect x="774.0" y="355" width="36" height="38" rx="0" fill="#FFFFFF" stroke="#7298B0" stroke-width="1.3" />
+        <rect x="810.0" y="355" width="36" height="38" rx="0" fill="#D9E7F1" stroke="#7298B0" stroke-width="1.3" />
+        <rect x="846.0" y="355" width="36" height="38" rx="0" fill="#FFFFFF" stroke="#7298B0" stroke-width="1.3" />
+        <circle cx="720.0" cy="374" r="2.7" fill="#245E9D" stroke="#FFFFFF" stroke-width="1" />
+        <circle cx="756.0" cy="374" r="2.7" fill="#245E9D" stroke="#FFFFFF" stroke-width="1" />
+        <circle cx="792.0" cy="374" r="2.7" fill="#245E9D" stroke="#FFFFFF" stroke-width="1" />
+        <circle cx="828.0" cy="374" r="2.7" fill="#245E9D" stroke="#FFFFFF" stroke-width="1" />
+        <circle cx="864.0" cy="374" r="2.7" fill="#245E9D" stroke="#FFFFFF" stroke-width="1" />
+        <path d="M742.0 341 L782.0 341" stroke="#245E9D" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)" />
+        <path d="M814.0 341 L854.0 341" stroke="#245E9D" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)" />
+        <text x="792.0" y="418" class="chart-label" text-anchor="middle">Annular flux and wall closure</text>
+      </g>
+      <text x="792.0" y="466" class="card-body" text-anchor="middle">Annular finite-volume balance</text>
+      <text x="792.0" y="490" class="card-body" text-anchor="middle">Axis symmetry and wall closure</text>
+    </g>
+    <g id="evidence-panel-3">
+      <rect x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5" id="evidence-card-3" />
+      <path d="M979 272 H1281 Q1292 272 1292 283 V305 H968 V283 Q968 272 979 272 Z" fill="#174B70" id="evidence-header-3" />
+      <text x="1130.0" y="294" class="card-heading" text-anchor="middle">Velocity verification</text>
+      <g id="evidence-content-3">
+        <path d="M1003 329 V414 H1270" stroke="#7298B0" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M1003 339 Q1134.0 339 1265 414" stroke="#245E9D" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="1055.4" cy="342.0" r="2.6" fill="#FFFFFF" stroke="#E87929" stroke-width="1.2" />
+        <circle cx="1107.8" cy="351.0" r="2.6" fill="#FFFFFF" stroke="#E87929" stroke-width="1.2" />
+        <circle cx="1160.2" cy="366.0" r="2.6" fill="#FFFFFF" stroke="#E87929" stroke-width="1.2" />
+        <circle cx="1212.6" cy="387.0" r="2.6" fill="#FFFFFF" stroke="#E87929" stroke-width="1.2" />
+        <text x="1130.0" y="427" class="chart-label" text-anchor="middle">Analytic profile and sampled grid</text>
+      </g>
+      <text x="1130.0" y="466" class="card-body" text-anchor="middle">Numerical versus analytic profile</text>
+      <text x="1130.0" y="490" class="card-body" text-anchor="middle">Refine space and time separately</text>
+    </g>
+    <g id="evidence-panel-4">
+      <rect x="1306" y="272" width="356" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5" id="evidence-card-4" />
+      <path d="M1317 272 H1651 Q1662 272 1662 283 V305 H1306 V283 Q1306 272 1317 272 Z" fill="#174B70" id="evidence-header-4" />
+      <text x="1484.0" y="294" class="card-heading" text-anchor="middle">Doppler projection</text>
+      <g id="evidence-content-4">
+        <path d="M1410.0 394 L1545.0 394" stroke="#245E9D" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)" />
+        <path d="M1410.0 394 L1500.0 335" stroke="#245E9D" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)" />
+        <path d="M1500.0 335 L1500.0 394" stroke="#7298B0" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3" />
+        <text x="1538.0" y="382" class="chart-label" text-anchor="middle">velocity</text>
+        <text x="1470.0" y="349" class="chart-label" text-anchor="middle">beam</text>
+        <text x="1484.0" y="426" class="chart-label" text-anchor="middle">Scalar observation = b · u</text>
+      </g>
+      <text x="1484.0" y="466" class="card-body" text-anchor="middle">Known beam and observation mask</text>
+      <text x="1484.0" y="490" class="card-body" text-anchor="middle">Not full velocity-vector recovery</text>
+    </g>
+    <g id="optional-scientific-note">
+      <rect x="301" y="540" width="1064" height="25" rx="12" fill="#E0F2EC" stroke="#D3EAE2" stroke-width="1.5" id="note-strip" />
+      <circle cx="324" cy="552" r="9" fill="#23749A" />
+      <text x="324" y="556" class="scientific-note" text-anchor="middle" style="fill:#FFFFFF; font-size:12px">i</text>
+      <text x="342" y="556" class="scientific-note" text-anchor="start">Conceptual method schematics only. Numerical plots and metrics will be generated by the corresponding notebook.</text>
+    </g>
+  </g>
+  <g id="band-3-workflow">
+    <rect x="24" y="588" width="1652" height="174" rx="16" fill="#EAF3FA" stroke="#C7D9E6" stroke-width="2" id="workflow-container" />
+    <g id="workflow-input">
+      <rect x="38.0" y="613" width="302.4" height="132" rx="15" fill="#173453" stroke="#173453" stroke-width="1.8" id="workflow-node-0" />
+      <text x="189.2" y="636" class="terminal-id" text-anchor="middle">INPUT</text>
+      <text x="189.2" y="662" class="terminal-heading" text-anchor="middle">Geometry / fluid</text>
+      <text x="189.2" y="684" class="terminal-body" text-anchor="middle">Known radius, length</text>
+      <text x="189.2" y="704" class="terminal-body" text-anchor="middle">Viscosity and pressure</text>
+    </g>
+    <path d="M346.4 679 H360.4" stroke="#245E9D" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)" id="workflow-connector-0" />
+    <g id="workflow-process-1">
+      <rect x="368.4" y="613" width="302.4" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8" id="workflow-node-1" />
+      <text x="519.5999999999999" y="636" class="workflow-id" text-anchor="middle">01</text>
+      <text x="519.5999999999999" y="662" class="workflow-heading" text-anchor="middle">Governing law</text>
+      <text x="519.5999999999999" y="684" class="workflow-body" text-anchor="middle">Reduced Navier–Stokes</text>
+      <text x="519.5999999999999" y="704" class="workflow-body" text-anchor="middle">Boundary conditions</text>
+    </g>
+    <path d="M676.8 679 H690.8" stroke="#245E9D" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)" id="workflow-connector-1" />
+    <g id="workflow-process-2">
+      <rect x="698.8" y="613" width="302.4" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8" id="workflow-node-2" />
+      <text x="850.0" y="636" class="workflow-id" text-anchor="middle">02</text>
+      <text x="850.0" y="662" class="workflow-heading" text-anchor="middle">Solve</text>
+      <text x="850.0" y="684" class="workflow-body" text-anchor="middle">Radial FV or planar FD</text>
+      <text x="850.0" y="704" class="workflow-body" text-anchor="middle">Time integration</text>
+    </g>
+    <path d="M1007.1999999999999 679 H1021.1999999999999" stroke="#245E9D" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)" id="workflow-connector-2" />
+    <g id="workflow-process-3">
+      <rect x="1029.1999999999998" y="613" width="302.4" height="132" rx="15" fill="#FFFFFF" stroke="#B8CFDE" stroke-width="1.8" id="workflow-node-3" />
+      <text x="1180.3999999999999" y="636" class="workflow-id" text-anchor="middle">03</text>
+      <text x="1180.3999999999999" y="662" class="workflow-heading" text-anchor="middle">Verify flow</text>
+      <text x="1180.3999999999999" y="684" class="workflow-body" text-anchor="middle">Profile, flux and WSS</text>
+      <text x="1180.3999999999999" y="704" class="workflow-body" text-anchor="middle">Projection and sensitivity</text>
+    </g>
+    <path d="M1337.6 679 H1351.6" stroke="#245E9D" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)" id="workflow-connector-3" />
+    <g id="workflow-output">
+      <rect x="1359.6" y="613" width="302.4" height="132" rx="15" fill="#176363" stroke="#176363" stroke-width="1.8" id="workflow-node-4" />
+      <text x="1510.8" y="636" class="terminal-id" text-anchor="middle">OUTPUT</text>
+      <text x="1510.8" y="662" class="terminal-heading" text-anchor="middle">Flow evidence</text>
+      <text x="1510.8" y="684" class="terminal-body" text-anchor="middle">Fields, errors and QC</text>
+      <text x="1510.8" y="704" class="terminal-body" text-anchor="middle">Simulated physical exports</text>
+    </g>
+  </g>
+  <g id="band-4-summary">
+    <text x="30" y="792" class="footer" text-anchor="start">The reduced flow solution is a numerical benchmark, not general 3D patient haemodynamics or treatment guidance.</text>
+  </g>
+</svg>
