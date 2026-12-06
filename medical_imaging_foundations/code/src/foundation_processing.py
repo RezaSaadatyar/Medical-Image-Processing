@@ -13,7 +13,7 @@ def unit_scale(image, lower=None, upper=None):
         raise ValueError("Image must be finite and non-empty.")
     lo = x.min() if lower is None else float(lower)
     hi = x.max() if upper is None else float(upper)
-    if hi < lo:
+    if not np.isfinite([lo, hi]).all() or hi < lo:
         raise ValueError("Invalid intensity interval.")
     if hi == lo:
         return np.zeros_like(x)
