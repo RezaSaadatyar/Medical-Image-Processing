@@ -47,7 +47,6 @@ Medical-Image-Processing/
 ├── computational_pathology/
 ├── medical_vision_foundation_models/
 ├── trustworthy_medical_imaging_ai/
-├── volumetric_medical_image_analysis/           # Independent spleen CT study
 ├── Code/                                        # Original segmentation notebooks and functions
 ├── Image/                                       # Illustrations for the original implementation
 ├── Results/                                     # Original segmentation training logs
@@ -58,7 +57,7 @@ Medical-Image-Processing/
 └── LICENSE
 ```
 
-The study directories contain their own guides. The [original Keras segmentation notebooks](medical_image_segmentation/ORIGINAL_README.md) and the [volumetric spleen CT study](volumetric_medical_image_analysis/README.md) have separate methods and results.
+The study directories contain their own guides. The [original Keras segmentation notebooks](medical_image_segmentation/ORIGINAL_README.md) retain their separate historical methods and results. The former standalone volumetric spleen CT methods are incorporated into [Study 03](medical_image_segmentation/README.md), including optional native-grid evaluation.
 
 ## Explore and reproduce the research
 

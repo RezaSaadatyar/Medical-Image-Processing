@@ -1,7 +1,10 @@
 # ==================== Presented by: Reza Saadatyar (2026) ====================
 """Validation-fitted calibration, failure analysis and paired case statistics."""
 
+from time import perf_counter
+
 import numpy as np
+import torch
 import pandas as pd
 from scipy import ndimage as ndi
 from scipy.optimize import minimize_scalar
@@ -9,7 +12,7 @@ from scipy.special import expit
 from skimage.measure import euler_number
 from sklearn.metrics import roc_auc_score,average_precision_score
 from seg_metrics import binary_metrics, probability_metrics, match_instances
-from seg_data import spacing_zyx
+from seg_data import spacing_zyx, native_mask_metrics
 from seg_training import predict_volume,load_candidate
 
 # =========== 01. Calibration and uncertainty on independent cases ============
@@ -72,7 +75,17 @@ def evaluate_candidate(root,manifest,protocol,record,validation,test,device):
                                 "alarm":unc>=alarm})
     for k,(case,x,y,a) in enumerate(test):
         for condition,volume in (("clean",x),("contrast_noise",perturb_volume(x,2026+k))):
+            if device.type == "cuda":
+                torch.cuda.synchronize(device)
+                torch.cuda.reset_peak_memory_stats(device)
+            started = perf_counter()
             z=predict_volume(model,volume,record,device,probability=False)
+            if device.type == "cuda":
+                torch.cuda.synchronize(device)
+                peak = torch.cuda.max_memory_allocated(device)
+            else:
+                peak = None
+            inference_seconds = perf_counter() - started
             raw=expit(z);cal=expit(z/temperature)
             mask=raw>=record["threshold"]
             spacing=spacing_zyx(a)
@@ -82,6 +95,8 @@ def evaluate_candidate(root,manifest,protocol,record,validation,test,device):
             raw_probability,_=probability_metrics(y,raw)
             rows.append({"case_id":case,"model":tag,"condition":condition,"source":protocol["source"],
                          **metrics,**topology_metrics(y,mask),
+                         **native_mask_metrics(root,protocol,case,mask,a),
+                         "inference_seconds":inference_seconds,"inference_peak_cuda_bytes":peak,
                          "brier_raw":raw_probability["brier"],"ece_raw":raw_probability["ece"],
                          "brier_calibrated":probability["brier"],"ece_calibrated":probability["ece"],
                          "uncertainty":unc,"failure":bool(metrics["dice"]<.6) if np.isfinite(metrics["dice"]) else np.nan,
@@ -98,16 +113,23 @@ def evaluate_candidate(root,manifest,protocol,record,validation,test,device):
 
 # =========== 03. Paired bootstrap and failure-detection summaries ============
 def paired_intervals(table,baseline,draws=2000,seed=2026):
-    """Resample independent source-case pairs, conditional on fitted models."""
+    """Resample exact-image groups of paired differences; conditional on fitted models."""
     clean=table[table.condition=="clean"]
     pivot=clean.pivot(index="case_id",columns="model",values="dice")
     if baseline not in pivot:raise ValueError("Declared baseline absent.")
+    if "exact_group" in clean:
+        groups=clean[["case_id","exact_group"]].drop_duplicates().set_index("case_id")["exact_group"]
+        if not groups.index.is_unique or groups.isna().any():
+            raise ValueError("Invalid paired image-group membership.")
+    else:
+        groups=pd.Series(pivot.index,index=pivot.index)
     rng=np.random.default_rng(seed);out=[]
     for name in pivot:
         if name==baseline:continue
-        delta=(pivot[name]-pivot[baseline]).dropna().to_numpy()
-        row={"model":name,"baseline":baseline,"pairs":len(delta),"mean_dice_difference":np.nan,
-             "ci_low":np.nan,"ci_high":np.nan}
+        paired=(pivot[name]-pivot[baseline]).dropna()
+        delta=paired.groupby(groups.reindex(paired.index)).mean().to_numpy()
+        row={"model":name,"baseline":baseline,"pairs":len(paired),"independent_groups":len(delta),
+             "mean_dice_difference":np.nan,"ci_low":np.nan,"ci_high":np.nan}
         if len(delta):
             row["mean_dice_difference"]=float(delta.mean())
         if len(delta)>=2:

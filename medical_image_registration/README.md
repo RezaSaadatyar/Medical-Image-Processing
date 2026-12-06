@@ -4,7 +4,7 @@
 
 *Figure 1. The six-stage V9 programme. All panels are conceptual teaching diagrams, not measured results.*
 
-**Status: Initial implementation; empirical results pending execution.** Six notebooks replace the four former active registration notebooks. The independent historical volumetric segmentation study remains intact. This study develops physical-coordinate registration, anatomical geometry, and evidence-qualified spatial exports.
+**Status: Initial implementation; empirical results pending execution.** Six notebooks replace the four former active registration notebooks. Volumetric segmentation methods are consolidated in [MIP03](../medical_image_segmentation/README.md); registration and anatomy retain their separate targets. This study develops physical-coordinate registration, anatomical geometry, and evidence-qualified spatial exports.
 
 [Detailed research methods and evidence](RESEARCH_METHODS_AND_EVIDENCE.md).
 

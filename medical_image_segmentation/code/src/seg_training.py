@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import torch
 from torch import nn
-from seg_data import cases,cache_root,spacing_zyx
+from seg_data import cases,cache_root,spacing_zyx,native_mask_metrics
 from seg_metrics import binary_metrics
 from seg_models import make_model,final_logits
 from seg_losses import loss_value
@@ -83,6 +83,8 @@ def checkpoint_path(root,protocol,stage,tag):
 
 # ================ 03. Validation-selected checkpoint training ================
 def fit_candidate(root,manifest,protocol,spec,device,stage):
+    if device.type != "cuda":
+        raise RuntimeError("Select a GPU runtime for neural segmentation training.")
     seed_all(spec["seed"])
     rng=np.random.default_rng(spec["seed"])
     training=list(cases(root,manifest,protocol,"train"))
@@ -129,7 +131,8 @@ def fit_candidate(root,manifest,protocol,spec,device,stage):
         mask=(p>=threshold).astype(np.uint8)
         np.savez_compressed(folder/f"{case}.npz",mask=mask,affine=a,case_id=case,
                             source=protocol["source"],threshold=threshold,axis_order="ZYX")
-        rows.append({"case_id":case,"model":spec["tag"],**binary_metrics(y,mask,spacing_zyx(a))})
+        rows.append({"case_id":case,"model":spec["tag"],**binary_metrics(y,mask,spacing_zyx(a)),
+                     **native_mask_metrics(root,protocol,case,mask,a)})
     final=pd.DataFrame(rows)
     final["split"]="validation";final["source"]=protocol["source"]
     path=checkpoint_path(root,protocol,stage,spec["tag"])

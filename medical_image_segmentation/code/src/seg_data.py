@@ -2,6 +2,7 @@
 """Case-disjoint data contracts, CT geometry and deterministic teaching phantoms."""
 
 from pathlib import Path
+from hashlib import sha256
 import json
 import numpy as np
 import pandas as pd
@@ -20,6 +21,21 @@ def cache_root(root, profile):
         raise ValueError(f"Unknown profile: {profile}")
     return Path(root) / "data" / "processed" / "mip03" / profile
 
+def grouped_case_split(ids, groups, seed):
+    """Keep exact-image duplicates together before slice or patch extraction."""
+    if len(ids) != len(set(ids)) or set(ids) != set(groups):
+        raise ValueError("Expected distinct case identifiers and a group for each case.")
+    unique = list(dict.fromkeys(groups[i] for i in sorted(ids)))
+    if len(unique) < 5:
+        raise ValueError("At least five distinct image groups are required.")
+    ordered = np.random.default_rng(seed).permutation(unique).tolist()
+    nv = max(1, round(len(unique) * .2))
+    nt = max(1, round(len(unique) * .2))
+    roles = {g: "test" if j < nt else "validation" if j < nt + nv else "train"
+             for j, g in enumerate(ordered)}
+    return {i: roles[groups[i]] for i in ids}
+
+
 def prepare_manifest(root, profile, seed=SEED):
     """Create one stable case split before slice/patch extraction.
 
@@ -29,7 +45,7 @@ def prepare_manifest(root, profile, seed=SEED):
     cfg = dict(PROFILES[profile], profile=profile, seed=int(seed),
                target="binary foreground", axis_order="ZYX",
                independent_unit="synthetic case" if profile == "synthetic"
-               else "source volume case", grid="working grid")
+               else "exact decoded-image group (source volumes; not verified patients)", grid="working grid")
     if profile == "synthetic":
         ids = [f"phantom_{i:03d}" for i in range(cfg["cases"])]
         raw = None
@@ -48,25 +64,34 @@ def prepare_manifest(root, profile, seed=SEED):
                      for r in meta["training"])
     if len(set(ids)) != len(ids) or len(ids) < 5:
         raise ValueError("Distinct source cases are required for independent splits.")
-    rng = np.random.default_rng(seed)
-    ordered = rng.permutation(ids).tolist()
-    nv = max(1, round(len(ids) * .2))
-    nt = max(1, round(len(ids) * .2))
-    roles = {i: "test" if j < nt else "validation" if j < nt + nv else "train"
-             for j, i in enumerate(ordered)}
+    groups = {i: i for i in ids}
+    if profile == "msd":
+        import nibabel as nib
+        for i in ids:
+            image, _ = read_native_pair(raw, i)
+            canonical = nib.as_closest_canonical(image)
+            decoded = np.ascontiguousarray(canonical.get_fdata(dtype=np.float32))
+            if not np.isfinite(decoded).all():
+                raise ValueError(f"Non-finite native intensity: {i}")
+            digest = sha256(str(decoded.shape).encode())
+            digest.update(memoryview(decoded).cast("B"))
+            groups[i] = digest.hexdigest()
+    roles = grouped_case_split(ids, groups, seed)
     table = pd.DataFrame([{"case_id": i, "split": roles[i], "source": cfg["source"],
-                           "target": cfg["target"]} for i in ids])
+                           "target": cfg["target"], "exact_group": groups[i]} for i in ids])
     validate_manifest(table, cfg)
     for case_id in ids:
         ensure_case(root, cfg, case_id, raw=raw)
     return table, cfg
 
 def validate_manifest(table, cfg):
-    needed = {"case_id", "split", "source", "target"}
+    needed = {"case_id", "split", "source", "target", "exact_group"}
     if not needed.issubset(table.columns) or table.case_id.duplicated().any():
         raise ValueError("Missing manifest fields or repeated source case.")
     if set(table.split) != {"train", "validation", "test"}:
         raise ValueError("Three non-empty case partitions are required.")
+    if table.exact_group.isna().any() or (table.groupby("exact_group").split.nunique() > 1).any():
+        raise ValueError("Missing exact-image group or duplicate image group crossing partitions.")
     if set(table.source) != {cfg["source"]} or set(table.target) != {cfg["target"]}:
         raise ValueError("Manifest source or target does not match configuration.")
 
@@ -88,6 +113,23 @@ def phantom(case_id, shape, seed=SEED):
     affine = np.diag([1.2,1.2,2.5,1.])
     return image.astype(np.float32), mask.astype(np.uint8), affine
 
+def read_native_pair(raw, case_id):
+    """Validate source identity and native geometry before canonicalisation."""
+    import nibabel as nib
+    i = nib.load(raw/"imagesTr"/f"{case_id}.nii.gz")
+    m = nib.load(raw/"labelsTr"/f"{case_id}.nii.gz")
+    iu, mu = i.header.get_xyzt_units()[0], m.header.get_xyzt_units()[0]
+    if iu != "mm" or mu != "mm":
+        raise ValueError(f"Unverified millimetre spatial units for {case_id}: {iu}, {mu}. Review source metadata before physical evaluation.")
+    if len(i.shape) != 3 or any(n < 2 for n in i.shape) or i.shape != m.shape:
+        raise ValueError(f"Invalid or unaligned native image/mask shape: {case_id}")
+    if not np.allclose(i.affine, m.affine, atol=1e-4, rtol=0):
+        raise ValueError(f"Unaligned native image/mask affine: {case_id}")
+    spacing_zyx(i.affine)
+    spacing_zyx(m.affine)
+    return i, m
+
+
 def read_msd(raw, case_id, shape):
     """Canonicalise orientation, verify original alignment, resample together.
 
@@ -97,16 +139,15 @@ def read_msd(raw, case_id, shape):
     """
     import nibabel as nib
     from nibabel.processing import resample_from_to
-    i = nib.as_closest_canonical(nib.load(raw/"imagesTr"/f"{case_id}.nii.gz"))
-    m = nib.as_closest_canonical(nib.load(raw/"labelsTr"/f"{case_id}.nii.gz"))
-    # NIfTI spatial units must be explicit before claiming physical distances.
-    iu,mu=i.header.get_xyzt_units()[0],m.header.get_xyzt_units()[0]
-    if iu!="mm" or mu!="mm":
-        raise ValueError(f"Unverified millimetre spatial units for {case_id}: {iu}, {mu}. Review source metadata before physical evaluation.")
-    if i.shape != m.shape or not np.allclose(i.affine,m.affine,atol=1e-4):
-        raise ValueError(f"Unaligned original image/mask: {case_id}")
-    if len(i.shape)!=3 or any(n<2 for n in i.shape):
-        raise ValueError("Expected non-degenerate scalar 3D volume.")
+    native_i, native_m = read_native_pair(raw, case_id)
+    native_labels = np.asarray(native_m.dataobj)
+    if not np.isin(native_labels, [0, 1]).all() or not native_labels.any():
+        raise ValueError(f"Invalid or empty native spleen annotation: {case_id}")
+    del native_labels
+    i = nib.as_closest_canonical(native_i)
+    m = nib.as_closest_canonical(native_m)
+    if i.shape != m.shape or not np.allclose(i.affine, m.affine, atol=1e-4, rtol=0):
+        raise ValueError(f"Unaligned canonical image/mask: {case_id}")
     target = tuple(reversed(shape))
     transform = np.eye(4)
     transform[:3,:3] = np.diag((np.asarray(i.shape)-1)/(np.asarray(target)-1))
@@ -160,6 +201,60 @@ def spacing_zyx(affine):
     if not np.allclose(basis.T@basis,np.eye(3),atol=1e-4):
         raise ValueError("Sheared grid: Euclidean spacing-only distances invalid.")
     return spacing[::-1]
+
+def reproject_mask(mask, working_affine, native_shape_xyz, native_affine):
+    """Map a hard ZYX mask to the native XYZ grid, returning a ZYX mask.
+
+    Pullback: i_work = inverse(A_work) @ A_native @ i_native.
+    Nearest-neighbour interpolation preserves labels; outside voxel support
+    the label is background. Both affines describe XYZ coordinates in mm.
+    """
+    mask = np.asarray(mask)
+    if mask.ndim != 3 or not np.isin(mask, [0, 1]).all():
+        raise ValueError("Expected a binary ZYX working-grid mask.")
+    shape = tuple(native_shape_xyz)
+    if len(shape) != 3 or any(n < 1 or int(n) != n for n in shape):
+        raise ValueError("Invalid native XYZ shape.")
+    work = np.asarray(working_affine, float)
+    native = np.asarray(native_affine, float)
+    for a in (work, native):
+        if a.shape != (4, 4) or not np.isfinite(a).all() or not np.allclose(a[3], [0, 0, 0, 1]):
+            raise ValueError("Invalid homogeneous voxel-to-world affine.")
+        spacing_zyx(a)
+    mapping = np.linalg.solve(work, native)
+    result = ndi.affine_transform(mask.transpose(2, 1, 0).astype(np.uint8),
+                                  mapping[:3, :3], offset=mapping[:3, 3],
+                                  output_shape=tuple(map(int, shape)), order=0,
+                                  mode="grid-constant", cval=0, prefilter=False)
+    return result.transpose(2, 1, 0)
+
+
+def native_mask_metrics(root, cfg, case_id, mask, working_affine):
+    """Secondary native-grid evidence for the authorised MSD route only."""
+    if cfg["profile"] != "msd":
+        return {}
+    from seg_metrics import binary_metrics
+    raw = Path(root)/"data"/"raw"/"msd"/"Task09_Spleen"
+    _, label = read_native_pair(raw, case_id)
+    truth = np.asarray(label.dataobj).transpose(2, 1, 0)
+    if not np.isin(truth, [0, 1]).all() or not truth.any():
+        raise ValueError(f"Invalid or empty native reference: {case_id}")
+    restored = reproject_mask(mask, working_affine, label.shape, label.affine)
+    spacing = spacing_zyx(label.affine)
+    m = binary_metrics(truth, restored, spacing)
+    voxel_ml = float(np.prod(spacing))/1000
+    reference_ml = m["reference_size"] * voxel_ml
+    prediction_ml = m["prediction_size"] * voxel_ml
+    return {"native_dice": m["dice"], "native_iou": m["iou"],
+            "native_precision": m["precision"], "native_sensitivity": m["sensitivity"],
+            "native_hd95_mm": m["hd95"], "native_assd_mm": m["assd"],
+            "native_reference_ml": reference_ml, "native_prediction_ml": prediction_ml,
+            "native_absolute_volume_error_ml": abs(prediction_ml-reference_ml),
+            "native_relative_volume_error": (prediction_ml-reference_ml)/reference_ml,
+            "native_empty_prediction": m["empty_prediction"],
+            "native_shape_zyx": tuple(truth.shape),
+            "native_spacing_zyx_mm": tuple(float(s) for s in spacing)}
+
 
 def read_protocol(root, output_dir):
     from core.stage_outputs import ensure_stage_inputs

@@ -142,3 +142,91 @@ def test_optional_monai_architectures(name):
     with torch.no_grad():
         y = model(torch.zeros(1, 1, 32, 32, 32))
     assert y.shape == (1, 1, 32, 32, 32)
+
+
+def test_exact_image_groups_and_native_reprojection():
+    from seg_data import grouped_case_split, reproject_mask
+    ids = ["a", "b", "c", "d", "e", "f"]
+    groups = dict(zip(ids, ["same", "same", "c", "d", "e", "f"]))
+    roles = grouped_case_split(ids, groups, 2026)
+    assert roles["a"] == roles["b"]
+    assert set(roles.values()) == {"train", "validation", "test"}
+    assert roles == grouped_case_split(ids, groups, 2026)
+    mask = np.zeros((9, 7, 5), dtype=np.uint8)
+    mask[3:7, 2:5, 1:3] = 1
+    affine = np.diag([1., 2., 3., 1.])
+    np.testing.assert_array_equal(reproject_mask(mask, affine, (5, 7, 9), affine), mask)
+    flipped = affine.copy()
+    flipped[0, 0] = -1
+    flipped[0, 3] = 4
+    np.testing.assert_array_equal(reproject_mask(mask, affine, (5, 7, 9), flipped), mask[..., ::-1])
+    coarse_affine = np.diag([2., 4., 6., 1.])
+    coarse = mask[::2, ::2, ::2]
+    restored = reproject_mask(coarse, coarse_affine, (5, 7, 9), affine)
+    assert restored.shape == mask.shape and np.isin(restored, [0, 1]).all()
+    shear = affine.copy()
+    shear[0, 1] = .5
+    with pytest.raises(ValueError):
+        reproject_mask(mask, affine, (5, 7, 9), shear)
+
+
+def test_grouped_manifest_and_paired_bootstrap():
+    import pandas as pd
+    from seg_reliability import paired_intervals
+    groups = pd.DataFrame({"case_id": ["a", "b", "c", "d"],
+                           "split": ["train", "test", "validation", "train"],
+                           "source": "x", "target": "y", "exact_group": ["g", "g", "c", "d"]})
+    with pytest.raises(ValueError, match="crossing"):
+        validate_manifest(groups, {"source": "x", "target": "y"})
+    rows = []
+    for case, group, change in (("a", "g", .2), ("b", "g", .2), ("c", "h", 0.)):
+        for name, value in (("base", .5), ("new", .5+change)):
+            rows.append({"case_id": case, "exact_group": group, "model": name,
+                         "condition": "clean", "dice": value})
+    result = paired_intervals(pd.DataFrame(rows), "base", draws=100).iloc[0]
+    assert result.pairs == 3 and result.independent_groups == 2
+    assert result.mean_dice_difference == pytest.approx(.1)
+
+
+def test_native_surface_crop_preserves_physical_distances():
+    from scipy import ndimage as ndi
+    a = np.zeros((15, 17, 19), dtype=bool)
+    a[0:4, 3:8, 5:10] = True
+    b = np.zeros_like(a)
+    b[1:5, 4:9, 7:12] = True
+    spacing = (3., 2., 1.)
+    sa = a & ~ndi.binary_erosion(a, border_value=0)
+    sb = b & ~ndi.binary_erosion(b, border_value=0)
+    d1 = ndi.distance_transform_edt(~sb, sampling=spacing)[sa]
+    d2 = ndi.distance_transform_edt(~sa, sampling=spacing)[sb]
+    result = binary_metrics(a, b, spacing)
+    assert result["hd95"] == pytest.approx(max(np.percentile(d1, 95), np.percentile(d2, 95)))
+    assert result["assd"] == pytest.approx((d1.mean()+d2.mean())/2)
+    assert result["absolute_volume_error_mm3"] == 0
+
+
+def test_native_nifti_reference_and_physical_volume(tmp_path):
+    nib = pytest.importorskip("nibabel")
+    from seg_data import read_msd, native_mask_metrics
+    raw = tmp_path/"data"/"raw"/"msd"/"Task09_Spleen"
+    (raw/"imagesTr").mkdir(parents=True)
+    (raw/"labelsTr").mkdir(parents=True)
+    mask_xyz = np.zeros((5, 7, 9), np.uint8)
+    mask_xyz[1:3, 2:5, 3:7] = 1
+    affine = np.diag([1., 2., 3., 1.])
+    image = nib.Nifti1Image(mask_xyz.astype(np.float32)*100, affine)
+    label = nib.Nifti1Image(mask_xyz, affine)
+    for obj, folder in ((image, "imagesTr"), (label, "labelsTr")):
+        obj.header.set_xyzt_units("mm")
+        nib.save(obj, raw/folder/"case.nii.gz")
+    _, prepared, working_affine = read_msd(raw, "case", (9, 7, 5))
+    np.testing.assert_array_equal(prepared, mask_xyz.transpose(2, 1, 0))
+    scores = native_mask_metrics(tmp_path, {"profile": "msd"}, "case", prepared, working_affine)
+    assert scores["native_dice"] == 1
+    assert scores["native_hd95_mm"] == 0
+    assert scores["native_reference_ml"] == pytest.approx(mask_xyz.sum() * .006)
+    assert scores["native_absolute_volume_error_ml"] == 0
+    empty = native_mask_metrics(tmp_path, {"profile": "msd"}, "case", np.zeros_like(prepared), working_affine)
+    assert empty["native_dice"] == 0 and empty["native_empty_prediction"]
+    assert np.isnan(empty["native_hd95_mm"])
+    assert empty["native_relative_volume_error"] == -1

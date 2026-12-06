@@ -34,8 +34,17 @@ def binary_metrics(reference, prediction, spacing=None, *, surface=True):
     out["surface_unit"]=unit
     out["hd95"]=out["assd"]=np.nan
     if surface and a.any() and b.any():
-        sa=a & ~ndi.binary_erosion(a,border_value=0)
-        sb=b & ~ndi.binary_erosion(b,border_value=0)
+        # Crop to the union bounding box plus one voxel, preserving all surfaces.
+        # This avoids full native-volume distance transforms for small organs.
+        union = a | b
+        bounds = []
+        for axis in range(a.ndim):
+            indices = np.flatnonzero(union.any(axis=tuple(i for i in range(a.ndim) if i != axis)))
+            bounds.append(slice(max(0, int(indices[0])-1),
+                                min(a.shape[axis], int(indices[-1])+2)))
+        ac, bc = a[tuple(bounds)], b[tuple(bounds)]
+        sa=ac & ~ndi.binary_erosion(ac,border_value=0)
+        sb=bc & ~ndi.binary_erosion(bc,border_value=0)
         d1=ndi.distance_transform_edt(~sb,sampling=spacing)[sa]
         d2=ndi.distance_transform_edt(~sa,sampling=spacing)[sb]
         # Max of directed 95th percentiles; equally weighted directed means.
