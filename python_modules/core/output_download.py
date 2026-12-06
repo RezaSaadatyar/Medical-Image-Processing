@@ -28,9 +28,10 @@ def download_outputs_from_colab(folder, stage):
         Contents in VS Code (or the file browser in web Colab).
 
     Note:
-        This selects names starting with "<stage>_". Any files from previous
-        runs sharing that prefix are included; the function does not verify
-        that they were created during the current run.
+        This selects flat files starting with "<stage>_", matching the ZIP
+        restore contract. Nested assets and caches are not included. Any flat
+        files from previous runs sharing that prefix are included; the function
+        does not verify that they were created during the current run.
     """
     if (
         isinstance(stage, bool)
@@ -57,7 +58,7 @@ def download_outputs_from_colab(folder, stage):
         )
 
     selected = sorted(
-        path for path in output_dir.rglob(f"{stage_id}_*")
+        path for path in output_dir.glob(f"{stage_id}_*")
         if path.is_file()
         and not path.is_symlink()
         and not any(
@@ -67,8 +68,11 @@ def download_outputs_from_colab(folder, stage):
     )
     if not selected:
         raise FileNotFoundError(
-            f"No files beginning with {stage_id}_ in {output_dir}"
+            f"No flat files beginning with {stage_id}_ in {output_dir}"
         )
+
+    if any("\\" in path.name for path in selected):
+        raise ValueError("Stage output filenames must not contain backslashes.")
 
     # Keep the downloadable ZIP outside the repository, never in Git.
     download_dir = Path("/content") if Path("/content").is_dir() else root.parent
