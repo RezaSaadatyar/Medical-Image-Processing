@@ -15,7 +15,8 @@ ENCODER_ORDER = ("vit_b16", "dinov2_small", "vit_cnn_moments", "vit_b16_lowlabel
 MODEL_ORDER = CLASSICAL_ORDER + CNN_ORDER + TRANSFER_ORDER + ENCODER_ORDER
 DINO_ID = "facebook/dinov2-small"
 DINO_REVISION = "ed25f3a31f01632728cabb09d1542f84ab7b0056"
-CLASSICAL_SETTINGS = {"alpha": 0.0001, "max_iter": 40, "tol": 1e-4,
+SPLIT_POLICY = "exact_pixels_test_then_validation"
+CLASSICAL_SETTINGS = {"split_policy": SPLIT_POLICY, "alpha": 0.0001, "max_iter": 40, "tol": 1e-4,
                       "hog_orientations": 9, "colour_bins": 16}
 SETTINGS = {
     "small_cnn": {"epochs": 8, "lr": 0.001, "batch": 128, "size": 64},
@@ -45,7 +46,7 @@ def cache_paths():
 
 def recipe(name):
     return {"model": name, "seed": SEED, "source_size": SOURCE_SIZE,
-            "weight_decay": WEIGHT_DECAY, "protocol": "MIP02-V9", **SETTINGS.get(name, {}),
+            "weight_decay": WEIGHT_DECAY, "split_policy": SPLIT_POLICY, **SETTINGS.get(name, {}),
             **({"encoder_revision": DINO_REVISION} if name == "dinov2_small" else {}),
             **({"label_fraction": LOW_LABEL_FRACTION} if name == "vit_b16_lowlabels" else {}),
             **({"cnn": "small_cnn", "descriptor": "hu7_glcm6_l2"} if name == "vit_cnn_moments" else {})}

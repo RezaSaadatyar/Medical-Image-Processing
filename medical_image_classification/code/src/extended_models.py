@@ -16,7 +16,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import LinearSVC
 from classical_models import describe_patch, classical_logits
-from config import SEED
+from config import SEED, SPLIT_POLICY
 from image_preprocessing import apply_corruption
 
 
@@ -81,7 +81,7 @@ def fit_extended(name, x, y, checkpoint):
     classical_logits(model, x[:1])
     model.fit_id = uuid4().hex
     temp = checkpoint.with_suffix(".tmp")
-    joblib.dump({"name": name, "protocol": "MIP02-V9", "model": model}, temp)
+    joblib.dump({"name": name, "split_policy": SPLIT_POLICY, "model": model}, temp)
     temp.replace(checkpoint)
     return model
 
@@ -89,6 +89,6 @@ def fit_extended(name, x, y, checkpoint):
 def restore_extended(name, checkpoint):
     """Load a locally trained classical estimator, never an untrusted pickle."""
     saved = joblib.load(checkpoint)
-    if saved["name"] != name or saved["protocol"] != "MIP02-V9":
+    if saved["name"] != name or saved.get("split_policy") != SPLIT_POLICY:
         raise ValueError("Classical checkpoint identity differs from this protocol.")
     return saved["model"]

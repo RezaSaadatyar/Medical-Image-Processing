@@ -10,19 +10,39 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import (accuracy_score, f1_score, cohen_kappa_score,
     mean_absolute_error, roc_auc_score, average_precision_score, confusion_matrix)
 from config import SEED
+from data_loader import exact_disjoint_indices
 
 
 # ============== 01. Task-Specific Data and Binary Probabilities ==============
-def source(flag, split, root):
+def raw_source(flag, split, root):
     info = medmnist.INFO[flag]
     root.mkdir(parents=True, exist_ok=True)
-    data = getattr(medmnist, info["python_class"])(
+    return getattr(medmnist, info["python_class"])(
         split=split, root=str(root), size=28, download=True)
-    x = data.images.reshape(len(data.images), -1).astype(np.float32) / 255
-    y = np.asarray(data.labels, dtype=int)
+
+
+def source_arrays(data, indices=None):
+    images = data.images if indices is None else data.images[indices]
+    labels = data.labels if indices is None else data.labels[indices]
+    x = images.reshape(len(images), -1).astype(np.float32) / 255
+    y = np.asarray(labels, dtype=int)
     if len(x) != len(y) or not len(y):
         raise ValueError("Invalid proxy task alignment.")
     return x, y
+
+
+def development(flag, root):
+    train = raw_source(flag, "train", root)
+    val = raw_source(flag, "val", root)
+    test = raw_source(flag, "test", root)
+    train_ids, val_ids = exact_disjoint_indices(train.images, val.images,
+                                               test.images)
+    counts = {"train_excluded_exact_matches": len(train.images) - len(train_ids),
+              "val_excluded_exact_matches": len(val.images) - len(val_ids),
+              "train_patches": len(train_ids), "val_patches": len(val_ids)}
+    xt, yt = source_arrays(train, train_ids)
+    xv, yv = source_arrays(val, val_ids)
+    return xt, yt, xv, yv, test, counts
 
 
 def fit_binary(x, y):
@@ -50,15 +70,14 @@ def select_threshold(y, p):
 
 # =================== 02. Binary and Multilabel Evaluation ====================
 def binary_or_multilabel(flag, root):
-    xt, yt = source(flag, "train", root)
-    xv, yv = source(flag, "val", root)
+    xt, yt, xv, yv, test, counts = development(flag, root)
     if yt.ndim != 2 or yv.shape[1] != yt.shape[1]:
         raise ValueError("Expected explicit binary target columns.")
     models = [fit_binary(xt, yt[:, j]) for j in range(yt.shape[1])]
     thresholds = [select_threshold(yv[:, j], positive(model, xv))
                   for j, model in enumerate(models)]
-    # Test loads after model fitting and threshold selection.
-    xe, ye = source(flag, "test", root)
+    # Test targets and predictor inputs are used after threshold selection.
+    xe, ye = source_arrays(test)
     if ye.shape[1] != yt.shape[1]:
         raise ValueError("Test label schema differs.")
     rows, pred = [], []
@@ -73,6 +92,7 @@ def binary_or_multilabel(flag, root):
         both = len(np.unique(y)) == 2
         name = names.get(str(j), str(j)) if yt.shape[1] > 1 else names.get("1", "positive")
         rows.append(dict(task=flag, label=j, label_name=name, threshold=threshold,
+            **counts,
             train_positive=int(yt[:, j].sum()), test_positive=int(y.sum()),
             test_negative=int(len(y)-y.sum()), f1=f1_score(y, h, zero_division=0),
             sensitivity=tp/(tp+fn) if tp+fn else np.nan,
@@ -86,8 +106,7 @@ def binary_or_multilabel(flag, root):
 
 # ================= 03. Ordinal Cumulative Probability Models =================
 def ordinal_retina(root):
-    xt, yt = source("retinamnist", "train", root)
-    xv, yv = source("retinamnist", "val", root)
+    xt, yt, xv, yv, test, counts = development("retinamnist", root)
     yt, yv = yt.ravel(), yv.ravel()
     if not (np.isin(yt, np.arange(5)).all() and np.isin(yv, np.arange(5)).all()):
         raise ValueError("Expected grades 0 to 4.")
@@ -105,13 +124,13 @@ def ordinal_retina(root):
     pv = probabilities(xv)
     rule = min(("argmax", "median"),
                key=lambda r: mean_absolute_error(yv, decision(pv, r)))
-    xe, ye = source("retinamnist", "test", root)
+    xe, ye = source_arrays(test)
     y = ye.ravel()
     p = probabilities(xe)
     h = decision(p, rule)
     if not np.isin(y, np.arange(5)).all() or not np.allclose(p.sum(1), 1):
         raise ValueError("Ordinal target/probability schema invalid.")
-    score = pd.DataFrame([dict(task="retinamnist", decision=rule, n=len(y),
+    score = pd.DataFrame([dict(task="retinamnist", decision=rule, n=len(y), **counts,
         mae=mean_absolute_error(y, h), accuracy=accuracy_score(y, h),
         macro_f1=f1_score(y,h,labels=np.arange(5),average="macro",zero_division=0),
         quadratic_kappa=cohen_kappa_score(y,h,labels=np.arange(5),weights="quadratic"),

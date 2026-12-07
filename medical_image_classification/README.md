@@ -4,15 +4,13 @@
 
 MIP02 develops medical image classification from task definitions and classical features to convolutional networks, transfer learning, frozen vision encoders, hybrid representations and task-specific evaluation. The common benchmark is nine-class colorectal tissue patch classification. Three additional medical proxy datasets illustrate different target definitions without pooling incompatible tasks.
 
-**Status:** Blueprint V9 five-notebook implementation. Full Colab execution and empirical results are pending.
-
 **Detailed scientific methods:** [Research methods and evidence](RESEARCH_METHODS_AND_EVIDENCE.md).
 
 ## 1. Dataset and Experimental Protocol
 
-PathMNIST (MedMNIST+ 64-pixel RGB) is based on NCT-CRC-HE-100K and CRC-VAL-HE-7K. Published partition sizes are 89,996 Train, 10,004 Validation and 7,180 cross-centre Test patches; the implementation records observed counts at runtime. Official split-local indices and labels identify patches, not patients. Notebook 01 inspects development data, checks exact image matches and creates a task manifest. Test is first evaluated in Notebook 05, after model selection and calibration on Validation.
+PathMNIST (MedMNIST+ 64-pixel RGB) is based on NCT-CRC-HE-100K and CRC-VAL-HE-7K. Published partition sizes are 89,996 Train, 10,004 Validation and 7,180 cross-centre Test patches; the implementation records observed counts at runtime. Notebook 01 preserves the full publisher Test, excludes exact pixel matches from Validation against Test and from Training against both retained evaluation partitions, and records retained source row indices and labels. No image is moved to another split. Test pixels are used only for overlap removal at this stage; Test targets and scores are reserved for final evaluation after model selection and calibration. Retained modelling counts may differ from published counts. Patch indices do not identify patients.
 
-Separate 28-pixel proxy tasks use PneumoniaMNIST (binary), ChestMNIST (multilabel) and RetinaMNIST (ordinal). BreastMNIST is inspected in the dataset catalogue only; it is an ultrasound dataset, not mammography. Each additional task uses its own publisher partitions, targets and metrics.
+Separate 28-pixel proxy tasks use PneumoniaMNIST (binary), ChestMNIST (multilabel) and RetinaMNIST (ordinal). BreastMNIST is inspected in the dataset catalogue only; it is an ultrasound dataset, not mammography. Each additional task uses its own publisher partitions, the same independent exact-pixel separation procedure, targets and metrics.
 
 ## 2. Experimental Programme
 
@@ -36,14 +34,14 @@ The checkout cell uses a sparse clone, extends existing sparse checkouts without
 
 Data are acquired through the official MedMNIST downloader under `/content/medical_image_cache/`. The main benchmark uses `pathmnist/`; trained weights are held in `classification_v9_checkpoints/`. Set `MEDICAL_IMAGE_CACHE` before setup to use an accessible persistent location, such as mounted Drive. Never publish raw data, downloaded pretrained weights or locally fitted checkpoints by default. Load joblib files only from trusted local storage.
 
-Notebooks 02–04 consume the 01 task manifest; 04 also consumes the unweighted compact CNN checkpoint from 02. Notebook 05 reads the four Validation prediction tables, manifest and Train prior and restores all fitted models. Each fitted model and its prediction table share a fit identifier; the hybrid head additionally records the compact CNN fit used for feature extraction. A changed fit requires regeneration of its dependent predictions or hybrid head before final evaluation. Exact cross-partition image matches stop the affected fitting or evaluation stage for review without changing official splits. Checkpoints produced before fit identifiers were introduced must be regenerated. Stage-specific CSV/PNG outputs are written to `output/`. The stage ZIP includes current evidence files, not weights; retain both the output tables and local checkpoints across runtime resets. Reacquire data or rerun the producing stage when a required file is missing. Do not reselect models after inspecting Test.
+Notebooks 02–04 consume the 01 task manifest; 04 also consumes the unweighted compact CNN checkpoint from 02. Notebook 05 reads the four Validation prediction tables, manifest and Train prior and restores all fitted models. Each fitted model and its prediction table share a fit identifier; the hybrid head additionally records the compact CNN fit used for feature extraction. A changed fit requires regeneration of its dependent predictions or hybrid head before final evaluation. The retained development rows are used consistently across all stages. Models and predictions from an earlier cohort must be regenerated. Stage-specific CSV/PNG outputs are written to `output/`. The stage ZIP includes current evidence files, not weights; retain both the output tables and local checkpoints across runtime resets. Reacquire data or rerun the producing stage when a required file is missing. Do not reselect models after inspecting Test.
 
 ## 5. Files and Saved Outputs
 
 - [Notebooks](code/notebooks/), [study-specific Python modules](code/src/), [scientific diagrams](images/) and [offline tests](tests/).
-- Stage 01: task manifest, dataset catalogue, class support, channel statistics, exact-match audit, Train prior and Validation evidence.
+- Stage 01: task manifest, dataset catalogue, class support, channel statistics, retained cohort counts, Train prior and Validation evidence.
 - Stages 02–04: aligned Validation predictions, performance and per-class tables, training histories and plots; stage 04 additionally records resource and label efficiency.
-- Stage 05: Validation ranking and temperatures, Test predictions and metrics, exact-match audit, calibration, perturbations, risk–coverage, errors, exploratory paired interval and independent proxy-task predictions/metrics.
+- Stage 05: Validation ranking and temperatures, Test predictions and metrics, calibration, perturbations, risk–coverage, errors, exploratory paired interval and independent proxy-task predictions/metrics.
 - Local runtime cache: data and model checkpoints; not part of the repository evidence ZIP.
 
 ## 6. Interpretation and Scope
