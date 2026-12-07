@@ -14,7 +14,7 @@ from config import N_CLASSES, MODEL_ORDER
 from extended_models import moment_texture, extended_descriptors
 from types import SimpleNamespace
 from evaluation import (prediction_table, reconcile, metrics, fit_temperature,
-                        risk_coverage, class_metrics)
+                        risk_coverage, class_metrics, require_matching_fit)
 from image_models import make_cnn, make_classifier
 
 
@@ -53,6 +53,26 @@ class ClassificationTests(unittest.TestCase):
                                       labels)
         with self.assertRaises(ValueError):
             reconcile(table.iloc[:-1], labels, "val")
+
+    def test_fit_identity(self):
+        labels = np.arange(N_CLASSES)
+        table = prediction_table("synthetic", "val", labels, labels,
+                                 np.eye(N_CLASSES), fit_id="fit-a")
+        require_matching_fit(table, "fit-a", "synthetic")
+        with self.assertRaises(ValueError):
+            require_matching_fit(table, "fit-b", "synthetic")
+        with self.assertRaises(ValueError):
+            require_matching_fit(table.drop(columns="fit_id"), "fit-a",
+                                 "synthetic")
+        table.loc[0, "fit_id"] = None
+        with self.assertRaises(ValueError):
+            require_matching_fit(table, "fit-a", "synthetic")
+
+    def test_stable_nll(self):
+        labels = np.arange(N_CLASSES)
+        logits = -1000 * np.eye(N_CLASSES)
+        self.assertAlmostEqual(metrics(labels, logits)["nll"],
+                               1000 + np.log(N_CLASSES - 1))
 
     def test_metrics_and_temperature(self):
         labels = np.arange(N_CLASSES)

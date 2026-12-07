@@ -15,7 +15,7 @@ LOGIT_COLS = [f"logit_{i}" for i in range(N_CLASSES)]
 LABELS = np.arange(N_CLASSES)
 
 # ==================== 01. Prediction Tables and Alignment ====================
-def prediction_table(name, split, ids, labels, logits):
+def prediction_table(name, split, ids, labels, logits, fit_id=None):
     ids, labels, logits = map(np.asarray, (ids, labels, logits))
     if logits.shape != (len(ids), N_CLASSES) or not np.isfinite(logits).all():
         raise ValueError("Invalid prediction dimensions or non-finite logits.")
@@ -26,6 +26,8 @@ def prediction_table(name, split, ids, labels, logits):
     table.insert(0, "sample_id", ids)
     table.insert(0, "split", split)
     table.insert(0, "model", name)
+    if fit_id is not None:
+        table.insert(1, "fit_id", fit_id)
     return table.sort_values("sample_id").reset_index(drop=True)
 
 def reconcile(table, labels, split):
@@ -39,6 +41,16 @@ def reconcile(table, labels, split):
     return table
 
 # ================ 02. Probability and Classification Metrics =================
+def require_matching_fit(table, fit_id, name):
+    """Check that saved predictions belong to the fitted model being restored."""
+    if (not isinstance(fit_id, str) or not fit_id
+            or table.empty or "fit_id" not in table
+            or not table["fit_id"].notna().all()
+            or not table["fit_id"].eq(fit_id).all()):
+        raise ValueError(f"{name}: checkpoint and predictions differ; "
+                         "rerun the producing notebook.")
+
+
 def metrics(labels, logits, temperature=1.0):
     y = np.asarray(labels, dtype=int)
     z = np.asarray(logits, dtype=float)
@@ -66,8 +78,8 @@ def metrics(labels, logits, temperature=1.0):
             "macro_f1": f1_score(y, pred, labels=LABELS, average="macro",
                                  zero_division=0),
             "macro_auroc": auc, "macro_average_precision_present": np.mean(ap),
-            "nll": float(-np.log(np.clip(prob[np.arange(len(y)), y],
-                                         1e-12, 1)).mean()),
+            "nll": float(np.mean(logsumexp(z / temperature, axis=1)
+                                 - z[np.arange(len(y)), y] / temperature)),
             "brier_multiclass": float(np.square(prob - onehot).sum(1).mean()),
             "ece_10_bins": float(ece)}
 

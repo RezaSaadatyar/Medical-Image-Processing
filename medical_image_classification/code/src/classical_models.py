@@ -1,6 +1,8 @@
 # ==================== Presented by: Reza Saadatyar (2026) ====================
 """Classical colour and shape descriptors with Train-fitted logistic learning."""
 
+from uuid import uuid4
+
 import joblib
 import numpy as np
 from PIL import Image
@@ -44,6 +46,7 @@ def fit_classical(features, labels, checkpoint):
     model.fit(features, labels)
     if not np.array_equal(model.classes_, np.arange(N_CLASSES)):
         raise ValueError("Training classes do not match the official label order.")
+    model.fit_id = uuid4().hex
     temporary = checkpoint.with_suffix(".tmp")
     joblib.dump({"model": model, "settings": CLASSICAL_SETTINGS}, temporary)
     temporary.replace(checkpoint)

@@ -2,6 +2,7 @@
 """Train, select and restore classifiers without using Test for selection."""
 
 import random
+from uuid import uuid4
 from time import perf_counter
 import numpy as np
 import pandas as pd
@@ -48,7 +49,10 @@ def feature_loader(dataset, batch, shuffle=False):
                       generator=torch.Generator().manual_seed(SEED))
 
 # ==================== 02. Validation-Selected Checkpoints ====================
-def fit_model(name, model, train_loader, val_loader, device, checkpoint):
+def fit_model(name, model, train_loader, val_loader, device, checkpoint,
+              *, cnn_fit_id=None):
+    if name == "vit_cnn_moments" and not cnn_fit_id:
+        raise ValueError("The hybrid head requires the fitted CNN identity.")
     cfg = recipe(name)
     model.to(device)
     optimiser = torch.optim.AdamW(model.parameters(), lr=cfg["lr"],
@@ -95,18 +99,40 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint):
         raise RuntimeError("No valid checkpoint selected.")
     checkpoint.parent.mkdir(parents=True, exist_ok=True)
     temporary = checkpoint.with_suffix(".tmp")
+    fit_id = uuid4().hex
     torch.save({"state_dict": best_state, "recipe": cfg,
-                "best_epoch": best_epoch}, temporary)
+                "best_epoch": best_epoch, "fit_id": fit_id,
+                "cnn_fit_id": cnn_fit_id}, temporary)
     temporary.replace(checkpoint)
     model.load_state_dict(best_state)
     ids, y, z = predict(model, val_loader, device)
-    return pd.DataFrame(history), prediction_table(name, "val", ids, y, z)
+    return pd.DataFrame(history), prediction_table(name, "val", ids, y, z,
+                                                   fit_id=fit_id)
 
-def restore_model(name, model, checkpoint, device):
+def _read_checkpoint(name, checkpoint):
     if not checkpoint.is_file():
         raise FileNotFoundError(f"Missing trained weights: {checkpoint}")
     saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
     if saved["recipe"] != recipe(name):
         raise ValueError(f"{name}: checkpoint configuration differs from current recipe.")
+    if not isinstance(saved.get("fit_id"), str) or not saved["fit_id"]:
+        raise ValueError(f"{name}: checkpoint lacks fit identity; rerun its producer.")
+    return saved
+
+
+def checkpoint_identity(name, checkpoint):
+    """Return the fitted model identity and any CNN dependency."""
+    saved = _read_checkpoint(name, checkpoint)
+    return saved["fit_id"], saved.get("cnn_fit_id")
+
+
+def restore_model(name, model, checkpoint, device, *, expected_fit_id=None,
+                  expected_cnn_fit_id=None):
+    saved = _read_checkpoint(name, checkpoint)
+    if expected_fit_id is not None and saved["fit_id"] != expected_fit_id:
+        raise ValueError(f"{name}: checkpoint differs from Validation predictions.")
+    if (expected_cnn_fit_id is not None
+            and saved.get("cnn_fit_id") != expected_cnn_fit_id):
+        raise ValueError(f"{name}: CNN dependency changed; rerun Notebook 04.")
     model.load_state_dict(saved["state_dict"])
     return model.to(device).eval()

@@ -1,6 +1,8 @@
 # ==================== Presented by: Reza Saadatyar (2026) ====================
 """Fixed moment/texture descriptors and additional train-fitted classifiers."""
 
+from uuid import uuid4
+
 import joblib
 import numpy as np
 from PIL import Image
@@ -77,6 +79,7 @@ def fit_extended(name, x, y, checkpoint):
     model = build_classical(name)
     model.fit(x, y)
     classical_logits(model, x[:1])
+    model.fit_id = uuid4().hex
     temp = checkpoint.with_suffix(".tmp")
     joblib.dump({"name": name, "protocol": "MIP02-V9", "model": model}, temp)
     temp.replace(checkpoint)
