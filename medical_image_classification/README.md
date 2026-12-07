@@ -30,7 +30,7 @@ No empirical results have been generated for this version. The 17-candidate benc
 
 Open in Google Colab or VS Code attached to a Colab kernel. Run 01 through 05 in order and review the outputs of each stage. CPU execution is possible for classical ML; GPU is strongly recommended for 02–05, especially frozen encoder extraction and CNN fine-tuning. The full benchmark is computationally substantial. Specialist dependencies are listed in [requirements.txt](requirements.txt).
 
-The checkout cell uses a sparse clone, extends existing sparse checkouts without deleting files and calls the shared environment setup. A clean main branch can be fast-forwarded by the shared sync helper. If local source edits prevent synchronisation, review the message and preserve the edits; restart the kernel when module definitions change.
+The checkout cell clones the repository only when it is absent and opens the repository root, following the Foundations notebooks. The shared environment setup handles safe synchronisation and module refresh. If reusing an earlier sparse checkout that does not contain this study, add `medical_image_classification` and `python_modules` to its sparse paths before running the notebook. Preserve local edits and restart the kernel when necessary.
 
 Data are acquired through the official MedMNIST downloader under `/content/medical_image_cache/`. The main benchmark uses `pathmnist/`; trained weights are held in `classification_v9_checkpoints/`. Set `MEDICAL_IMAGE_CACHE` before setup to use an accessible persistent location, such as mounted Drive. Never publish raw data, downloaded pretrained weights or locally fitted checkpoints by default. Load joblib files only from trusted local storage.
 
