@@ -108,7 +108,7 @@
 <rect x="968" y="272" width="324" height="254" rx="12" fill="#FFFFFF" stroke="#B6CFDE" stroke-width="1.5"/>
 <path d="M980 272H1280Q1292 272 1292 284V305H968V284Q968 272 980 272Z" fill="#174B70"/>
 <text x="1130" y="294" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">Paired uncertainty</text>
-<text x="982" y="324" font-size="11.8" font-weight="700" fill="#506C7E" text-anchor="start">Mean difference (×10⁻⁴ MSE)</text>
+<text x="982" y="324" font-size="11.8" font-weight="700" fill="#506C7E" text-anchor="start">Gaussian − median MSE (×10⁻⁴)</text>
 <line x1="1068" y1="342" x2="1068" y2="421" stroke="#D9E6EF" stroke-width="1"/>
 <text x="1068" y="437" font-size="11.8" font-weight="400" fill="#506C7E" text-anchor="middle">-2.75</text>
 <line x1="1134.6666666666665" y1="342" x2="1134.6666666666665" y2="421" stroke="#D9E6EF" stroke-width="1"/>
