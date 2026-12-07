@@ -68,6 +68,7 @@ def load_reference_phantom(path):
     if min(clean.min(), noisy.min()) < 0 or max(clean.max(), noisy.max()) > 1:
         raise ValueError("Expected unit-range phantom intensities.")
     return clean, noisy, mask, seed
+
 # ========================= 03. Quantitative Quality ==========================
 def reference_quality(reference, estimate):
     """Return unit-range MSE, PSNR, reference SNR and SSIM on aligned arrays.
@@ -106,7 +107,6 @@ def roi_signal_quality(image, foreground, background):
             "foreground_sd": float(sa), "background_sd": float(sb),
             "roi_snr": ratio(abs(ma), sb), "roi_cnr": ratio(abs(ma-mb), pooled)}
 
-
 # ======================== 04. Training-fitted Scaling ========================
 def fit_intensity_standardisation(training_images):
     """Fit population mean and SD on explicitly supplied training pixels only."""
@@ -117,7 +117,6 @@ def fit_intensity_standardisation(training_images):
     if sd <= 0:
         raise ValueError("Training intensities have zero variance.")
     return mean, sd
-
 
 def apply_intensity_standardisation(image, mean, sd):
     """Apply previously fitted scalar statistics, without refitting."""
