@@ -2,6 +2,7 @@
 """Offline smoke tests for representations, predictions and evaluation."""
 
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import sys
 import unittest
 
@@ -83,6 +84,21 @@ class ClassificationTests(unittest.TestCase):
         features = extended_descriptors(source)
         self.assertEqual(features.shape, (2, 385))
         np.testing.assert_allclose(features[0, :372], describe_patch(image))
+
+    def test_parallel_descriptor_cache(self):
+        rng = np.random.default_rng(17)
+        images = rng.integers(0, 256, (257, 64, 64, 3), dtype=np.uint8)
+        source = SimpleNamespace(imgs=images)
+        serial = extended_descriptors(source, workers=1)
+        with TemporaryDirectory() as directory:
+            parallel = extended_descriptors(source, workers=2, cache_dir=directory)
+            np.testing.assert_allclose(parallel, serial, rtol=1e-6, atol=1e-7)
+            cached = extended_descriptors(source, workers=1, cache_dir=directory)
+            np.testing.assert_array_equal(cached, parallel)
+            reverse = SimpleNamespace(imgs=images[::-1].copy())
+            reversed_features = extended_descriptors(reverse, workers=1, cache_dir=directory)
+            np.testing.assert_allclose(reversed_features, serial[::-1],
+                                       rtol=1e-6, atol=1e-7)
 
     def test_roster_and_specificity(self):
         self.assertEqual(len(MODEL_ORDER), len(set(MODEL_ORDER)))

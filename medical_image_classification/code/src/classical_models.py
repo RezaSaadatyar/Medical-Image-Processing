@@ -12,7 +12,7 @@ from sklearn.linear_model import SGDClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from config import CLASSICAL_SETTINGS, N_CLASSES, SEED
+from config import CLASSICAL_SETTINGS, N_CLASSES, SEED, classical_workers
 from image_preprocessing import apply_corruption
 
 # ======================== 01. Fixed Image Descriptors ========================
@@ -42,7 +42,7 @@ def fit_classical(features, labels, checkpoint):
     model = make_pipeline(StandardScaler(), SGDClassifier(
         loss="log_loss", alpha=CLASSICAL_SETTINGS["alpha"],
         max_iter=CLASSICAL_SETTINGS["max_iter"], tol=CLASSICAL_SETTINGS["tol"],
-        random_state=SEED, early_stopping=False))
+        random_state=SEED, early_stopping=False, n_jobs=classical_workers()))
     model.fit(features, labels)
     if not np.array_equal(model.classes_, np.arange(N_CLASSES)):
         raise ValueError("Training classes do not match the official label order.")

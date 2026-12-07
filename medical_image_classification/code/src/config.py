@@ -4,6 +4,8 @@
 from pathlib import Path
 import os
 
+from joblib import cpu_count
+
 # ====================== 01. Dataset and Model Settings =======================
 SEED = 17
 SOURCE_SIZE = 64
@@ -36,6 +38,11 @@ FEATURE_BATCH = 32
 LOW_LABEL_FRACTION = 0.25
 
 # ============================ 02. Runtime Storage ============================
+def classical_workers():
+    """Bound CPU parallelism to the available runtime resources."""
+    return max(1, min(4, cpu_count()))
+
+
 def cache_paths():
     """Data and weights stay in Colab, outside Git; override for durable storage."""
     base = Path(os.environ.get("MEDICAL_IMAGE_CACHE", "/content/medical_image_cache"))

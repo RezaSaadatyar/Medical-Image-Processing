@@ -1,6 +1,9 @@
 # ==================== Presented by: Reza Saadatyar (2026) ====================
 """Fixed moment/texture descriptors and additional train-fitted classifiers."""
 
+from importlib.metadata import version
+from inspect import getsource
+from json import loads
 from uuid import uuid4
 
 import joblib
@@ -16,7 +19,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import LinearSVC
 from classical_models import describe_patch, classical_logits
-from config import SEED, SPLIT_POLICY
+from config import SEED, SPLIT_POLICY, classical_workers
 from image_preprocessing import apply_corruption
 
 
@@ -42,35 +45,90 @@ def moment_texture(image):
     return np.asarray([*hu, *texture], dtype=np.float32)
 
 
-def extended_descriptors(source, corruption=None):
-    """Return aligned HOG/colour (372) plus moment/texture (13) features."""
-    features = np.empty((len(source.imgs), 385), dtype=np.float32)
-    for i, image in enumerate(source.imgs):
+def _descriptor_block(images, start, stop, corruption):
+    block = np.empty((stop - start, 385), dtype=np.float32)
+    for i, image in enumerate(images[start:stop]):
         if corruption is not None:
             image = np.asarray(apply_corruption(Image.fromarray(image), corruption))
-        features[i] = np.concatenate([describe_patch(image), moment_texture(image)])
+        block[i] = np.concatenate([describe_patch(image), moment_texture(image)])
+    return block
+
+
+def _compute_extended(images, corruption, workers, signature=None):
+    """Calculate ordered feature blocks, sharing the input across workers."""
+    bounds = [(i, min(i + 256, len(images))) for i in range(0, len(images), 256)]
+    if workers == 1:
+        blocks = [_descriptor_block(images, start, stop, corruption)
+                  for start, stop in bounds]
+    else:
+        # Memory-map large arrays and limit worker thread pools.
+        with joblib.parallel_backend("loky", inner_max_num_threads=1):
+            blocks = joblib.Parallel(n_jobs=workers, max_nbytes="1M",
+                                     mmap_mode="r", pre_dispatch="2*n_jobs")(
+                joblib.delayed(_descriptor_block)(images, start, stop, corruption)
+                for start, stop in bounds)
+    features = np.concatenate(blocks, axis=0)
     if not np.isfinite(features).all():
         raise ValueError("Non-finite fixed descriptors.")
     return features
 
 
+def extended_descriptors(source, corruption=None, *, workers=None, cache_dir=None):
+    """Return aligned HOG/colour (372) plus moment/texture (13) features.
+
+    Cache clean features only when requested, using ordered image pixels,
+    descriptor source and dependency versions rather than split names.
+    """
+    workers = classical_workers() if workers is None else max(1, int(workers))
+    images = source.imgs
+    if cache_dir is None or corruption is not None:
+        return _compute_extended(images, corruption, workers)
+    signature = (getsource(describe_patch), getsource(moment_texture),
+                 getsource(_descriptor_block),
+                 tuple((p, version(p)) for p in ("numpy", "scipy", "scikit-image")))
+    cached = joblib.Memory(location=cache_dir, verbose=0).cache(
+        _compute_extended, ignore=["workers"])
+    if cached.check_call_in_cache(images, None, workers, signature):
+        print("Reusing cached descriptors.", flush=True)
+    else:
+        print(f"Extracting descriptors with {workers} CPU worker(s).", flush=True)
+    return cached(images, None, workers, signature)
+
+
 # ================ 02. Train-Only Additional Classical Models =================
+def xgboost_device():
+    """Select CUDA when both the runtime and XGBoost build support it."""
+    import torch
+    from xgboost import build_info
+    return "cuda" if torch.cuda.is_available() and build_info().get("USE_CUDA", False) else "cpu"
+
+
+def fitted_device(model):
+    """Report the XGBoost booster device after fitting, otherwise CPU."""
+    if hasattr(model, "get_booster"):
+        configuration = loads(model.get_booster().save_config())
+        return configuration["learner"]["generic_param"]["device"]
+    return "cpu"
+
+
 def build_classical(name):
     if name == "extended_logistic":
         return make_pipeline(StandardScaler(), SGDClassifier(
             loss="log_loss", alpha=1e-4, max_iter=40, tol=1e-4,
-            random_state=SEED))
+            random_state=SEED, n_jobs=classical_workers()))
     if name == "linear_svm":
         # Scaling and calibration are fitted inside Training folds.
         return CalibratedClassifierCV(make_pipeline(StandardScaler(),
-            LinearSVC(dual=False, random_state=SEED, max_iter=2000)), cv=3)
+            LinearSVC(dual=False, random_state=SEED, max_iter=2000)), cv=3,
+            n_jobs=min(3, classical_workers()))
     if name == "random_forest":
         return RandomForestClassifier(n_estimators=80, max_depth=12,
-                                      n_jobs=2, random_state=SEED)
+                                      n_jobs=classical_workers(), random_state=SEED)
     if name == "xgboost":
         from xgboost import XGBClassifier
         return XGBClassifier(n_estimators=80, max_depth=4, learning_rate=0.1,
-                             tree_method="hist", n_jobs=2, random_state=SEED,
+                             tree_method="hist", device=xgboost_device(),
+                             n_jobs=classical_workers(), random_state=SEED,
                              objective="multi:softprob", eval_metric="mlogloss")
     raise ValueError(f"Unknown classical model: {name}")
 
@@ -91,4 +149,7 @@ def restore_extended(name, checkpoint):
     saved = joblib.load(checkpoint)
     if saved["name"] != name or saved.get("split_policy") != SPLIT_POLICY:
         raise ValueError("Classical checkpoint identity differs from this protocol.")
-    return saved["model"]
+    model = saved["model"]
+    if name == "xgboost":
+        model.set_params(device=xgboost_device(), n_jobs=classical_workers())
+    return model
