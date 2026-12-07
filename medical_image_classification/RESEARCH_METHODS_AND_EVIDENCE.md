@@ -35,9 +35,9 @@ For binary and multilabel proxies, each target has a separate Train-fitted logis
 | Class prior | Add-one-smoothed Training class frequencies |
 | HOG/colour logistic | 372 fixed features; Train-fitted StandardScaler; SGD log loss, alpha 0.0001, max_iter 40, tol 0.0001 |
 | Extended logistic | 385 features; same scaled SGD logistic settings |
-| Linear SVM | Extended features; StandardScaler and LinearSVC, dual=False, max_iter 2000; three-fold Train-only calibration |
-| Random Forest | Extended features; 80 trees, depth 12, two workers |
-| XGBoost | Extended features; 80 trees, depth 4, learning rate 0.1, histogram trees, multiclass soft probabilities, two workers |
+| Linear SVM | Extended features; StandardScaler and LinearSVC, dual=False, max_iter 2000; three-fold Train-only calibration, up to three parallel folds |
+| Random Forest | Extended features; 80 trees, depth 12, bounded CPU workers |
+| XGBoost | Extended features; 80 trees, depth 4, learning rate 0.1, histogram trees, multiclass soft probabilities, CUDA if supported otherwise CPU, bounded CPU workers |
 | Small CNN | Three convolution blocks; cross-entropy |
 | Weighted small CNN | Same architecture and budget; inverse-frequency Training loss weights |
 | ResNet-18 fine-tuned | ImageNet V1 initialisation; all layers trainable |
@@ -64,7 +64,7 @@ The paired bootstrap uses 500 resamples of exact-pixel groups of Test patches to
 
 ## 8. Current Outputs and Reproducibility
 
-Notebook 01 produces dataset/protocol tables, the source-to-modelling row mapping, Train prior, classical Validation evidence and software versions. Notebook 02 trains the two compact CNNs. Notebook 03 trains or fits four transfer CNN variants. Notebook 04 extracts frozen embeddings and fits five heads, including the hybrid, no-moment ablation and low-label head. The four stages own separate Validation prediction files. Notebook 05 restores all fitted models, selects and calibrates using Validation, evaluates Test and records task-specific analyses. Each stage writes named CSV/PNG outputs, replacing its owned current outputs on rerun. Data and weights stay in the configurable local Colab cache; they are not included in stage ZIPs. See the [execution guide](README.md#4-running-and-reviewing-the-study). Full data/model execution and independent reproduction remain outstanding.
+Notebook 01 produces dataset/protocol tables, the source-to-modelling row mapping, Train prior, classical Validation evidence and software versions. Descriptor extraction uses ordered parallel CPU blocks and a local content-keyed cache; changed pixels, descriptor implementation or dependency versions invalidate reuse. Each classical candidate has its own fitting cell and records fitted device, fit-and-serialisation time and Validation prediction time. CPU parallelism is bounded to four available workers; XGBoost selects CUDA when supported. Hardware and runtime overhead affect timing; CPU and GPU results need not be bitwise identical. Notebook 02 trains the two compact CNNs. Notebook 03 trains or fits four transfer CNN variants. Notebook 04 extracts frozen embeddings and fits five heads, including the hybrid, no-moment ablation and low-label head. The four stages own separate Validation prediction files. Notebook 05 restores all fitted models, selects and calibrates using Validation, evaluates Test and records task-specific analyses. Each stage writes named CSV/PNG outputs, replacing its owned current outputs on rerun. Data and weights stay in the configurable local Colab cache; they are not included in stage ZIPs. See the [execution guide](README.md#4-running-and-reviewing-the-study). Full data/model execution and independent reproduction remain outstanding.
 
 ## 9. Discussion, Limitations and Future Work
 
