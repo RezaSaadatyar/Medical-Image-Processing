@@ -15,7 +15,7 @@ ENCODER_ORDER = ("vit_b16", "dinov2_small", "vit_cnn_moments", "vit_b16_lowlabel
 MODEL_ORDER = CLASSICAL_ORDER + CNN_ORDER + TRANSFER_ORDER + ENCODER_ORDER
 DINO_ID = "facebook/dinov2-small"
 DINO_REVISION = "ed25f3a31f01632728cabb09d1542f84ab7b0056"
-SPLIT_POLICY = "exact_pixels_test_then_validation"
+SPLIT_POLICY = "exact_groups_preserve_rows_test_priority"
 CLASSICAL_SETTINGS = {"split_policy": SPLIT_POLICY, "alpha": 0.0001, "max_iter": 40, "tol": 1e-4,
                       "hog_orientations": 9, "colour_bins": 16}
 SETTINGS = {

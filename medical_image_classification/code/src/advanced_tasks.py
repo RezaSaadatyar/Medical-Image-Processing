@@ -10,7 +10,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import (accuracy_score, f1_score, cohen_kappa_score,
     mean_absolute_error, roc_auc_score, average_precision_score, confusion_matrix)
 from config import SEED
-from data_loader import exact_disjoint_indices
+from data_loader import grouped_partition_rows, assemble_partition
 
 
 # ============== 01. Task-Specific Data and Binary Probabilities ==============
@@ -32,17 +32,18 @@ def source_arrays(data, indices=None):
 
 
 def development(flag, root):
-    train = raw_source(flag, "train", root)
-    val = raw_source(flag, "val", root)
-    test = raw_source(flag, "test", root)
-    train_ids, val_ids = exact_disjoint_indices(train.images, val.images,
-                                               test.images)
-    counts = {"train_excluded_exact_matches": len(train.images) - len(train_ids),
-              "val_excluded_exact_matches": len(val.images) - len(val_ids),
-              "train_patches": len(train_ids), "val_patches": len(val_ids)}
-    xt, yt = source_arrays(train, train_ids)
-    xv, yv = source_arrays(val, val_ids)
-    return xt, yt, xv, yv, test, counts
+    sources = {s: raw_source(flag, s, root) for s in ("train", "val", "test")}
+    rows = grouped_partition_rows({s: data.images for s, data in sources.items()})
+    train = assemble_partition(sources, rows[rows.split.eq("train")], "train")
+    val = assemble_partition(sources, rows[rows.split.eq("val")], "val")
+    counts = {f"{s}_source_patches": len(data.images) for s, data in sources.items()}
+    counts.update({f"{s}_assigned_patches": int(rows.split.eq(s).sum())
+                   for s in sources})
+    counts["reassigned_patches"] = int(rows.split.ne(rows.source_split).sum())
+    xt, yt = source_arrays(train)
+    xv, yv = source_arrays(val)
+    test_rows = rows[rows.split.eq("test")].sort_values("sample_id")
+    return xt, yt, xv, yv, sources, test_rows, counts
 
 
 def fit_binary(x, y):
@@ -70,14 +71,14 @@ def select_threshold(y, p):
 
 # =================== 02. Binary and Multilabel Evaluation ====================
 def binary_or_multilabel(flag, root):
-    xt, yt, xv, yv, test, counts = development(flag, root)
+    xt, yt, xv, yv, sources, test_rows, counts = development(flag, root)
     if yt.ndim != 2 or yv.shape[1] != yt.shape[1]:
         raise ValueError("Expected explicit binary target columns.")
     models = [fit_binary(xt, yt[:, j]) for j in range(yt.shape[1])]
     thresholds = [select_threshold(yv[:, j], positive(model, xv))
                   for j, model in enumerate(models)]
     # Test targets and predictor inputs are used after threshold selection.
-    xe, ye = source_arrays(test)
+    xe, ye = source_arrays(assemble_partition(sources, test_rows, "test"))
     if ye.shape[1] != yt.shape[1]:
         raise ValueError("Test label schema differs.")
     rows, pred = [], []
@@ -101,12 +102,15 @@ def binary_or_multilabel(flag, root):
             average_precision=average_precision_score(y, p) if y.sum() else np.nan))
         pred.append(pd.DataFrame(dict(task=flag, sample_id=np.arange(len(y)),
             label=j, target=y, probability=p, prediction=h)))
-    return pd.DataFrame(rows), pd.concat(pred, ignore_index=True)
+    predictions = pd.concat(pred, ignore_index=True).merge(
+        test_rows[["sample_id", "source_split", "source_sample_id"]],
+        on="sample_id", how="left", validate="many_to_one")
+    return pd.DataFrame(rows), predictions
 
 
 # ================= 03. Ordinal Cumulative Probability Models =================
 def ordinal_retina(root):
-    xt, yt, xv, yv, test, counts = development("retinamnist", root)
+    xt, yt, xv, yv, sources, test_rows, counts = development("retinamnist", root)
     yt, yv = yt.ravel(), yv.ravel()
     if not (np.isin(yt, np.arange(5)).all() and np.isin(yv, np.arange(5)).all()):
         raise ValueError("Expected grades 0 to 4.")
@@ -124,7 +128,7 @@ def ordinal_retina(root):
     pv = probabilities(xv)
     rule = min(("argmax", "median"),
                key=lambda r: mean_absolute_error(yv, decision(pv, r)))
-    xe, ye = source_arrays(test)
+    xe, ye = source_arrays(assemble_partition(sources, test_rows, "test"))
     y = ye.ravel()
     p = probabilities(xe)
     h = decision(p, rule)
@@ -139,4 +143,6 @@ def ordinal_retina(root):
     pred.insert(0, "prediction", h)
     pred.insert(0, "target", y)
     pred.insert(0, "sample_id", np.arange(len(y)))
+    pred = pred.merge(test_rows[["sample_id", "source_split", "source_sample_id"]],
+                      on="sample_id", how="left", validate="one_to_one")
     return score, pred

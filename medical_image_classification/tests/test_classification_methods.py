@@ -16,28 +16,29 @@ from types import SimpleNamespace
 from evaluation import (prediction_table, reconcile, metrics, fit_temperature,
                         risk_coverage, class_metrics, require_matching_fit)
 from image_models import make_cnn, make_classifier
-from data_loader import exact_disjoint_indices, select_source_rows
+from data_loader import grouped_partition_rows, assemble_partition, assert_disjoint_images
 
 
 # ================= 01. Synthetic Numerical and Model Checks ==================
 class ClassificationTests(unittest.TestCase):
     def test_exact_partition_separation(self):
-        train = np.asarray([0, 1, 2, 3, 4, 4], dtype=np.uint8)[:, None, None]
-        val = np.asarray([1, 2, 5], dtype=np.uint8)[:, None, None]
-        test = np.asarray([2, 6], dtype=np.uint8)[:, None, None]
-        ti, vi = exact_disjoint_indices(train, val, test)
-        np.testing.assert_array_equal(ti, [0, 3, 4, 5])
-        np.testing.assert_array_equal(vi, [0, 2])
-        self.assertFalse(set(train[ti].ravel()) & set(val[vi].ravel()))
-        self.assertFalse(set(train[ti].ravel()) & set(test.ravel()))
-        self.assertFalse(set(val[vi].ravel()) & set(test.ravel()))
-        np.testing.assert_array_equal(test.ravel(), [2, 6])
-        data = SimpleNamespace(images=train.copy(), labels=np.arange(len(train)))
-        data, labels = select_source_rows(data, data.labels, ti)
-        np.testing.assert_array_equal(data.images, train[ti])
-        np.testing.assert_array_equal(labels, ti)
+        arrays = {s: np.asarray(v, dtype=np.uint8)[:, None, None]
+                  for s, v in {"train": [0, 1, 2, 3, 4, 4],
+                               "val": [1, 2, 5], "test": [2, 6]}.items()}
+        rows = grouped_partition_rows(arrays)
+        self.assertEqual(len(rows), 11)
+        self.assertFalse(rows[["source_split", "source_sample_id"]].duplicated().any())
+        sources = {s: SimpleNamespace(images=x, labels=x.ravel().copy())
+                   for s, x in arrays.items()}
+        assigned = {s: assemble_partition(sources, rows[rows.split.eq(s)], s)
+                    for s in arrays}
+        np.testing.assert_array_equal(assigned["train"].labels, [0, 3, 4, 4])
+        np.testing.assert_array_equal(assigned["val"].labels, [1, 5, 1])
+        np.testing.assert_array_equal(assigned["test"].labels, [2, 6, 2, 2])
+        assert_disjoint_images(*(assigned[s].images for s in ("train", "val", "test")))
+        self.assertEqual(sum(len(x.images) for x in assigned.values()), 11)
         with self.assertRaises(ValueError):
-            exact_disjoint_indices(test, val, test)
+            assert_disjoint_images(arrays["train"], arrays["val"], arrays["test"])
 
     def test_fixed_descriptor_shape(self):
         image = np.random.default_rng(17).integers(
