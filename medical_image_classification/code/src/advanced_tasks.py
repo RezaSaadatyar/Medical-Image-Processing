@@ -22,7 +22,7 @@ def raw_source(flag, split, root):
 
 
 def source_arrays(data, indices=None):
-    images = data.images if indices is None else data.images[indices]
+    images = data.imgs if indices is None else data.imgs[indices]
     labels = data.labels if indices is None else data.labels[indices]
     x = images.reshape(len(images), -1).astype(np.float32) / 255
     y = np.asarray(labels, dtype=int)
@@ -33,10 +33,10 @@ def source_arrays(data, indices=None):
 
 def development(flag, root):
     sources = {s: raw_source(flag, s, root) for s in ("train", "val", "test")}
-    rows = grouped_partition_rows({s: data.images for s, data in sources.items()})
+    rows = grouped_partition_rows({s: data.imgs for s, data in sources.items()})
     train = assemble_partition(sources, rows[rows.split.eq("train")], "train")
     val = assemble_partition(sources, rows[rows.split.eq("val")], "val")
-    counts = {f"{s}_source_patches": len(data.images) for s, data in sources.items()}
+    counts = {f"{s}_source_patches": len(data.imgs) for s, data in sources.items()}
     counts.update({f"{s}_assigned_patches": int(rows.split.eq(s).sum())
                    for s in sources})
     counts["reassigned_patches"] = int(rows.split.ne(rows.source_split).sum())

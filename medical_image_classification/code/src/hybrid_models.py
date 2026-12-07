@@ -27,7 +27,7 @@ def hybrid_features(source, labels, vit, device, checkpoint, corruption=None,
             and torch.equal(vi, torch.arange(len(labels)))):
         raise ValueError("Hybrid embedding IDs or labels differ.")
     rows = []
-    for image in source.images:
+    for image in source.imgs:
         if corruption is not None:
             image = np.asarray(apply_corruption(Image.fromarray(image), corruption))
         rows.append(moment_texture(image))

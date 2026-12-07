@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import unittest
 
+import medmnist
 import numpy as np
 import torch
 
@@ -28,17 +29,42 @@ class ClassificationTests(unittest.TestCase):
         rows = grouped_partition_rows(arrays)
         self.assertEqual(len(rows), 11)
         self.assertFalse(rows[["source_split", "source_sample_id"]].duplicated().any())
-        sources = {s: SimpleNamespace(images=x, labels=x.ravel().copy())
+        sources = {s: SimpleNamespace(imgs=x, labels=x.ravel().copy())
                    for s, x in arrays.items()}
         assigned = {s: assemble_partition(sources, rows[rows.split.eq(s)], s)
                     for s in arrays}
         np.testing.assert_array_equal(assigned["train"].labels, [0, 3, 4, 4])
         np.testing.assert_array_equal(assigned["val"].labels, [1, 5, 1])
         np.testing.assert_array_equal(assigned["test"].labels, [2, 6, 2, 2])
-        assert_disjoint_images(*(assigned[s].images for s in ("train", "val", "test")))
-        self.assertEqual(sum(len(x.images) for x in assigned.values()), 11)
+        assert_disjoint_images(*(assigned[s].imgs for s in ("train", "val", "test")))
+        self.assertEqual(sum(len(x.imgs) for x in assigned.values()), 11)
         with self.assertRaises(ValueError):
             assert_disjoint_images(arrays["train"], arrays["val"], arrays["test"])
+
+    def test_medmnist_reassigned_image_label_alignment(self):
+        # Real MedMNIST indexing API, with synthetic pixels and no download.
+        sources = {}
+        for split, values in {"train": [0, 1, 2, 3],
+                              "val": [1, 4], "test": [2, 5]}.items():
+            data = medmnist.PathMNIST.__new__(medmnist.PathMNIST)
+            data.imgs = np.stack([np.full((64, 64, 3), v, dtype=np.uint8)
+                                  for v in values])
+            data.labels = np.asarray(values, dtype=np.int64)[:, None]
+            data.as_rgb = False
+            data.transform = None
+            data.target_transform = None
+            sources[split] = data
+        rows = grouped_partition_rows({s: d.imgs for s, d in sources.items()})
+        for split, expected in {"train": [0, 3], "val": [1, 4, 1],
+                                "test": [2, 5, 2]}.items():
+            data = assemble_partition(sources, rows[rows.split.eq(split)], split)
+            np.testing.assert_array_equal(data.labels.ravel(), expected)
+            for i, value in enumerate(expected):
+                image, target = data[i]
+                np.testing.assert_array_equal(np.asarray(image),
+                                              np.full((64, 64, 3), value, dtype=np.uint8))
+                self.assertEqual(int(target[0]), value)
+        np.testing.assert_array_equal(sources["train"].labels.ravel(), [0, 1, 2, 3])
 
     def test_fixed_descriptor_shape(self):
         image = np.random.default_rng(17).integers(
@@ -53,7 +79,7 @@ class ClassificationTests(unittest.TestCase):
         for im in (image, np.zeros_like(image)):
             self.assertEqual(moment_texture(im).shape, (13,))
             self.assertTrue(np.isfinite(moment_texture(im)).all())
-        source = SimpleNamespace(images=np.stack([image, image]))
+        source = SimpleNamespace(imgs=np.stack([image, image]))
         features = extended_descriptors(source)
         self.assertEqual(features.shape, (2, 385))
         np.testing.assert_allclose(features[0, :372], describe_patch(image))

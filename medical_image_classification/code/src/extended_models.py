@@ -44,8 +44,8 @@ def moment_texture(image):
 
 def extended_descriptors(source, corruption=None):
     """Return aligned HOG/colour (372) plus moment/texture (13) features."""
-    features = np.empty((len(source.images), 385), dtype=np.float32)
-    for i, image in enumerate(source.images):
+    features = np.empty((len(source.imgs), 385), dtype=np.float32)
+    for i, image in enumerate(source.imgs):
         if corruption is not None:
             image = np.asarray(apply_corruption(Image.fromarray(image), corruption))
         features[i] = np.concatenate([describe_patch(image), moment_texture(image)])

@@ -62,13 +62,13 @@ def assemble_partition(sources, rows, split):
         source = sources[block.source_split.iloc[0]]
         ids = block.source_sample_id.to_numpy()
         if (ids.dtype.kind not in "iu" or ids[0] < 0
-                or ids[-1] >= len(source.images) or np.any(np.diff(ids) <= 0)):
+                or ids[-1] >= len(source.imgs) or np.any(np.diff(ids) <= 0)):
             raise ValueError(f"{split}: invalid publisher row indices.")
-        complete = len(ids) == len(source.images)
-        images.append(source.images if complete else source.images[ids])
+        complete = len(ids) == len(source.imgs)
+        images.append(source.imgs if complete else source.imgs[ids])
         labels.append(source.labels if complete else source.labels[ids])
     data = copy(sources[rows.source_split.iloc[0]])
-    data.images = images[0] if len(images) == 1 else np.concatenate(images)
+    data.imgs = images[0] if len(images) == 1 else np.concatenate(images)
     data.labels = labels[0] if len(labels) == 1 else np.concatenate(labels)
     return data
 
@@ -83,8 +83,8 @@ def raw_pathmnist(split, directory):
 
 def path_labels(data):
     labels = np.asarray(data.labels).reshape(-1).astype(np.int64)
-    if (len(data.images) != len(labels) or not len(labels)
-            or data.images.shape[1:] != (SOURCE_SIZE, SOURCE_SIZE, 3)
+    if (len(data.imgs) != len(labels) or not len(labels)
+            or data.imgs.shape[1:] != (SOURCE_SIZE, SOURCE_SIZE, 3)
             or not np.isin(labels, np.arange(N_CLASSES)).all()):
         raise ValueError("Invalid PathMNIST image or label schema.")
     return labels
@@ -111,7 +111,7 @@ def load_source(split, directory, manifest=None):
 def prepare_development(directory):
     """Allocate exact image groups before fitting; do not use Test targets."""
     sources = {s: raw_pathmnist(s, directory) for s in ("train", "val", "test")}
-    rows = grouped_partition_rows({s: data.images for s, data in sources.items()})
+    rows = grouped_partition_rows({s: data.imgs for s, data in sources.items()})
     rows["dataset"] = "pathmnist"
     rows["source_size"] = SOURCE_SIZE
     rows["patient_id_available"] = False
@@ -121,7 +121,7 @@ def prepare_development(directory):
     train_y, val_y = path_labels(train), path_labels(val)
     rows.loc[rows.split.eq("train"), "label"] = train_y
     rows.loc[rows.split.eq("val"), "label"] = val_y
-    counts = {f"{s}_source_patches": len(data.images) for s, data in sources.items()}
+    counts = {f"{s}_source_patches": len(data.imgs) for s, data in sources.items()}
     counts.update({f"{s}_assigned_patches": int(rows.split.eq(s).sum())
                    for s in sources})
     counts["reassigned_patches"] = int(rows.split.ne(rows.source_split).sum())

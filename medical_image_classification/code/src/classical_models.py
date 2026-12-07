@@ -30,8 +30,8 @@ def describe_patch(image):
 
 def describe_source(source, corruption=None):
     """Preserve source order; keep descriptors only in runtime memory."""
-    result = np.empty((len(source.images), 372), dtype=np.float32)
-    for i, image in enumerate(source.images):
+    result = np.empty((len(source.imgs), 372), dtype=np.float32)
+    for i, image in enumerate(source.imgs):
         if corruption is not None:
             image = np.asarray(apply_corruption(Image.fromarray(image), corruption))
         result[i] = describe_patch(image)
