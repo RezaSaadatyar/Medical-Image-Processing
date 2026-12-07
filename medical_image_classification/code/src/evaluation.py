@@ -107,10 +107,17 @@ def class_metrics(labels, logits, names):
     negatives = cm.sum() - cm.sum(1)
     specificity = np.divide(tn, negatives, out=np.full(N_CLASSES, np.nan),
                             where=negatives > 0)
+    prob = softmax(np.asarray(logits, dtype=float), axis=1)
+    y = np.asarray(labels, dtype=int)
+    auc = [roc_auc_score(y == k, prob[:, k]) if 0 < n[k] < len(y)
+           else np.nan for k in LABELS]
+    ap = [average_precision_score(y == k, prob[:, k]) if n[k] > 0
+          else np.nan for k in LABELS]
     return pd.DataFrame({"label": LABELS, "class": names, "precision": p,
                          "specificity": specificity,
                          "recall": r, "f1": f, "support": n,
-                         "predicted_support": predicted})
+                         "predicted_support": predicted, "auroc_ovr": auc,
+                         "average_precision_ovr": ap})
 
 def confusion(labels, logits):
     return confusion_matrix(labels, np.asarray(logits).argmax(1), labels=LABELS)

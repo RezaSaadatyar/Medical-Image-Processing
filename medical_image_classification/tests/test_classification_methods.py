@@ -63,6 +63,8 @@ class ClassificationTests(unittest.TestCase):
         labels = np.arange(N_CLASSES)
         per_class = class_metrics(labels, np.eye(N_CLASSES), [str(i) for i in labels])
         np.testing.assert_allclose(per_class.specificity, 1.0)
+        np.testing.assert_allclose(per_class.auroc_ovr, 1.0)
+        np.testing.assert_allclose(per_class.average_precision_ovr, 1.0)
 
     def test_prediction_alignment(self):
         labels = np.arange(N_CLASSES)

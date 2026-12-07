@@ -128,21 +128,46 @@ def ordinal_retina(root):
     pv = probabilities(xv)
     rule = min(("argmax", "median"),
                key=lambda r: mean_absolute_error(yv, decision(pv, r)))
+    nominal = make_pipeline(StandardScaler(), SGDClassifier(
+        loss="log_loss", max_iter=100, random_state=SEED))
+    nominal.fit(xt, yt)
     xe, ye = source_arrays(assemble_partition(sources, test_rows, "test"))
     y = ye.ravel()
-    p = probabilities(xe)
-    h = decision(p, rule)
-    if not np.isin(y, np.arange(5)).all() or not np.allclose(p.sum(1), 1):
-        raise ValueError("Ordinal target/probability schema invalid.")
-    score = pd.DataFrame([dict(task="retinamnist", decision=rule, n=len(y), **counts,
-        mae=mean_absolute_error(y, h), accuracy=accuracy_score(y, h),
-        macro_f1=f1_score(y,h,labels=np.arange(5),average="macro",zero_division=0),
-        quadratic_kappa=cohen_kappa_score(y,h,labels=np.arange(5),weights="quadratic"),
-        within_one=np.mean(np.abs(y-h)<=1))])
-    pred = pd.DataFrame(p, columns=[f"probability_{k}" for k in range(5)])
-    pred.insert(0, "prediction", h)
-    pred.insert(0, "target", y)
-    pred.insert(0, "sample_id", np.arange(len(y)))
-    pred = pred.merge(test_rows[["sample_id", "source_split", "source_sample_id"]],
-                      on="sample_id", how="left", validate="one_to_one")
+    p_nominal = np.zeros((len(xe), 5))
+    p_nominal[:, nominal.classes_.astype(int)] = nominal.predict_proba(xe)
+
+    def sharpness(x):
+        images = x.reshape(len(x), 28, 28, -1).mean(axis=-1)
+        lap = (-4 * images[:, 1:-1, 1:-1] + images[:, :-2, 1:-1]
+               + images[:, 2:, 1:-1] + images[:, 1:-1, :-2]
+               + images[:, 1:-1, 2:])
+        return lap.var(axis=(1, 2))
+
+    threshold = float(np.quantile(sharpness(xt), 0.10))
+    retained = sharpness(xe) > threshold
+    scores, predictions = [], []
+    for method, p, rule_name in (("nominal", p_nominal, "argmax"),
+                                 ("ordinal", probabilities(xe), rule)):
+        h = decision(p, rule_name)
+        if not np.isin(y, np.arange(5)).all() or not np.allclose(p.sum(1), 1):
+            raise ValueError("Grade target/probability schema invalid.")
+        scores.append(dict(task="retinamnist", method=method, decision=rule_name,
+            n=len(y), **counts, mae=mean_absolute_error(y, h),
+            accuracy=accuracy_score(y, h),
+            macro_f1=f1_score(y, h, labels=np.arange(5), average="macro", zero_division=0),
+            quadratic_kappa=cohen_kappa_score(y, h, labels=np.arange(5), weights="quadratic"),
+            within_one=np.mean(np.abs(y-h)<=1),
+            sharpness_threshold=threshold, retained_fraction=retained.mean(),
+            retained_mae=mean_absolute_error(y[retained], h[retained]) if retained.any() else np.nan,
+            low_sharpness_mae=mean_absolute_error(y[~retained], h[~retained]) if (~retained).any() else np.nan))
+        pred = pd.DataFrame(p, columns=[f"probability_{k}" for k in range(5)])
+        pred.insert(0, "prediction", h)
+        pred.insert(0, "target", y)
+        pred.insert(0, "sample_id", np.arange(len(y)))
+        pred.insert(0, "method", method)
+        pred["above_training_sharpness_threshold"] = retained
+        pred = pred.merge(test_rows[["sample_id", "source_split", "source_sample_id"]],
+                          on="sample_id", how="left", validate="one_to_one")
+        predictions.append(pred)
+    score, pred = pd.DataFrame(scores), pd.concat(predictions, ignore_index=True)
     return score, pred

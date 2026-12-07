@@ -51,7 +51,7 @@ def feature_loader(dataset, batch, shuffle=False):
 # ==================== 02. Validation-Selected Checkpoints ====================
 def fit_model(name, model, train_loader, val_loader, device, checkpoint,
               *, cnn_fit_id=None):
-    if name == "vit_cnn_moments" and not cnn_fit_id:
+    if name in ("vit_cnn_moments", "vit_cnn") and not cnn_fit_id:
         raise ValueError("The hybrid head requires the fitted CNN identity.")
     cfg = recipe(name)
     model.to(device)

@@ -19,12 +19,12 @@ Separate 28-pixel proxy tasks use PneumoniaMNIST (binary), ChestMNIST (multilabe
 | [01. Classification Foundations and Classical ML](code/notebooks/01_classification_foundations_and_classical_ml.ipynb) | Task definitions; dataset inspection and leakage checks; class prior; HOG, colour, moments and GLCM; logistic, SVM, Random Forest and XGBoost |
 | [02. Convolutional Neural Networks](code/notebooks/02_convolutional_neural_networks.ipynb) | Convolution and receptive fields; pooling, cross-entropy, backpropagation; compact PyTorch CNN with unweighted and Train-weighted losses |
 | [03. Advanced CNN and Transfer Learning](code/notebooks/03_advanced_cnn_and_transfer_learning.ipynb) | Residual, dense and efficient architectures; frozen versus fine-tuned ResNet-18, DenseNet-121 and EfficientNet-B0 |
-| [04. Vision Transformers and Hybrid Classification](code/notebooks/04_vision_transformers_and_hybrid_classification.ipynb) | Patch tokens and attention; frozen ViT-B/16 and DINOv2; ViT/CNN/moment hybrid; 25% head-label experiment |
-| [05. Advanced Classification and Comparative Evaluation](code/notebooks/05_advanced_classification_and_comparative_evaluation.ipynb) | Validation-selected model, calibration, frozen cross-centre Test, perturbations, error analysis, uncertainty and separate binary/multilabel/ordinal tasks |
+| [04. Vision Transformers and Hybrid Classification](code/notebooks/04_vision_transformers_and_hybrid_classification.ipynb) | Patch tokens and attention; frozen ViT-B/16 and DINOv2; ViT/CNN/moment hybrid and no-moment ablation; 25% head-label experiment |
+| [05. Advanced Classification and Comparative Evaluation](code/notebooks/05_advanced_classification_and_comparative_evaluation.ipynb) | Validation-selected model, calibration, frozen cross-centre Test, perturbations, error analysis, uncertainty and separate binary/multilabel/ordinal tasks and nominal-grade comparison |
 
 ## 3. Main Results
 
-No empirical results have been generated for this version. The 16-candidate benchmark and the independent proxy tasks will be interpreted after actual execution, including negative findings, class imbalance and limitations.
+No empirical results have been generated for this version. The 17-candidate benchmark and the independent proxy tasks will be interpreted after actual execution, including negative findings, class imbalance and limitations.
 
 ## 4. Running and Reviewing the Study
 
