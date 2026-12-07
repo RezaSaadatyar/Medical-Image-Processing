@@ -6,7 +6,7 @@
 
 **Aim:** Establish the mathematical, physical and computational foundations of medical imaging using known-reference calculations, controlled synthetic phantoms and explicit measurement conventions. The examples illustrate image-processing behaviour under controlled conditions.
 
-**Main findings:** All 72 specified known-reference comparisons in Notebook 01 meet their recorded tolerances. The generated DICOM–NIfTI example records zero aligned intensity discrepancy. Spatial filtering shows metric-dependent trade-offs between global fidelity and boundary preservation. Across 60 paired simulated acquisitions, Gaussian filtering has a mean global MSE difference of −0.00026718 relative to median filtering (95% paired t interval −0.00027232 to −0.00026204).
+**Main findings:** All 72 specified known-reference comparisons in Notebook 01 meet their recorded tolerances. The generated DICOM–NIfTI example records zero aligned intensity discrepancy. Spatial filtering shows metric-dependent trade-offs between global fidelity and boundary preservation. Gaussian filtering gave lower global MSE than median filtering in all 60 paired simulated acquisitions of one phantom. The mean paired difference (Gaussian minus median) was −0.00026718 (95% paired t interval −0.00027232 to −0.00026204).
 
 **Study materials:** The seven notebooks provide **83 output files** containing measurements, reference arrays and plots. The common phantom is reused where appropriate; physical modality and medical-format examples have independent constructed references. No patient cohort or clinical labels are represented. Optional public metadata examples are separate from the reported synthetic evidence.
 
@@ -66,6 +66,7 @@ Evidence: [numerical examples](output/01_numerical_examples.csv), [physical para
 | Edge detection | Canny covers 100% of the reference boundary; 60.54% of detected pixels lie outside the defined tolerance | Coverage alone cannot establish accurate localisation. |
 | Frequency processing | Direct DFT–FFT maximum error 3.67 × 10⁻¹⁶; anti-aliasing reduces interior modulation SD from 0.349097 to 0.000407; full pyramid reconstruction error 5.55 × 10⁻¹⁷ | Exact inversion differs from deliberately lossy processing. |
 | Candidate masks | Otsu Dice 0.9989; local threshold Dice 0.5169 and recall 0.3503 | Constructed foreground is not clinical ground truth. |
+| Watershed partition | One cleaned component of 6,389 pixels divides into regions of 3,920 and 2,469 pixels. | The [label arrays](output/06_morphology_masks.npz) preserve the partition. Binary overlap measures only the combined foreground. |
 | Moment invariance | Fixed-disc Zernike relative magnitude change 0.0302% for rotation and 57.76% for translation | Rotation robustness does not establish translation invariance. |
 | Orthogonal reconstruction | At 64 coefficients Hahn minimises global MSE, Krawtchouk minimises ROI MSE; at 256 Krawtchouk minimises both (global MSE 0.000493) | Ranking depends on budget and metric. |
 
@@ -100,11 +101,11 @@ The tables and plots in [output/](output/) can be read directly. Start with the 
 
 Synchronise the repository in VS Code and open the numbered notebook. Connect to Google Colab and run the setup and imports followed by the scientific cells. The setup clones the repository only if missing; shared core utilities manage imports and notebook synchronisation. Do not assume that a locally open notebook has refreshed merely because its remote runtime checkout has updated. The [study requirements](requirements.txt) include the [common requirements](../requirements.txt); the existing [shared core utilities](../python_modules/core/) manage runtime and stage outputs.
 
-Run Notebook 01 if the downstream reference arrays are unavailable. Notebooks 02 and 03 use independent constructed examples. Notebooks 04–06 require stage 01 arrays; Notebook 07 requires stage 01 arrays and the compatible stage 04 filtered-image NPZ. Restore the named files instead of rerunning a producer solely to inspect its results.
+For a fresh run of the entire study, execute 01–07 in order in the same runtime so downstream notebooks use the newly generated arrays. A fresh checkout also contains the published arrays for readers who want to run a single stage. Notebooks 02 and 03 use independent constructed examples. Notebooks 04–06 require stage 01 arrays; Notebook 07 requires stage 01 arrays and the compatible stage 04 filtered-image NPZ. Restore the named files instead of rerunning a producer solely to inspect its results.
 
 Each stage creates `medical_imaging_foundations/output/` under the runtime repository root and writes files with its stage prefix. In Colab the repository normally resides at `/content/Medical-Image-Processing`. The final cell calls the shared download helper, which packages files with that prefix into `/content/medical_imaging_foundations_Notebook_XX_Outputs.zip` for manual retrieval through Colab Contents. It does not transfer files to the local machine automatically. Extract the archive to access the tables, arrays and plots.
 
-If a fresh runtime does not contain the upstream files, synchronise the committed outputs or upload their named stage ZIP to `/content`. The shared restoration helper reads the required input files without repeating the upstream calculations. The optional public-source exercise in stage 03 is off by default; enable it only after confirming access and usage permissions. Temporary source data and caches remain outside published outputs.
+If a fresh runtime does not contain the upstream files, synchronise the committed outputs or upload their named stage ZIP to `/content`. The shared restoration helper reads the required input files without repeating the upstream calculations. The optional public-source exercise in stage 03 is off by default; enable it only after confirming access and usage permissions. With that exercise disabled, Notebook 03 packages the eight synthetic outputs. If an optional public-example CSV remains from an earlier run, the notebook moves it to the local cache before packaging.
 
 ## 5. Files and Saved Outputs
 
