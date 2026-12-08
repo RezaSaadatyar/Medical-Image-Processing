@@ -24,7 +24,11 @@ Separate 28-pixel proxy tasks use PneumoniaMNIST (binary), ChestMNIST (multilabe
 
 ## 3. Main Results
 
-No empirical results have been generated for this version. The 17-candidate benchmark and the independent proxy tasks will be interpreted after actual execution, including negative findings, class imbalance and limitations.
+### Classical classification (Notebook 01)
+
+The recorded PathMNIST run retained the official 89,996 Training, 10,004 Validation and 7,180 Test patches, with no exact cross-partition image matches requiring reassignment. Among the six classical candidates, XGBoost led Validation macro F1 (0.9044), accuracy (0.9063), macro AUROC (0.9931) and macro average precision (0.9566). The extended logistic descriptor improved macro F1 from 0.7663 to 0.8230; both logistic fits reached their iteration limit. Linear SVM achieved 0.8680 macro F1.
+
+XGBoost fitted and predicted in 12.17 seconds on CUDA, compared with 1,776.14 seconds for CPU Linear SVM. These are measured pipeline times on different devices, excluding shared feature extraction, not a controlled hardware speedup. The [Notebook 01 figure](images/01_classification_foundations_and_classical_ml.svg), [Validation metrics](output/01_validation_metrics.csv), [runtime](output/01_classical_runtime.csv) and [detailed interpretation](RESEARCH_METHODS_AND_EVIDENCE.md#6-results-and-comparative-analysis) give the recorded results. The remaining neural candidates, Test comparison and independent proxy tasks have not yet produced results in this record.
 
 ## 4. Running and Reviewing the Study
 
@@ -39,7 +43,7 @@ Notebooks 02–04 consume the 01 task manifest; 04 also consumes the unweighted 
 ## 5. Files and Saved Outputs
 
 - [Notebooks](code/notebooks/), [study-specific Python modules](code/src/), [scientific diagrams](images/) and [offline tests](tests/).
-- Stage 01: task manifest, dataset catalogue, class support, channel statistics, assigned cohort counts, Train prior and Validation evidence.
+- Stage 01: task manifest, dataset catalogue, class support, channel statistics, assigned cohort counts, Train prior, Validation evidence, runtime and installed software versions.
 - Stages 02–04: aligned Validation predictions, performance and per-class tables, training histories and plots; stage 04 additionally records resource and label efficiency.
 - Stage 05: Validation ranking and temperatures, Test predictions and metrics, calibration, perturbations, risk–coverage, errors, exploratory paired interval and independent proxy-task predictions/metrics.
 - Local runtime cache: data and model checkpoints; not part of the repository evidence ZIP.

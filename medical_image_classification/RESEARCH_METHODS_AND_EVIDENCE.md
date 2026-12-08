@@ -54,7 +54,24 @@ All neural candidates use AdamW with weight decay 0.0001; seed 17. Compact CNNs:
 
 ## 6. Results and Comparative Analysis
 
-No empirical results have been produced. Report development performance and the Validation-selected candidate before reporting Test metrics. Compare all candidate families and feature variants using matched benchmark observations, distinguishing the selected model from exploratory Test comparisons. Record runtime evidence, class-specific failures and mixed results.
+### Notebook 01: classical candidates
+
+The recorded source cohort (MedMNIST 3.0.2, 64-pixel RGB) comprised 107,180 patches, of which 89,996/10,004/7,180 were assigned to Training/Validation/Test. Exact pixel grouping required zero reassignments; all nine classes were present in Training and Validation. The Test targets and scores were not used here. Feature preparation took 228.7 seconds using two CPU workers and produced 385-dimensional descriptors for all development patches.
+
+| Model | Accuracy | Balanced accuracy | Macro F1 | Macro AUROC | Macro AP | Fit + predict (s) | Device |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Class prior | 0.1431 | 0.1111 | 0.0278 | 0.5000 | 0.1111 | — | — |
+| HOG/colour logistic | 0.7710 | 0.7655 | 0.7663 | 0.9544 | 0.7817 | 38.87 | cpu |
+| Extended logistic | 0.8242 | 0.8184 | 0.8230 | 0.9651 | 0.8250 | 38.49 | cpu |
+| Linear SVM | 0.8694 | 0.8677 | 0.8680 | 0.9837 | 0.9094 | 1776.14 | cpu |
+| Random Forest | 0.8682 | 0.8643 | 0.8650 | 0.9878 | 0.9282 | 143.98 | cpu |
+| XGBoost | 0.9063 | 0.9047 | 0.9044 | 0.9931 | 0.9566 | 12.17 | cuda:0 |
+
+The extended logistic descriptor improved macro F1 by 0.0567 over HOG/colour logistic, under the same 40-iteration budget. Both SGD logistic fits reached the maximum iteration count before convergence; their reported scores represent fixed-budget fits rather than optimised solutions. Linear SVM achieved 0.8680 macro F1 and Random Forest 0.8650. XGBoost led this stage on all reported aggregate discrimination metrics and achieved NLL 0.3229 and Brier score 0.1518. Its per-class F1 ranged from 0.8103 (normal colon mucosa) to 0.9924 (background); cancer-associated stroma achieved 0.8225. The class prior's very low top-label ECE (0.000027) is compatible with constant confidence close to the majority frequency, despite chance-level AUROC and very low macro F1. ECE must not be interpreted independently of discrimination.
+
+Timing covers model fitting, checkpoint serialisation and Validation prediction, excluding the shared descriptor preparation. XGBoost used CUDA; the other fitted models used CPU. The 12.17-second versus 1,776.14-second comparison is specific to the recorded pipelines, not an isolated hardware speedup or a general latency guarantee. XGBoost reported a device mismatch and DMatrix prediction fallback for CPU inputs; the recorded prediction finished. The GPU model is not established by the available CUDA label. The [installed versions](output/01_software.csv) identify the software environment, including scikit-learn 1.6.1 and XGBoost 3.4.1.
+
+Evidence: [protocol](output/01_protocol.csv), [class support](output/01_class_support.csv), [Validation metrics](output/01_validation_metrics.csv), [per-class metrics](output/01_validation_per_class.csv), [runtime](output/01_classical_runtime.csv) and the [executed notebook](code/notebooks/01_classification_foundations_and_classical_ml.ipynb). These are descriptive Validation results from the recorded run, not an independent reproduction or clinical validation. Overall selection across the 17 candidates and Test evaluation remain separate stages.
 
 ## 7. Robustness, Uncertainty and Additional Analyses
 
@@ -64,7 +81,7 @@ The paired bootstrap uses 500 resamples of exact-pixel groups of Test patches to
 
 ## 8. Current Outputs and Reproducibility
 
-Notebook 01 produces dataset/protocol tables, the source-to-modelling row mapping, Train prior, classical Validation evidence and software versions. Descriptor extraction uses ordered parallel CPU blocks and a local content-keyed cache; changed pixels, descriptor implementation or dependency versions invalidate reuse. Each classical candidate has its own fitting cell and records fitted device, fit-and-serialisation time and Validation prediction time. CPU parallelism is bounded to four available workers; XGBoost selects CUDA when supported. Hardware and runtime overhead affect timing; CPU and GPU results need not be bitwise identical. Notebook 02 trains the two compact CNNs. Notebook 03 trains or fits four transfer CNN variants. Notebook 04 extracts frozen embeddings and fits five heads, including the hybrid, no-moment ablation and low-label head. The four stages own separate Validation prediction files. Notebook 05 restores all fitted models, selects and calibrates using Validation, evaluates Test and records task-specific analyses. Each stage writes named CSV/PNG outputs, replacing its owned current outputs on rerun. Data and weights stay in the configurable local Colab cache; they are not included in stage ZIPs. See the [execution guide](README.md#4-running-and-reviewing-the-study). Full data/model execution and independent reproduction remain outstanding.
+Notebook 01 produces dataset/protocol tables, the source-to-modelling row mapping, Train prior, classical Validation evidence and software versions. Descriptor extraction uses ordered parallel CPU blocks and a local content-keyed cache; changed pixels, descriptor implementation or dependency versions invalidate reuse. Each classical candidate has its own fitting cell and records fitted device, fit-and-serialisation time and Validation prediction time. CPU parallelism is bounded to four available workers; XGBoost selects CUDA when supported. Hardware and runtime overhead affect timing; CPU and GPU results need not be bitwise identical. Notebook 02 trains the two compact CNNs. Notebook 03 trains or fits four transfer CNN variants. Notebook 04 extracts frozen embeddings and fits five heads, including the hybrid, no-moment ablation and low-label head. The four stages own separate Validation prediction files. Notebook 05 restores all fitted models, selects and calibrates using Validation, evaluates Test and records task-specific analyses. Each stage writes named CSV/PNG outputs, replacing its owned current outputs on rerun. Data and weights stay in the configurable local Colab cache; they are not included in stage ZIPs. See the [execution guide](README.md#4-running-and-reviewing-the-study). Notebook 01 has recorded execution and outputs; subsequent stages and independent reproduction remain outstanding.
 
 ## 9. Discussion, Limitations and Future Work
 
