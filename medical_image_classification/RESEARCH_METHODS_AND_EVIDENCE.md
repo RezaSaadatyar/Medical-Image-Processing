@@ -88,6 +88,34 @@ Class weighting improved debris F1 from 0.9361 to 0.9624, but reduced normal col
 
 Evidence: [training history](output/02_training_history.csv), [Validation predictions](output/02_validation_predictions.csv), [metrics](output/02_validation_metrics.csv), [per-class metrics](output/02_validation_per_class.csv), [software versions](output/02_software.csv) and [executed notebook](code/notebooks/02_convolutional_neural_networks.ipynb). Both candidates are retained for the overall comparison; the unweighted compact CNN remains the intended feature source for Notebook 04, not a Test-selected model.
 
+### Notebook 03: advanced CNNs and transfer learning
+
+All four candidates used 89,996 Training and 10,004 Validation patches, native 64-pixel inputs, ImageNet initialisation, AdamW and six epochs on a Tesla T4. Frozen ResNet-18 has 11,181,129 total parameters; only the 4,617 classifier parameters are trainable. Its BatchNorm running statistics remain fixed.
+
+| Model | Accuracy | Balanced accuracy | Macro F1 | Macro AUROC | Macro AP | NLL | Brier | ECE |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| ResNet-18 fine-tuned | 0.9867 | 0.9867 | 0.9867 | 0.9997 | 0.9980 | 0.0467 | 0.0221 | 0.0049 |
+| ResNet-18 frozen | 0.8849 | 0.8870 | 0.8862 | 0.9906 | 0.9422 | 0.3284 | 0.1680 | 0.0270 |
+| DenseNet-121 | 0.9904 | 0.9907 | 0.9905 | 0.9998 | 0.9993 | 0.0282 | 0.0143 | 0.0024 |
+| EfficientNet-B0 | 0.9893 | 0.9892 | 0.9893 | 0.9997 | 0.9986 | 0.0371 | 0.0173 | 0.0013 |
+
+| Model | Trainable parameters | Best epoch | Summed epoch time (s) |
+| --- | ---: | ---: | ---: |
+| ResNet-18 fine-tuned | 11,181,129 | 5 | 316.54 |
+| ResNet-18 frozen | 4,617 | 6 | 250.04 |
+| DenseNet-121 | 6,963,081 | 6 | 908.68 |
+| EfficientNet-B0 | 4,019,077 | 4 | 549.37 |
+
+Times sum all six epoch measurements including Validation evaluation, excluding model acquisition and final checkpoint restoration/prediction.
+
+Fine-tuning ResNet-18 improved macro F1 by 0.1005 relative to the frozen-backbone configuration under the same six-epoch budget. The frozen configuration performed below XGBoost (0.9044), while all three fully fine-tuned models exceeded the compact CNN (0.9572). DenseNet-121 led this recorded stage in macro F1, accuracy, balanced accuracy, macro AUROC, macro AP, NLL and Brier score; EfficientNet-B0 had the lowest top-label ECE. DenseNet-121 classified 9,908 of 10,004 Validation patches correctly, compared with 9,897 for EfficientNet-B0. Their macro F1 difference was only 0.00113 (0.113 percentage points); a single-seed descriptive difference does not establish statistical superiority.
+
+Cancer-associated stroma remained the lowest-F1 class for all four transfer models. DenseNet-121 improved its F1 to 0.9808, compared with 0.8748 for the unweighted compact CNN and 0.8225 for XGBoost. DenseNet-121 correctly classified all 1,057 background patches and had no background false positives in this Validation run; this is not evidence of perfect generalisation. It misclassified 96 patches overall. EfficientNet-B0 used approximately 42.3% fewer trainable parameters than DenseNet-121 and less measured epoch time. Resource comparisons are pipeline-specific, not matched FLOPs or clinical latency benchmarks.
+
+Training cross-entropy decreased across all six epochs for each candidate, but Validation performance did not improve monotonically for the fully fine-tuned models. The selected ResNet-18 and EfficientNet-B0 checkpoints were at epochs five and four, respectively, rather than the final epoch. Both frozen and DenseNet-121 checkpoints were selected at epoch six. Retain all four candidates for the overall comparison.
+
+Evidence: [training history](output/03_training_history.csv), [Validation predictions](output/03_validation_predictions.csv), [metrics](output/03_validation_metrics.csv), [per-class metrics](output/03_validation_per_class.csv), [software versions](output/03_software.csv) and [executed notebook](code/notebooks/03_advanced_cnn_and_transfer_learning.ipynb). All four prediction tables use the same Validation observations. Test and independent reproduction remain separate from these recorded results.
+
 ## 7. Robustness, Uncertainty and Additional Analyses
 
 Apply fixed brightness multiplier 0.65 and source Gaussian blur radius 1.5 to the primary model's Test input. These artificial perturbations are bounded sensitivity analyses, not realistic guarantees of clinical robustness. Compare raw and temperature-scaled probabilities with reliability plots and risk–coverage curves retaining confidence ties. No clinical abstention threshold is selected on Test.
@@ -96,7 +124,7 @@ The paired bootstrap uses 500 resamples of exact-pixel groups of Test patches to
 
 ## 8. Current Outputs and Reproducibility
 
-Notebook 01 produces dataset/protocol tables, the source-to-modelling row mapping, Train prior, classical Validation evidence and software versions. Descriptor extraction uses ordered parallel CPU blocks and a local content-keyed cache; changed pixels, descriptor implementation or dependency versions invalidate reuse. Each classical candidate has its own fitting cell and records fitted device, fit-and-serialisation time and Validation prediction time. CPU parallelism is bounded to four available workers; XGBoost selects CUDA when supported. Hardware and runtime overhead affect timing; CPU and GPU results need not be bitwise identical. Notebook 02 trains the two compact CNNs. Notebook 03 trains or fits four transfer CNN variants. Notebook 04 extracts frozen embeddings and fits five heads, including the hybrid, no-moment ablation and low-label head. The four stages own separate Validation prediction files. Notebook 05 restores all fitted models, selects and calibrates using Validation, evaluates Test and records task-specific analyses. Each stage writes named CSV/PNG outputs, replacing its owned current outputs on rerun. Data and weights stay in the configurable local Colab cache; they are not included in stage ZIPs. See the [execution guide](README.md#4-running-and-reviewing-the-study). Notebooks 01 and 02 have recorded execution and outputs; Notebooks 03–05 and independent reproduction remain outstanding.
+Notebook 01 produces dataset/protocol tables, the source-to-modelling row mapping, Train prior, classical Validation evidence and software versions. Descriptor extraction uses ordered parallel CPU blocks and a local content-keyed cache; changed pixels, descriptor implementation or dependency versions invalidate reuse. Each classical candidate has its own fitting cell and records fitted device, fit-and-serialisation time and Validation prediction time. CPU parallelism is bounded to four available workers; XGBoost selects CUDA when supported. Hardware and runtime overhead affect timing; CPU and GPU results need not be bitwise identical. Notebook 02 trains the two compact CNNs. Notebook 03 trains or fits four transfer CNN variants. Notebook 04 extracts frozen embeddings and fits five heads, including the hybrid, no-moment ablation and low-label head. The four stages own separate Validation prediction files. Notebook 05 restores all fitted models, selects and calibrates using Validation, evaluates Test and records task-specific analyses. Each stage writes named CSV/PNG outputs, replacing its owned current outputs on rerun. Data and weights stay in the configurable local Colab cache; they are not included in stage ZIPs. See the [execution guide](README.md#4-running-and-reviewing-the-study). Notebooks 01–03 have recorded execution and outputs; Notebooks 04–05 and independent reproduction remain outstanding.
 
 ## 9. Discussion, Limitations and Future Work
 
