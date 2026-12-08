@@ -116,6 +116,22 @@ Training cross-entropy decreased across all six epochs for each candidate, but V
 
 Evidence: [training history](output/03_training_history.csv), [Validation predictions](output/03_validation_predictions.csv), [metrics](output/03_validation_metrics.csv), [per-class metrics](output/03_validation_per_class.csv), [software versions](output/03_software.csv) and [executed notebook](code/notebooks/03_advanced_cnn_and_transfer_learning.ipynb). All four prediction tables use the same Validation observations. Test and independent reproduction remain separate from these recorded results.
 
+### Frozen encoders and hybrid heads (Notebook 04)
+
+| Head | Correct / 10,004 | Macro F1 | Macro AUROC | Macro AP |
+|---|---:|---:|---:|---:|
+| ViT + CNN + Hu/GLCM | 9,818 | 0.98118 | 0.99950 | 0.99703 |
+| ViT + CNN | 9,816 | 0.98097 | 0.99950 | 0.99703 |
+| ViT-B/16 | 9,721 | 0.97175 | 0.99896 | 0.99358 |
+| DINOv2-S/14 | 9,701 | 0.96955 | 0.99879 | 0.99268 |
+| ViT-B/16 (25% labels) | 9,613 | 0.96095 | 0.99820 | 0.98887 |
+
+Adding the compact CNN block to ViT increased macro F1 by 0.922 percentage points. Adding 13 Hu/GLCM features to that hybrid yielded two more correct patches overall and a further 0.021 percentage points in macro F1. Cancer-associated stroma had the lowest F1 for all five heads, and its F1 changed from 0.9602 to 0.9597 with the handcrafted block. The single run gives little evidence of a consistent benefit from those descriptors.
+
+Reducing the labels used to fit the ViT head from 89,996 to 22,499 lowered macro F1 by 1.079 percentage points. Both heads used embeddings from the same extraction. DINOv2 processed 234 patches/s versus 94 for ViT (427.1 versus 1,068.3 seconds over Training and Validation). The two hybrids also shared 143.3 seconds of additional feature preparation. Summing the shared timings across heads would overstate the total cost.
+
+All five heads were fitted for 12 epochs. DINOv2 reached its highest Validation macro F1 at epoch 10 and the other four heads at epoch 12. The recorded logits reproduce the aggregate and per-class metrics on the manifest-aligned Validation rows. See the [predictions](output/04_validation_predictions.csv), [per-class evidence](output/04_validation_per_class.csv), [training history](output/04_training_history.csv) and [resource measurements](output/04_resource_comparison.csv).
+
 ## 7. Robustness, Uncertainty and Additional Analyses
 
 Apply fixed brightness multiplier 0.65 and source Gaussian blur radius 1.5 to the primary model's Test input. These artificial perturbations are bounded sensitivity analyses, not realistic guarantees of clinical robustness. Compare raw and temperature-scaled probabilities with reliability plots and risk–coverage curves retaining confidence ties. No clinical abstention threshold is selected on Test.
@@ -124,7 +140,7 @@ The paired bootstrap uses 500 resamples of exact-pixel groups of Test patches to
 
 ## 8. Current Outputs and Reproducibility
 
-Notebook 01 produces dataset/protocol tables, the source-to-modelling row mapping, Train prior, classical Validation evidence and software versions. Descriptor extraction uses ordered parallel CPU blocks and a local content-keyed cache; changed pixels, descriptor implementation or dependency versions invalidate reuse. Each classical candidate has its own fitting cell and records fitted device, fit-and-serialisation time and Validation prediction time. CPU parallelism is bounded to four available workers; XGBoost selects CUDA when supported. Hardware and runtime overhead affect timing; CPU and GPU results need not be bitwise identical. Notebook 02 trains the two compact CNNs. Notebook 03 trains or fits four transfer CNN variants. Notebook 04 extracts frozen embeddings and fits five heads, including the hybrid, no-moment ablation and low-label head. The four stages own separate Validation prediction files. Notebook 05 restores all fitted models, selects and calibrates using Validation, evaluates Test and records task-specific analyses. Each stage writes named CSV/PNG outputs, replacing its owned current outputs on rerun. Data and weights stay in the configurable local Colab cache; they are not included in stage ZIPs. See the [execution guide](README.md#4-running-and-reviewing-the-study). Notebooks 01–03 have recorded execution and outputs; Notebooks 04–05 and independent reproduction remain outstanding.
+Notebook 01 produces dataset/protocol tables, the source-to-modelling row mapping, Train prior, classical Validation evidence and software versions. Descriptor extraction uses ordered parallel CPU blocks and a local content-keyed cache; changed pixels, descriptor implementation or dependency versions invalidate reuse. Each classical candidate has its own fitting cell and records fitted device, fit-and-serialisation time and Validation prediction time. CPU parallelism is bounded to four available workers; XGBoost selects CUDA when supported. Hardware and runtime overhead affect timing; CPU and GPU results need not be bitwise identical. Notebook 02 trains the two compact CNNs. Notebook 03 trains or fits four transfer CNN variants. Notebook 04 extracts frozen embeddings and fits five heads, including the hybrid, no-moment ablation and low-label head. The four stages own separate Validation prediction files. Notebook 05 restores all fitted models, selects and calibrates using Validation, evaluates Test and records task-specific analyses. Each stage writes named CSV/PNG outputs, replacing its owned current outputs on rerun. Data and weights stay in the configurable local Colab cache; they are not included in stage ZIPs. See the [execution guide](README.md#4-running-and-reviewing-the-study). Notebooks 01–04 have recorded execution and outputs. Held-out Test scoring, separate proxy-task results and independent reproduction remain outstanding.
 
 ## 9. Discussion, Limitations and Future Work
 
