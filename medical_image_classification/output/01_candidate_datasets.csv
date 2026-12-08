@@ -1,0 +1,6 @@
+dataset,task,labels,licence
+pathmnist,multi-class,9,CC BY 4.0
+pneumoniamnist,binary-class,2,CC BY 4.0
+chestmnist,"multi-label, binary-class",14,CC BY 4.0
+retinamnist,ordinal-regression,5,CC BY 4.0
+breastmnist,binary-class,2,CC BY 4.0
