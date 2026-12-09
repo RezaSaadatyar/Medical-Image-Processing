@@ -50,7 +50,7 @@ For binary and multilabel proxies, each target has a separate Train-fitted logis
 | ViT/CNN ablation | Same frozen ViT and fitted compact CNN; omit the Hu/GLCM block during training and inference |
 | ViT low-label head | Frozen ViT features; stratified 25% of Training labels to fit head; same Validation cohort |
 
-All neural candidates use AdamW with weight decay 0.0001; seed 17. Compact CNNs: 8 epochs, LR 0.001, batch 128. Transfer CNNs: 6 epochs, LR 0.0001, batch 64. Encoder/hybrid heads: 12 epochs, LR 0.001, batch 256; encoder extraction batch 32. DINOv2 uses revision ed25f3a31f01632728cabb09d1542f84ab7b0056 and safetensors. Frozen features are extracted before head training; a deterministic stratified subset restricts only the head-labelled sample count in the low-label variant. The hybrid uses the full-data compact CNN trained in stage 02. The reported shared extraction times are not summed as independent costs. Encoder extraction includes throughput and CUDA peak allocated memory; this is not a clinical real-time latency benchmark. See [configuration](code/src/config.py), [training](code/src/training.py) and [model definitions](code/src/image_models.py). Model configuration, software versions and selected checkpoints are retained. Proxy logistic models use max_iter 100 and seed 17.
+All neural candidates use AdamW with weight decay 0.0001; seed 17. Compact CNNs: 8 epochs, LR 0.001, batch 128. Transfer CNNs: 6 epochs, LR 0.0001, batch 64. Encoder/hybrid heads: 12 epochs, LR 0.001, batch 256; encoder extraction batch 32. DINOv2 uses revision ed25f3a31f01632728cabb09d1542f84ab7b0056 and safetensors. Frozen features are extracted before head training; a deterministic stratified subset restricts only the head-labelled sample count in the low-label variant. The hybrid uses the full-data compact CNN trained in stage 02. See [configuration](code/src/config.py), [training](code/src/training.py) and [model definitions](code/src/image_models.py). Model configuration, software versions and selected checkpoints are retained. Proxy logistic models use max_iter 100 and seed 17.
 
 ## 6. Results and Comparative Analysis
 
@@ -71,7 +71,7 @@ The extended logistic descriptor improved macro F1 by 0.0567 over HOG/colour log
 
 XGBoost used CUDA; the other classical fits used CPU. XGBoost reported a device mismatch and DMatrix fallback for CPU inputs; prediction completed. The [installed versions](output/01_software.csv) identify the software environment.
 
-Evidence: [protocol](output/01_protocol.csv), [class support](output/01_class_support.csv), [Validation metrics](output/01_validation_metrics.csv), [per-class metrics](output/01_validation_per_class.csv), [runtime](output/01_classical_runtime.csv) and the [executed notebook](code/notebooks/01_classification_foundations_and_classical_ml.ipynb). These are descriptive Validation results from the recorded run, not an independent reproduction or clinical validation. Overall selection across the 17 candidates and Test evaluation remain separate stages.
+Evidence: [protocol](output/01_protocol.csv), [class support](output/01_class_support.csv), [Validation metrics](output/01_validation_metrics.csv), [per-class metrics](output/01_validation_per_class.csv) and the [executed notebook](code/notebooks/01_classification_foundations_and_classical_ml.ipynb). These are descriptive Validation results from the recorded run, not an independent reproduction or clinical validation. Overall selection across the 17 candidates and Test evaluation remain separate stages.
 
 ### Notebook 02: compact convolutional networks
 
@@ -94,29 +94,29 @@ All four candidates used 89,996 Training and 10,004 Validation patches, native 6
 
 | Model | Accuracy | Balanced accuracy | Macro F1 | Macro AUROC | Macro AP | NLL | Brier | ECE |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| ResNet-18 fine-tuned | 0.9867 | 0.9867 | 0.9867 | 0.9997 | 0.9980 | 0.0467 | 0.0221 | 0.0049 |
+| ResNet-18 fine-tuned | 0.9862 | 0.9865 | 0.9862 | 0.9997 | 0.9981 | 0.0458 | 0.0216 | 0.0026 |
 | ResNet-18 frozen | 0.8849 | 0.8870 | 0.8862 | 0.9906 | 0.9422 | 0.3284 | 0.1680 | 0.0270 |
-| DenseNet-121 | 0.9904 | 0.9907 | 0.9905 | 0.9998 | 0.9993 | 0.0282 | 0.0143 | 0.0024 |
-| EfficientNet-B0 | 0.9893 | 0.9892 | 0.9893 | 0.9997 | 0.9986 | 0.0371 | 0.0173 | 0.0013 |
+| DenseNet-121 | 0.9923 | 0.9920 | 0.9921 | 0.9999 | 0.9993 | 0.0258 | 0.0127 | 0.0015 |
+| EfficientNet-B0 | 0.9893 | 0.9891 | 0.9894 | 0.9997 | 0.9986 | 0.0375 | 0.0171 | 0.0019 |
 
-| Model | Trainable parameters | Best epoch | Summed epoch time (s) |
-| --- | ---: | ---: | ---: |
-| ResNet-18 fine-tuned | 11,181,129 | 5 | 316.54 |
-| ResNet-18 frozen | 4,617 | 6 | 250.04 |
-| DenseNet-121 | 6,963,081 | 6 | 908.68 |
-| EfficientNet-B0 | 4,019,077 | 4 | 549.37 |
+| Model | Trainable parameters | Best epoch |
+| --- | ---: | ---: |
+| ResNet-18 fine-tuned | 11,181,129 | 6 |
+| ResNet-18 frozen | 4,617 | 6 |
+| DenseNet-121 | 6,963,081 | 6 |
+| EfficientNet-B0 | 4,019,077 | 4 |
 
-Times sum all six epoch measurements including Validation evaluation, excluding model acquisition and final checkpoint restoration/prediction.
+Fine-tuning ResNet-18 improved macro F1 by 0.1000 relative to the frozen-feature-extractor configuration under the same six-epoch budget. The frozen configuration performed below XGBoost (0.9044), while all three fully fine-tuned models exceeded the latest compact CNN (0.9611). DenseNet-121 led this recorded stage in macro F1, accuracy, balanced accuracy, macro AUROC and macro AP, and achieved the lowest NLL, Brier score and top-label ECE. DenseNet-121 correctly classified 9,927 of 10,004 Validation patches, compared with 9,897 for EfficientNet-B0. Their macro F1 difference was 0.00271 (0.271 percentage points); a single-seed descriptive comparison does not establish statistical superiority.
 
-Fine-tuning ResNet-18 improved macro F1 by 0.1005 relative to the frozen-backbone configuration under the same six-epoch budget. The frozen configuration performed below XGBoost (0.9044), while all three fully fine-tuned models exceeded the latest compact CNN (0.9611). DenseNet-121 led this recorded stage in macro F1, accuracy, balanced accuracy, macro AUROC, macro AP, NLL and Brier score; EfficientNet-B0 had the lowest top-label ECE. DenseNet-121 classified 9,908 of 10,004 Validation patches correctly, compared with 9,897 for EfficientNet-B0. Their macro F1 difference was only 0.00113 (0.113 percentage points); a single-seed descriptive difference does not establish statistical superiority.
+Cancer-associated stroma remained the lowest-F1 class for all four transfer models. DenseNet-121 improved its F1 to 0.9822, compared with 0.9018 for the latest unweighted compact CNN and 0.8225 for XGBoost. DenseNet-121 correctly classified all 1,057 background patches and had no background false positives in this Validation run; this is not evidence of perfect generalisation. It misclassified 77 patches overall. EfficientNet-B0 used approximately 42.3% fewer trainable parameters than DenseNet-121.
 
-Cancer-associated stroma remained the lowest-F1 class for all four transfer models. DenseNet-121 improved its F1 to 0.9808, compared with 0.9018 for the latest unweighted compact CNN and 0.8225 for XGBoost. DenseNet-121 correctly classified all 1,057 background patches and had no background false positives in this Validation run; this is not evidence of perfect generalisation. It misclassified 96 patches overall. EfficientNet-B0 used approximately 42.3% fewer trainable parameters than DenseNet-121 and less measured epoch time. Resource comparisons are pipeline-specific, not matched FLOPs or clinical latency benchmarks.
-
-Training cross-entropy decreased across all six epochs for each candidate, but Validation performance did not improve monotonically for the fully fine-tuned models. The selected ResNet-18 and EfficientNet-B0 checkpoints were at epochs five and four, respectively, rather than the final epoch. Both frozen and DenseNet-121 checkpoints were selected at epoch six. Retain all four candidates for the overall comparison.
+Training cross-entropy decreased across all six epochs for each candidate. Validation macro F1 increased monotonically for both ResNet-18 variants and DenseNet-121, with their best checkpoints at epoch six. EfficientNet-B0 peaked at epoch four. Retain all four candidates for the overall comparison.
 
 Evidence: [training history](output/03_training_history.csv), [Validation predictions](output/03_validation_predictions.csv), [metrics](output/03_validation_metrics.csv), [per-class metrics](output/03_validation_per_class.csv), [software versions](output/03_software.csv) and [executed notebook](code/notebooks/03_advanced_cnn_and_transfer_learning.ipynb). All four prediction tables use the same Validation observations. Test and independent reproduction remain separate from these recorded results.
 
 ### Frozen encoders and hybrid heads (Notebook 04)
+
+The following results describe the earlier completed run. Both hybrid classifiers depend on the earlier compact CNN checkpoint and must be regenerated with the current Notebook 02 fit before final evaluation.
 
 | Head | Correct / 10,004 | Macro F1 | Macro AUROC | Macro AP |
 |---|---:|---:|---:|---:|
@@ -128,9 +128,9 @@ Evidence: [training history](output/03_training_history.csv), [Validation predic
 
 Adding the compact CNN block to ViT increased macro F1 by 0.922 percentage points. Adding 13 Hu/GLCM features to that hybrid yielded two more correct patches overall and a further 0.021 percentage points in macro F1. Cancer-associated stroma had the lowest F1 for all five heads, and its F1 changed from 0.9602 to 0.9597 with the handcrafted block. The single run gives little evidence of a consistent benefit from those descriptors.
 
-Reducing the labels used to fit the ViT head from 89,996 to 22,499 lowered macro F1 by 1.079 percentage points. Both heads used embeddings from the same extraction. DINOv2 processed 234 patches/s versus 94 for ViT (427.1 versus 1,068.3 seconds over Training and Validation). The two hybrids also shared 143.3 seconds of additional feature preparation. Summing the shared timings across heads would overstate the total cost.
+Reducing the labels used to fit the ViT head from 89,996 to 22,499 lowered macro F1 by 1.079 percentage points. Both heads used embeddings from the same extraction.
 
-All five heads were fitted for 12 epochs. DINOv2 reached its highest Validation macro F1 at epoch 10 and the other four heads at epoch 12. The recorded logits reproduce the aggregate and per-class metrics on the manifest-aligned Validation rows. See the [predictions](output/04_validation_predictions.csv), [per-class evidence](output/04_validation_per_class.csv), [training history](output/04_training_history.csv) and [resource measurements](output/04_resource_comparison.csv).
+All five heads were fitted for 12 epochs. DINOv2 reached its highest Validation macro F1 at epoch 10 and the other four heads at epoch 12. The recorded logits reproduce the aggregate and per-class metrics on the manifest-aligned Validation rows. See the [predictions](output/04_validation_predictions.csv), [per-class evidence](output/04_validation_per_class.csv) and [training history](output/04_training_history.csv).
 
 ## 7. Robustness, Uncertainty and Additional Analyses
 
@@ -140,7 +140,7 @@ The paired bootstrap uses 500 resamples of exact-pixel groups of Test patches to
 
 ## 8. Current Outputs and Reproducibility
 
-Notebook 01 produces dataset/protocol tables, the source-to-modelling row mapping, Train prior, classical Validation evidence and software versions. Descriptor extraction uses ordered parallel CPU blocks and a local content-keyed cache; changed pixels, descriptor implementation or dependency versions invalidate reuse. Each classical candidate has its own fitting cell and records fitted device, fit-and-serialisation time and Validation prediction time. CPU parallelism is bounded to four available workers; XGBoost selects CUDA when supported. Hardware and runtime overhead affect timing; CPU and GPU results need not be bitwise identical. Notebook 02 trains the two compact CNNs. Notebook 03 trains or fits four transfer CNN variants. Notebook 04 extracts frozen embeddings and fits five heads, including the hybrid, no-moment ablation and low-label head. The four stages own separate Validation prediction files. Notebook 05 restores all fitted models, selects and calibrates using Validation, evaluates Test and records task-specific analyses. Each stage writes named CSV/PNG outputs, replacing its owned current outputs on rerun. Data and weights stay in the configurable local Colab cache; they are not included in stage ZIPs. See the [execution guide](README.md#4-running-and-reviewing-the-study). Notebooks 01–04 have recorded execution and outputs. Held-out Test scoring, separate proxy-task results and independent reproduction remain outstanding.
+Notebook 01 produces dataset/protocol tables, the source-to-modelling row mapping, Train prior, classical Validation evidence and software versions. Descriptor extraction uses ordered parallel CPU blocks and a local content-keyed cache; changed pixels, descriptor implementation or dependency versions invalidate reuse. Each classical candidate has its own fitting cell and records its fitted device. CPU parallelism is bounded to four available workers; XGBoost selects CUDA when supported. CPU and GPU results need not be bitwise identical. Notebook 02 trains the two compact CNNs. Notebook 03 trains or fits four transfer CNN variants. Notebook 04 extracts frozen embeddings and fits five heads, including the hybrid, no-moment ablation and low-label head. The four stages own separate Validation prediction files. Notebook 05 restores all fitted models, selects and calibrates using Validation, evaluates Test and records task-specific analyses. Each stage writes named CSV/PNG outputs, replacing its owned current outputs on rerun. Data and weights stay in the configurable local Colab cache; they are not included in stage ZIPs. See the [execution guide](README.md#4-running-and-reviewing-the-study). Notebooks 01–04 have recorded execution and outputs. Held-out Test scoring, separate proxy-task results and independent reproduction remain outstanding.
 
 ## 9. Discussion, Limitations and Future Work
 
