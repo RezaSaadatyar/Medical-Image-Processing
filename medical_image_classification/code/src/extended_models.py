@@ -17,7 +17,6 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import SGDClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
-from sklearn.svm import LinearSVC
 from classical_models import describe_patch, classical_logits
 from config import SEED, SPLIT_POLICY, classical_workers
 from image_preprocessing import apply_corruption
@@ -118,9 +117,11 @@ def build_classical(name):
             random_state=SEED, n_jobs=classical_workers()))
     if name == "linear_svm":
         # Scaling and calibration are fitted inside Training folds.
-        return CalibratedClassifierCV(make_pipeline(StandardScaler(),
-            LinearSVC(dual=False, random_state=SEED, max_iter=2000)), cv=3,
-            n_jobs=min(3, classical_workers()))
+        estimator = make_pipeline(StandardScaler(), SGDClassifier(
+            loss="squared_hinge", penalty="l2", alpha=1e-4,
+            max_iter=1000, tol=1e-3, random_state=SEED))
+        return CalibratedClassifierCV(estimator, method="sigmoid", cv=3,
+                                      n_jobs=min(3, classical_workers()))
     if name == "random_forest":
         return RandomForestClassifier(n_estimators=80, max_depth=12,
                                       n_jobs=classical_workers(), random_state=SEED)
