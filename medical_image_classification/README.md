@@ -40,7 +40,19 @@ DenseNet-121 led the four transfer candidates on the same Validation cohort (mac
 
 ### Frozen encoders and hybrid heads (Notebook 04)
 
-All five encoder and hybrid candidates were fitted and evaluated on the same 10,004 Validation patches. ViT + CNN + Hu/GLCM achieved the highest stage-04 macro F1 (0.98150), closely followed by ViT + CNN (0.98110). Frozen ViT achieved 0.97175 with all Training labels and 0.96095 with 25%. The current hybrids were regenerated after the Notebook 02 update using the implemented checkpoint identity check. DenseNet-121 remains the highest-scoring candidate in the current recorded Validation metrics (0.9921). The [previous 17-model ranking and temperatures](output/05_validation_selection.csv) predates the latest fits; Notebook 05 must recompute selection and calibration before scoring Test. Held-out Test and the separate medical proxy tasks remain pending. See the [stage figure](images/04_vision_transformers_and_hybrid_classification.svg), [Validation metrics](output/04_validation_metrics.csv), [per-class metrics](output/04_validation_per_class.csv) and [training history](output/04_training_history.csv).
+All five encoder and hybrid candidates were fitted and evaluated on the same 10,004 Validation patches. ViT + CNN + Hu/GLCM achieved the highest stage-04 macro F1 (0.98150), closely followed by ViT + CNN (0.98110). Frozen ViT achieved 0.97175 with all Training labels and 0.96095 with 25%. The current hybrids were regenerated after the Notebook 02 update using the implemented checkpoint identity check. See the [stage figure](images/04_vision_transformers_and_hybrid_classification.svg), [Validation metrics](output/04_validation_metrics.csv), [per-class metrics](output/04_validation_per_class.csv) and [training history](output/04_training_history.csv).
+
+### Final comparative evaluation (Notebook 05)
+
+All 17 candidates were evaluated on 7,180 held-out PathMNIST patches. DenseNet-121 was selected on Validation (macro F1 0.9921) before Test; its Test accuracy is 0.9450 and macro F1 0.9245. EfficientNet-B0 has the highest descriptive Test macro F1 (0.9386), not a replacement primary model. Temperature scaling reduces the primary NLL from 0.2092 to 0.2001. Controlled brightness reduction and blur reduce its macro F1 to 0.4601 and 0.4827. The paired comparison against HOG/colour logistic regression gives a macro F1 difference of 0.2256 (exploratory 95% interval 0.2143–0.2378).
+
+| Independent task | Assigned Test images | Main observation |
+| --- | ---: | --- |
+| PneumoniaMNIST | 624 | F1 0.8632; sensitivity 0.9872; specificity 0.5000 |
+| ChestMNIST | 22,434 | 14 finding-specific classifiers; F1 varies from 0 to 0.3234 |
+| RetinaMNIST | 400 | Ordinal MAE 0.7625 versus nominal 0.8375 |
+
+See the [final evaluation notebook](code/notebooks/05_advanced_classification_and_comparative_evaluation.ipynb), [Validation selection](output/05_validation_selection.csv), [Test metrics](output/05_test_metrics.csv), [model comparison](output/05_model_comparison.png) and [detailed scientific interpretation](RESEARCH_METHODS_AND_EVIDENCE.md#6-results-and-comparative-analysis). All five notebooks have recorded completed execution; independent reproduction is not established.
 
 ## 4. Running and Reviewing the Study
 
