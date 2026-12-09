@@ -36,11 +36,11 @@ Both 94,857-parameter CNNs trained for eight epochs on the same development coho
 
 ### Advanced CNNs and transfer learning (Notebook 03)
 
-DenseNet-121 led the four transfer candidates on the same Validation cohort (macro F1 0.9905), followed by EfficientNet-B0 (0.9893), fine-tuned ResNet-18 (0.9867) and frozen ResNet-18 (0.8862). Fine-tuning ResNet-18 improved macro F1 by 0.1005 relative to its frozen counterpart. EfficientNet-B0 had approximately 42.3% fewer trainable parameters than DenseNet-121 and shorter summed epoch time (549.37 versus 908.68 seconds on Tesla T4), with only 0.113 percentage points lower macro F1. This is a single-seed descriptive comparison, not an established statistically superior architecture. See the [recorded figure](images/03_advanced_cnn_and_transfer_learning.svg), [Validation metrics](output/03_validation_metrics.csv), [per-class metrics](output/03_validation_per_class.csv) and [training history](output/03_training_history.csv).
+DenseNet-121 led the four transfer candidates on the same Validation cohort (macro F1 0.9921), followed by EfficientNet-B0 (0.9894), fine-tuned ResNet-18 (0.9862) and frozen ResNet-18 (0.8862). Fine-tuning ResNet-18 improved macro F1 by 0.1000 relative to its frozen counterpart. EfficientNet-B0 used approximately 42.3% fewer trainable parameters than DenseNet-121, with a macro F1 difference of 0.271 percentage points. This single-seed descriptive comparison does not establish statistical superiority. See the [recorded figure](images/03_advanced_cnn_and_transfer_learning.svg), [Validation metrics](output/03_validation_metrics.csv), [per-class metrics](output/03_validation_per_class.csv) and [training history](output/03_training_history.csv).
 
 ### Frozen encoders and hybrid heads (Notebook 04)
 
-All 17 candidates have predictions on the same 10,004 Validation patches. The strongest stage-04 head combined ViT, CNN and Hu/GLCM features (macro F1 0.98118), closely followed by ViT + CNN (0.98097). DenseNet-121 ranked first across stages (macro F1 0.99048). Notebook 05 previously fitted its temperature to 1.12996 using the saved Validation logits. The [recorded 17-model ranking and temperatures](output/05_validation_selection.csv) predates the latest Notebook 01 and 02 fits and must be recomputed from the current predictions. The recorded hybrid results use the earlier compact CNN fit; regenerate both hybrids using the new Notebook 02 checkpoint before final evaluation. Held-out Test and the separate medical proxy tasks await Notebook 05 execution. See the [stage figure](images/04_vision_transformers_and_hybrid_classification.svg), [Validation metrics](output/04_validation_metrics.csv) and [resource comparison](output/04_resource_comparison.csv).
+The earlier Notebook 04 run used the same 10,004 Validation patches. Its strongest head combined ViT, CNN and Hu/GLCM features (macro F1 0.98118), closely followed by ViT + CNN (0.98097). These hybrid results depend on the earlier compact CNN fit and must be regenerated with the current Notebook 02 checkpoint. The [recorded 17-model ranking and temperatures](output/05_validation_selection.csv) predates the latest Notebook 01–03 fits and must be recomputed from the current predictions after Notebook 04 is refreshed. Held-out Test and the separate medical proxy tasks await Notebook 05 execution. See the [stage figure](images/04_vision_transformers_and_hybrid_classification.svg) and [recorded Validation metrics](output/04_validation_metrics.csv).
 
 ## 4. Running and Reviewing the Study
 
@@ -55,8 +55,8 @@ Notebooks 02–04 consume the 01 task manifest; 04 also consumes the unweighted 
 ## 5. Files and Saved Outputs
 
 - [Notebooks](code/notebooks/), [study-specific Python modules](code/src/), [scientific diagrams](images/) and [offline tests](tests/).
-- Stage 01: task manifest, dataset catalogue, class support, channel statistics, assigned cohort counts, Train prior, Validation evidence, runtime and installed software versions.
-- Stages 02–04: aligned Validation predictions, performance and per-class tables, training histories and plots; stage 04 additionally records resource and label efficiency.
+- Stage 01: task manifest, dataset catalogue, class support, channel statistics, assigned cohort counts, Train prior, Validation evidence and installed software versions.
+- Stages 02–04: aligned Validation predictions, performance and per-class tables, training histories and plots; stage 04 additionally compares label efficiency.
 - Stage 05: Validation ranking and temperatures, Test predictions and metrics, calibration, perturbations, risk–coverage, errors, exploratory paired interval and independent proxy-task predictions/metrics.
 - Local runtime cache: data and model checkpoints; not part of the repository evidence ZIP.
 
