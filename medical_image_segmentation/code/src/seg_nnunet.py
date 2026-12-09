@@ -58,7 +58,7 @@ def run_nnunet(root,manifest,protocol):
     subprocess.run(["nnUNetv2_train","903","3d_fullres","0"],env=env,check=True)
     return env
 
-# =================== 03. Frozen predictions and case evaluation =================
+# ================ 03. Frozen predictions and case evaluation =================
 def evaluate_nnunet(root,manifest,protocol,output_dir):
     """Predict reserved cases from the trained fold, without exporting Test labels."""
     import numpy as np

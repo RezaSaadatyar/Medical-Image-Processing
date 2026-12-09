@@ -160,7 +160,7 @@ def risk_coverage(table):
                          "mean_dice_error":float((1-g.dice.iloc[:k]).mean()),"retained_cases":k})
     return pd.DataFrame(rows)
 
-# ================== 04. Independent annotated tumour benchmark =================
+# ================ 04. Independent annotated tumour benchmark =================
 def lesion_component_metrics(reference,prediction,spacing,threshold=.1):
     """Six-connected components of tumour masks, not independent lesion IDs."""
     a,_=ndi.label(reference)
