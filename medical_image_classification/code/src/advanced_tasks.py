@@ -4,6 +4,7 @@
 import numpy as np
 import pandas as pd
 import medmnist
+from scipy.special import log_expit, softmax
 from sklearn.linear_model import SGDClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -109,6 +110,44 @@ def binary_or_multilabel(flag, root):
 
 
 # ================= 03. Ordinal Cumulative Probability Models =================
+def validate_grade_probabilities(p, n, method):
+    if (p.shape != (n, 5) or not np.isfinite(p).all()
+            or np.any(p < 0) or np.any(p > 1)
+            or not np.allclose(p.sum(axis=1), 1, rtol=0, atol=1e-10)):
+        raise ValueError(f"{method}: invalid grade probabilities.")
+    return p
+
+
+def nominal_grade_probabilities(model, x):
+    classes = np.asarray(model.classes_)
+    if not np.isin(classes, np.arange(5)).all():
+        raise ValueError("Nominal model classes must be grades 0 to 4.")
+    scores = np.asarray(model.decision_function(x), dtype=np.float64)
+    if not np.isfinite(scores).all():
+        raise ValueError("Nominal model produced non-finite decision scores.")
+    if scores.ndim == 1 and len(classes) == 2:
+        scores = np.column_stack([-scores, scores])
+    if scores.shape != (len(x), len(classes)):
+        raise ValueError("Nominal model decision-score schema invalid.")
+    # Equivalent to normalised one-vs-rest sigmoid probabilities, without
+    # underflow when all decision scores are strongly negative.
+    p = np.zeros((len(x), 5), dtype=np.float64)
+    p[:, classes.astype(int)] = softmax(log_expit(scores), axis=1)
+    return validate_grade_probabilities(p, len(x), "Nominal")
+
+
+def ordinal_grade_probabilities(cumulative):
+    cumulative = np.asarray(cumulative, dtype=np.float64)
+    if (cumulative.ndim != 2 or cumulative.shape[1] != 4
+            or not np.isfinite(cumulative).all()
+            or np.any(cumulative < 0) or np.any(cumulative > 1)):
+        raise ValueError("Ordinal model produced invalid cumulative probabilities.")
+    cumulative = np.minimum.accumulate(cumulative, axis=1)
+    p = np.column_stack([1-cumulative[:, 0],
+        cumulative[:, :-1]-cumulative[:, 1:], cumulative[:, -1]])
+    return validate_grade_probabilities(p, len(cumulative), "Ordinal")
+
+
 def ordinal_retina(root):
     xt, yt, xv, yv, sources, test_rows, counts = development("retinamnist", root)
     yt, yv = yt.ravel(), yv.ravel()
@@ -117,10 +156,8 @@ def ordinal_retina(root):
     models = [fit_binary(xt, (yt > k).astype(int)) for k in range(4)]
 
     def probabilities(x):
-        cumulative = np.minimum.accumulate(
-            np.column_stack([positive(model, x) for model in models]), axis=1)
-        return np.column_stack([1-cumulative[:, 0],
-            cumulative[:, :-1]-cumulative[:, 1:], cumulative[:, -1]])
+        cumulative = np.column_stack([positive(model, x) for model in models])
+        return ordinal_grade_probabilities(cumulative)
 
     def decision(p, rule):
         return p.argmax(1) if rule == "argmax" else (p.cumsum(1) < 0.5).sum(1)
@@ -133,8 +170,9 @@ def ordinal_retina(root):
     nominal.fit(xt, yt)
     xe, ye = source_arrays(assemble_partition(sources, test_rows, "test"))
     y = ye.ravel()
-    p_nominal = np.zeros((len(xe), 5))
-    p_nominal[:, nominal.classes_.astype(int)] = nominal.predict_proba(xe)
+    if not np.isin(y, np.arange(5)).all():
+        raise ValueError("RetinaMNIST Test targets must be grades 0 to 4.")
+    p_nominal = nominal_grade_probabilities(nominal, xe)
 
     def sharpness(x):
         images = x.reshape(len(x), 28, 28, -1).mean(axis=-1)
@@ -148,9 +186,8 @@ def ordinal_retina(root):
     scores, predictions = [], []
     for method, p, rule_name in (("nominal", p_nominal, "argmax"),
                                  ("ordinal", probabilities(xe), rule)):
+        validate_grade_probabilities(p, len(y), method)
         h = decision(p, rule_name)
-        if not np.isin(y, np.arange(5)).all() or not np.allclose(p.sum(1), 1):
-            raise ValueError("Grade target/probability schema invalid.")
         scores.append(dict(task="retinamnist", method=method, decision=rule_name,
             n=len(y), **counts, mae=mean_absolute_error(y, h),
             accuracy=accuracy_score(y, h),
