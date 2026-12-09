@@ -1,0 +1,23 @@
+{
+  "shape": [
+    64,
+    128,
+    128
+  ],
+  "source": "MSD_Task09_Spleen",
+  "task": "Task09_Spleen",
+  "window_hu": [
+    -150,
+    250
+  ],
+  "profile": "msd",
+  "seed": 2026,
+  "target": "binary foreground",
+  "axis_order": "ZYX",
+  "independent_unit": "exact decoded-image group (source volumes; not verified patients)",
+  "grid": "working grid",
+  "source_label_map": {
+    "0": "background",
+    "1": "spleen"
+  }
+}
