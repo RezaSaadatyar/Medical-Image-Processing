@@ -24,13 +24,23 @@ def binary_metrics(reference, prediction, spacing=None, *, surface=True):
          "sensitivity":ratio(tp,tp+fn),"specificity":ratio(tn,tn+fp),
          "precision":ratio(tp,tp+fp),"empty_reference":not a.any(),
          "empty_prediction":not b.any(),"reference_size":tp+fn,
-         "prediction_size":tp+fp,"absolute_size_error":abs(fp-fn)}
+         "prediction_size":tp+fp,"absolute_size_error":abs(fp-fn),
+         "tp":tp,"fp":fp,"fn":fn,"tn":tn,
+         "signed_size_error":fp-fn,"relative_size_error":ratio(fp-fn,tp+fn),
+         "surface_defined":bool(surface and a.any() and b.any())}
     unit="grid_elements" if spacing is None else "mm"
     if spacing is not None:
         spacing=np.asarray(spacing,float)
         if spacing.shape!=(a.ndim,) or not np.isfinite(spacing).all() or (spacing<=0).any():
             raise ValueError("Invalid physical spacing.")
-        out["absolute_volume_error_mm3"]=abs(fp-fn)*float(np.prod(spacing)) if a.ndim==3 else np.nan
+        if a.ndim==3:
+            voxel_volume=float(np.prod(spacing))
+            out.update(reference_volume_mm3=(tp+fn)*voxel_volume,
+                       prediction_volume_mm3=(tp+fp)*voxel_volume,
+                       absolute_volume_error_mm3=abs(fp-fn)*voxel_volume,
+                       signed_volume_error_mm3=(fp-fn)*voxel_volume)
+        else:
+            out["absolute_volume_error_mm3"]=np.nan
     out["surface_unit"]=unit
     out["hd95"]=out["assd"]=np.nan
     if surface and a.any() and b.any():
@@ -61,16 +71,16 @@ def match_instances(reference,prediction,threshold=.5):
             or (a<0).any() or (b<0).any()
             or not np.equal(a,np.floor(a)).all() or not np.equal(b,np.floor(b)).all()):
         raise ValueError("Expected aligned non-negative integer instance IDs.")
-    aa=np.unique(a[a>0]);bb=np.unique(b[b>0])
+    aa,na=np.unique(a[a>0],return_counts=True)
+    bb,nb=np.unique(b[b>0],return_counts=True)
     if not len(aa) or not len(bb):
         return aa,bb,[]
-    ac=np.searchsorted(aa,a.ravel())+1
-    bc=np.searchsorted(bb,b.ravel())+1
-    ac[a.ravel()==0]=0;bc[b.ravel()==0]=0
-    counts=np.bincount(ac*(len(bb)+1)+bc,minlength=(len(aa)+1)*(len(bb)+1))
-    counts=counts.reshape(len(aa)+1,len(bb)+1)
-    intersection=counts[1:,1:]
-    union=counts.sum(1)[1:,None]+counts.sum(0)[None,1:]-intersection
+    # Build the contingency only for overlapping foreground, not the full volume.
+    overlap=(a>0)&(b>0)
+    ac=np.searchsorted(aa,a[overlap])
+    bc=np.searchsorted(bb,b[overlap])
+    intersection=np.bincount(ac.astype(np.int64)*len(bb)+bc,minlength=len(aa)*len(bb)).reshape(len(aa),len(bb))
+    union=na[:,None]+nb[None,:]-intersection
     scores=intersection/union
     valid=scores>=threshold
     rows,cols=linear_sum_assignment(-(valid*(1+scores/(max(scores.shape)+1))))
@@ -103,3 +113,16 @@ def probability_metrics(reference,probability,bins=10):
             rows.append((k,int(keep.sum()),float(p[keep].mean()),float(y[keep].mean())))
     ece=sum(n*abs(conf-rate) for _,n,conf,rate in rows)/len(y)
     return {"brier":float(np.mean((p-y)**2)),"ece":float(ece)},rows
+
+# ==================== 04. Physical annotation sensitivity =======================
+def perturb_reference_mm(reference,spacing,radius_mm):
+    """Controlled erosion/dilation in physical distance; not reader disagreement."""
+    a=np.asarray(reference,dtype=bool)
+    sp=np.asarray(spacing,dtype=float)
+    if sp.shape!=(a.ndim,) or not np.isfinite(sp).all() or (sp<=0).any() or not np.isfinite(radius_mm) or radius_mm<=0:
+        raise ValueError("Expected positive physical spacing and radius.")
+    if not a.any():return a.copy(),a.copy()
+    padded=np.pad(a,1,constant_values=False)
+    inner=ndi.distance_transform_edt(padded,sampling=sp)[tuple(slice(1,-1) for _ in sp)]
+    outer=ndi.distance_transform_edt(~a,sampling=sp)
+    return a & (inner>radius_mm), a | (outer<=radius_mm)

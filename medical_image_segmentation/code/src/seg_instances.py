@@ -2,21 +2,23 @@
 """Independent microscopy instance and simulated label-efficiency experiments."""
 
 from copy import deepcopy
+from hashlib import sha256
 from pathlib import Path
 from urllib.request import urlretrieve
 from zipfile import ZipFile
 import numpy as np
 import pandas as pd
 from scipy import ndimage as ndi
-from skimage import feature, filters, morphology, segmentation, draw, transform
+from skimage import feature, filters, morphology, segmentation, draw
 from PIL import Image
 import torch
 from torch import nn
 from torch.nn import functional as F
 from seg_models import UNet
 from seg_losses import loss_value
-from seg_metrics import binary_metrics,instance_metrics
+from seg_metrics import binary_metrics,instance_metrics,match_instances
 from seg_training import seed_all
+from seg_data import grouped_case_split
 
 # =========== 01. Independent field images and instance annotations ===========
 def synthetic_field(index,size=64,seed=2026):
@@ -35,10 +37,14 @@ def synthetic_field(index,size=64,seed=2026):
     image=.12+.12*np.sin(xx/12)+.65*(labels>0)+rng.normal(0,.12,labels.shape)
     return np.clip(image,0,1).astype(np.float32),labels
 
-def _read_bbbc(folder,size):
+def _read_bbbc(folder):
     image_files=list((folder/"images").glob("*.png"))
     if len(image_files)!=1:raise ValueError(f"Ambiguous field image: {folder.name}")
     image=np.asarray(Image.open(image_files[0]).convert("L"),dtype=np.float32)/255
+    decoded=np.ascontiguousarray(image)
+    digest=sha256(str(decoded.shape).encode())
+    digest.update(memoryview(decoded).cast("B"))
+    exact_group=digest.hexdigest()
     labels=np.zeros(image.shape,np.int32)
     masks=sorted((folder/"masks").glob("*.png"))
     if not masks: raise ValueError(f"Missing instance labels: {folder.name}")
@@ -47,18 +53,20 @@ def _read_bbbc(folder,size):
         if mask.shape!=image.shape or np.any(labels[mask]):
             raise ValueError(f"Misaligned or overlapping annotation: {path.name}")
         labels[mask]=i
-    x=transform.resize(image,(size,size),order=1,preserve_range=True,anti_aliasing=True)
-    y=transform.resize(labels,(size,size),order=0,preserve_range=True,anti_aliasing=False).astype(np.int32)
-    return x.astype(np.float32),y,len(masks)-len(np.unique(y[y>0]))
+    if len(np.unique(labels[labels>0])) != len(masks):
+        raise ValueError(f"Empty source instance annotation: {folder.name}")
+    if min(image.shape)<8:
+        raise ValueError(f"Field too small for three pooling stages: {folder.name}")
+    return image,labels,0,exact_group
 
-def instance_cohort(root,profile="synthetic",limit=90,seed=2026):
+def instance_cohort(root,profile="bbbc038",limit=None,seed=2026):
     """Separate image-field protocol; BBBC donor/experiment independence unverified."""
     rng=np.random.default_rng(seed)
     items=[]
     if profile=="synthetic":
         for i in range(60):
             x,y=synthetic_field(i,seed=seed)
-            items.append((f"field_{i:03d}",x,y,0))
+            items.append((f"field_{i:03d}",x,y,0,f"field_{i:03d}"))
     elif profile=="bbbc038":
         raw=Path(root)/"data"/"raw"/"BBBC038v1"
         raw.mkdir(parents=True,exist_ok=True)
@@ -81,17 +89,17 @@ def instance_cohort(root,profile="synthetic",limit=90,seed=2026):
         if limit is not None:
             paths=[paths[i] for i in sorted(rng.choice(len(paths),min(limit,len(paths)),replace=False))]
         for p in paths:
-            x,y,lost=_read_bbbc(p,128)
-            items.append((p.name,x,y,lost))
+            x,y,lost,group=_read_bbbc(p)
+            items.append((p.name,x,y,lost,group))
     else:raise ValueError("Expected synthetic or bbbc038.")
     ids=[i[0] for i in items]
     if len(ids)!=len(set(ids)):raise ValueError("Repeated image-field identifiers.")
-    order=rng.permutation(len(items))
-    n=max(1,round(.2*len(items)))
-    roles={int(i):"test" if k<n else "validation" if k<2*n else "train" for k,i in enumerate(order)}
-    table=pd.DataFrame([{"field_id":i[0],"split":roles[k],"source":profile,
-                         "lost_instances_after_resize":i[3]} for k,i in enumerate(items)])
-    parts={s:[(i,x,y) for k,(i,x,y,_) in enumerate(items) if roles[k]==s]
+    groups={i[0]:i[4] for i in items}
+    roles=grouped_case_split(ids,groups,seed)
+    table=pd.DataFrame([{"field_id":i[0],"split":roles[i[0]],"source":profile,
+                         "exact_group":i[4],"height_px":i[1].shape[0],
+                         "width_px":i[1].shape[1],"reference_instances":len(np.unique(i[2][i[2]>0]))} for i in items])
+    parts={s:[(i,x,y) for i,x,y,_,_ in items if roles[i]==s]
            for s in ("train","validation","test")}
     return table,parts
 
@@ -141,35 +149,75 @@ def decode_radial(objectness,radii,threshold=.35,nms=.3):
     for cy,cx in peaks:
         dist=np.clip(radii[:,cy,cx],1,64)
         rr,cc=draw.polygon(cy+dist*np.sin(angles),cx+dist*np.cos(angles),shape=out.shape)
-        mask=np.zeros(out.shape,bool);mask[rr,cc]=True
-        if not mask.any():continue
-        if any((mask&old).sum()/(mask|old).sum()>nms for old in candidates):continue
-        candidates.append(mask)
-        out[mask&(out==0)]=len(candidates)
+        if not len(rr):continue
+        y0,y1,x0,x1=int(rr.min()),int(rr.max())+1,int(cc.min()),int(cc.max())+1
+        mask=np.zeros((y1-y0,x1-x0),bool);mask[rr-y0,cc-x0]=True
+        area=int(mask.sum())
+        region=out[y0:y1,x0:x1]
+        if not (mask & (region==0)).any():continue
+        suppressed=False
+        for ay0,ay1,ax0,ax1,old,old_area in candidates:
+            iy0,iy1,ix0,ix1=max(y0,ay0),min(y1,ay1),max(x0,ax0),min(x1,ax1)
+            if iy0>=iy1 or ix0>=ix1:continue
+            overlap=int((mask[iy0-y0:iy1-y0,ix0-x0:ix1-x0] &
+                         old[iy0-ay0:iy1-ay0,ix0-ax0:ix1-ax0]).sum())
+            if overlap/(area+old_area-overlap)>nms:
+                suppressed=True;break
+        if suppressed:continue
+        candidates.append((y0,y1,x0,x1,mask,area))
+        region[mask&(region==0)]=len(candidates)
     return out
+
+def native_logits(model,image,device,radial=False):
+    """Native-grid tiled inference; aggregate continuous outputs before decoding."""
+    from monai.inferers import sliding_window_inference
+    x=torch.as_tensor(image[None,None],dtype=torch.float32)
+    def predictor(t):
+        z=model(t)
+        return torch.cat(z,dim=1) if radial else z
+    return sliding_window_inference(x,(256,256),1,predictor,overlap=.5,
+                                    mode="gaussian",sw_device=device,
+                                    device=torch.device("cpu"))[0]
 
 @torch.no_grad()
 def radial_predict(model,image,device,threshold=.35):
     model.eval()
-    p,r=model(torch.as_tensor(image[None,None],device=device))
-    return decode_radial(p[0,0].sigmoid().cpu().numpy(),r[0].cpu().numpy(),threshold)
+    z=native_logits(model,image,device,radial=True)
+    return decode_radial(z[0].sigmoid().numpy(),z[1:].numpy(),threshold)
+
+def radial_crop(image,labels,rng,size=256):
+    """Sample a native-pixel crop, optionally centred on a training nucleus."""
+    h,w=labels.shape
+    points=np.argwhere(labels>0)
+    centre=points[rng.integers(len(points))] if len(points) and rng.random()<.5 else np.array([rng.integers(h),rng.integers(w)])
+    y0,x0=np.clip(centre-size//2,0,np.maximum(np.array([h,w])-size,0))
+    sl=(slice(y0,y0+size),slice(x0,x0+size))
+    x,y=image[sl],labels[sl]
+    # Artificial crop edges truncate objects; exclude these from ray regression.
+    clipped=np.unique(np.concatenate([y[0] if y0>0 else np.array([0]),
+                  y[-1] if y0+len(y)<h else np.array([0]),
+                  y[:,0] if x0>0 else np.array([0]),
+                  y[:,-1] if x0+y.shape[1]<w else np.array([0])]))
+    valid=(y>0)&~np.isin(y,clipped[clipped>0])
+    return x,y,valid
 
 def train_radial(train,val,device,epochs=5,seed=2026):
     seed_all(seed)
     rng=np.random.default_rng(seed)
     model=RadialNet().to(device)
     opt=torch.optim.AdamW(model.parameters(),lr=.001)
-    targets=[radial_targets(y) for _,_,y in train]
     history=[];best=-np.inf;state=None
     for epoch in range(1,epochs+1):
         model.train();losses=[]
         for k in rng.permutation(len(train)):
-            _,x,y=train[k];obj,rad=targets[k]
+            _,x,y=train[k]
+            x,y,valid=radial_crop(x,y,rng)
+            obj,rad=radial_targets(y)
             image=torch.tensor(x[None,None],device=device)
             target=torch.tensor(obj[None,None],device=device)
             distance=torch.tensor(rad[None],device=device)
             p,r=model(image)
-            foreground=torch.tensor((y>0)[None,None],device=device)
+            foreground=torch.tensor(valid[None,None],device=device)
             ray_error=(r-distance).abs()*foreground
             loss=F.binary_cross_entropy_with_logits(p,target)+.1*ray_error.sum()/foreground.sum().clamp_min(1)/r.shape[1]
             opt.zero_grad();loss.backward();opt.step();losses.append(float(loss.detach()))
@@ -201,10 +249,12 @@ def boxes_from_instances(labels):
         boxes.append((int(lo[0]),int(hi[0]),int(lo[1]),int(hi[1])))
     return boxes
 
-def box_loss(logits,boxes):
+def box_loss(logits,boxes,ignore_projection=()):
     p=logits.sigmoid()
     inside=torch.zeros_like(p,dtype=torch.bool)
     positives=[]
+    for y0,y1,x0,x1 in ignore_projection:
+        inside[:,:,y0:y1,x0:x1]=True
     for y0,y1,x0,x1 in boxes:
         inside[:,:,y0:y1,x0:x1]=True
         crop=p[:,:,y0:y1,x0:x1]
@@ -217,7 +267,28 @@ def box_loss(logits,boxes):
 @torch.no_grad()
 def semantic_probability(model,image,device):
     model.eval()
-    return model(torch.tensor(image[None,None],device=device)).sigmoid()[0,0].cpu().numpy()
+    return native_logits(model,image,device)[0].sigmoid().numpy()
+
+def weak_crop(image,rng,size=256):
+    """Image-coordinate crop independent of reference labels."""
+    h,w=image.shape
+    y=int(rng.integers(max(h-size,0)+1))
+    x=int(rng.integers(max(w-size,0)+1))
+    return slice(y,min(y+size,h)),slice(x,min(x+size,w))
+
+
+def crop_boxes(boxes,sl):
+    """Clip box support; enforce projections only for complete boxes."""
+    sy,sx=sl
+    complete=[];partial=[]
+    for y0,y1,x0,x1 in boxes:
+        a,b=max(y0,sy.start),min(y1,sy.stop)
+        c,d=max(x0,sx.start),min(x1,sx.stop)
+        if a>=b or c>=d:continue
+        box=(a-sy.start,b-sy.start,c-sx.start,d-sx.start)
+        (complete if (a,b,c,d)==(y0,y1,x0,x1) else partial).append(box)
+    return complete,partial
+
 
 def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026):
     """Train-only oracle simulator; unlabelled masks never enter optimisation."""
@@ -231,26 +302,49 @@ def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026):
     unlabelled=[x for i,x,_ in train if i not in labelled]
     if not observed:raise ValueError("No labelled development fields.")
     annotations=0
+    sparse={}
     for i,x,y in observed:
-        annotations+=int(scribble_mask(y)[1].sum()) if mode=="scribble" else len(boxes_from_instances(y)) if mode=="box" else y.size
+        if mode=="scribble":
+            sparse[i]=scribble_mask(y)
+            annotations+=int(sparse[i][1].sum())
+        elif mode=="box":
+            sparse[i]=boxes_from_instances(y)
+            annotations+=len(sparse[i])
+        else:
+            annotations+=y.size
     history=[];best=-np.inf;state=None
     for epoch in range(1,epochs+1):
         model.train();losses=[]
+        pseudo_total=pseudo_foreground=pseudo_background=0
         for _ in range(steps):
             i,x,y=observed[int(rng.integers(len(observed)))]
-            image=torch.tensor(x[None,None],device=device)
-            target=torch.tensor((y>0)[None,None],device=device,dtype=torch.float32)
+            sl=weak_crop(x,rng)
+            image=torch.tensor(x[sl][None,None],device=device)
             logits=model(image)
             if mode=="scribble":
-                _,valid=scribble_mask(y)
-                loss=loss_value(logits,target,"bce",torch.tensor(valid[None,None],device=device))
-            elif mode=="box":loss=box_loss(logits,boxes_from_instances(y))
-            else:loss=loss_value(logits,target)
+                foreground,observed_mask=sparse[i]
+                valid=observed_mask[sl]
+                if valid.any():
+                    target=torch.tensor(foreground[sl][None,None],device=device)
+                    loss=loss_value(logits,target,"bce",torch.tensor(valid[None,None],device=device))
+                else:
+                    # No observed labels in this crop; do not apply an AdamW update.
+                    continue
+            elif mode=="box":
+                complete,partial=crop_boxes(sparse[i],sl)
+                loss=box_loss(logits,complete,partial)
+            else:
+                target=torch.tensor((y[sl]>0)[None,None],device=device,dtype=torch.float32)
+                loss=loss_value(logits,target)
             if mode=="teacher" and epoch>1 and unlabelled:
-                u=torch.tensor(unlabelled[int(rng.integers(len(unlabelled)))][None,None],device=device)
+                ufield=unlabelled[int(rng.integers(len(unlabelled)))]
+                u=torch.tensor(ufield[weak_crop(ufield,rng)][None,None],device=device)
                 with torch.no_grad():soft=teacher(u).sigmoid()
                 student=model((u+torch.randn_like(u)*.05).clamp(0,1))
                 confident=(soft>.9)|(soft<.1)
+                pseudo_total+=soft.numel()
+                pseudo_foreground+=int((soft>.9).sum())
+                pseudo_background+=int((soft<.1).sum())
                 pseudo=F.binary_cross_entropy_with_logits(student[confident],(soft[confident]>.5).float()) if confident.any() else student.sum()*0
                 loss=loss+.3*pseudo+.2*F.mse_loss(student.sigmoid(),soft)
             opt.zero_grad();loss.backward();opt.step()
@@ -258,8 +352,13 @@ def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026):
                 for a,b in zip(teacher.parameters(),model.parameters()):
                     a.mul_(.98).add_(b,alpha=.02)
             losses.append(float(loss.detach()))
+        if not losses:raise ValueError("No observed training labels in the sampled crops.")
         metric=np.nanmean([binary_metrics(y>0,semantic_probability(model,x,device)>.5)["dice"] for _,x,y in val])
-        history.append({"epoch":epoch,"train_loss":np.mean(losses),"validation_dice":metric})
+        history.append({"epoch":epoch,"train_loss":np.mean(losses),"validation_dice":metric,
+                        "optimiser_updates":len(losses),"sampled_crops":steps,
+                        "pseudo_candidate_pixels":pseudo_total,
+                        "pseudo_foreground_fraction":pseudo_foreground/pseudo_total if pseudo_total else np.nan,
+                        "pseudo_background_fraction":pseudo_background/pseudo_total if pseudo_total else np.nan})
         if np.isfinite(metric) and metric>best:
             best=metric;state=deepcopy(model.state_dict())
     if state is None:raise ValueError("Undefined validation Dice.")
@@ -283,4 +382,19 @@ def cellpose_instances(images,device):
         raise RuntimeError("This adapter expects Cellpose 3.x; use a separate compatible runtime.")
     from cellpose import models
     model=models.Cellpose(gpu=device.type=="cuda",model_type="nuclei")
-    return [model.eval(x,channels=[0,0],diameter=None)[0] for x in images]
+    predictions=[model.eval(x,channels=[0,0],diameter=None)[0] for x in images]
+    if any(p.shape!=x.shape for x,p in zip(images,predictions)):
+        raise ValueError("Cellpose prediction does not match native field geometry.")
+    return predictions
+
+# ======================= 04. Native-grid object evidence ========================
+def instance_size_rows(reference,prediction,threshold=.5):
+    """One row per annotated object; pixel area because spacing is unavailable."""
+    ids,_,matches=match_instances(reference,prediction,threshold)
+    by_id={int(i):(int(j),float(iou)) for i,j,iou in matches}
+    unique,counts=np.unique(reference[reference>0],return_counts=True)
+    area=dict(zip(unique,counts))
+    return [{"reference_instance_id":int(i),"reference_area_px2":int(area[i]),
+             "matched_prediction_id":by_id.get(int(i),(None,np.nan))[0],
+             "matched_iou":by_id.get(int(i),(None,np.nan))[1],
+             "detected":int(i) in by_id} for i in ids]

@@ -230,3 +230,77 @@ def test_native_nifti_reference_and_physical_volume(tmp_path):
     assert empty["native_dice"] == 0 and empty["native_empty_prediction"]
     assert np.isnan(empty["native_hd95_mm"])
     assert empty["native_relative_volume_error"] == -1
+
+
+def test_signed_volume_and_empty_surface_denominators():
+    reference = np.zeros((3, 3, 3), dtype=np.uint8)
+    reference[1, 1, 1] = 1
+    prediction = reference.copy()
+    prediction[1, 1, 2] = 1
+    m = binary_metrics(reference, prediction, (2, 3, 4))
+    assert (m["tp"], m["fp"], m["fn"], m["tn"]) == (1, 1, 0, 25)
+    assert m["signed_volume_error_mm3"] == 24
+    assert m["reference_volume_mm3"] == 24
+    assert m["prediction_volume_mm3"] == 48
+    assert m["relative_size_error"] == 1
+    assert m["surface_defined"]
+    empty = binary_metrics(reference, prediction * 0, (2, 3, 4))
+    assert empty["signed_volume_error_mm3"] == -24
+    assert not empty["surface_defined"] and np.isnan(empty["hd95"])
+
+
+def test_native_radial_crop_and_instance_ids():
+    from seg_instances import radial_crop
+    labels = np.zeros((300, 311), dtype=np.int32)
+    labels[100:110, 120:130] = 7
+    x, y, valid = radial_crop(labels.astype(np.float32), labels,
+                             np.random.default_rng(2026))
+    assert x.shape == y.shape == valid.shape
+    assert x.shape == (256, 256)
+    assert set(np.unique(y)).issubset({0, 7})
+    assert not (valid & (y == 0)).any()
+
+
+def test_lesion_matching_false_positives_and_size():
+    from seg_reliability import lesion_component_metrics
+    a=np.zeros((8,8,8),dtype=np.uint8)
+    a[1:3,1:3,1:3]=1
+    a[6,6,6]=1
+    b=np.zeros_like(a)
+    b[1:3,1:3,1:3]=1
+    b[5,1,1]=1
+    m,objects=lesion_component_metrics(a,b,(2,1,1))
+    assert (m["lesion_tp"],m["lesion_fp"],m["lesion_fn"])==(1,1,1)
+    assert m["lesion_sensitivity"]==.5
+    assert sorted(o["reference_volume_mm3"] for o in objects)==[2,16]
+
+
+def test_physical_annotation_perturbation_and_sparse_ce():
+    from seg_metrics import perturb_reference_mm
+    a=np.zeros((9,9,9),dtype=np.uint8)
+    a[3:6,3:6,3:6]=1
+    eroded,dilated=perturb_reference_mm(a,(3,1,1),1.0)
+    assert (eroded<=a).all() and (dilated>=a).all()
+    assert not dilated[2,4,4] and dilated[4,2,4]
+    z=torch.randn(1,1,4,4)
+    y=torch.zeros_like(z);valid=torch.zeros_like(y,dtype=torch.bool);valid[:,:,1:3,1:3]=True
+    assert torch.allclose(loss_value(z,y,"ce",valid),loss_value(z,y,"bce",valid))
+
+
+def test_partial_box_crop_and_sparse_projection():
+    from seg_instances import crop_boxes, box_loss
+    complete,partial=crop_boxes([(1,4,2,5),(2,8,3,7)],(slice(0,6),slice(0,6)))
+    assert complete==[(1,4,2,5)] and partial==[(2,6,3,6)]
+    z=torch.zeros((1,1,6,6),requires_grad=True)
+    loss=box_loss(z,complete,partial)
+    loss.backward()
+    assert torch.isfinite(z.grad).all()
+
+
+def test_native_object_sizes_and_matching():
+    from seg_instances import instance_size_rows
+    a=np.array([[7,7,0],[0,8,8]])
+    b=np.array([[10,10,0],[0,0,0]])
+    rows=instance_size_rows(a,b)
+    assert [r["reference_area_px2"] for r in rows]==[2,2]
+    assert [r["detected"] for r in rows]==[True,False]
