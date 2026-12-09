@@ -1,60 +1,64 @@
 # Medical Image Classification
 
+How well does a model trained to recognise colorectal tissue classify patches from another centre? Five executed notebooks compare 17 candidates, from a class-frequency baseline to transfer CNNs and frozen vision encoders. DenseNet-121 led on Validation and achieved **0.9245 macro F1 on 7,180 held-out patches**. Three smaller experiments examine binary, multilabel and ordinal targets separately.
+
 ![PathMNIST study overview showing the patch-level task, model selection and held-out performance of DenseNet-121](images/study_overview.svg)
 
-MIP02 develops medical image classification from task definitions and classical features to convolutional networks, transfer learning, frozen vision encoders, hybrid representations and task-specific evaluation. In PathMNIST, each example is a small image cut from a colorectal tissue section. The model predicts which of nine tissue classes that patch contains. Three additional medical proxy datasets illustrate different target definitions without pooling incompatible tasks.
-
-**Detailed scientific methods:** [Research methods and evidence](RESEARCH_METHODS_AND_EVIDENCE.md).
+[Research methods and evidence](RESEARCH_METHODS_AND_EVIDENCE.md) · [Saved results](output/)
 
 ## 1. Dataset and Experimental Protocol
 
-PathMNIST (MedMNIST+ 64-pixel RGB) is based on NCT-CRC-HE-100K and CRC-VAL-HE-7K. Published partition sizes are 89,996 Train, 10,004 Validation and 7,180 cross-centre Test patches; the implementation records observed counts at runtime. Notebook 01 keeps publisher assignments unless exact pixel groups span partitions. It assigns every row in such a group to one split, prioritising Test over Validation over Training, without deleting any source row. The manifest records original and modelling partition identities. Test pixels are used only for grouping at this stage; Test targets and scores are reserved for final evaluation. Modelling counts may differ from published counts; the full publisher Test remains included. Where Test is expanded, results for the assigned and original publisher Test are distinguished. Each test patch contributes one prediction. For example, ten patches from one patient would contribute ten predictions. The archive supplies no patient identifier, so the reported scores describe how well the models classify tissue in individual patches.
-
-Separate 28-pixel proxy tasks use PneumoniaMNIST (binary), ChestMNIST (multilabel) and RetinaMNIST (ordinal). BreastMNIST is inspected in the dataset catalogue only; it is an ultrasound dataset, not mammography. Each additional task uses its own publisher partitions, the same independent exact-pixel grouping procedure, targets and metrics.
+| Design choice | Recorded study |
+| --- | --- |
+| Source and target | PathMNIST (MedMNIST+), based on NCT-CRC-HE-100K and CRC-VAL-HE-7K. Each 64 × 64 RGB patch is cut from a colorectal tissue section and assigned one of nine tissue classes. |
+| Training | 89,996 patches for fitting models and estimating training-dependent quantities. |
+| Validation | 10,004 patches for choosing checkpoints, comparing models by macro F1 and fitting temperatures. |
+| Test | 7,180 patches from another centre, scored in Notebook 05 after selection. Exact-pixel grouping required no PathMNIST reassignments. |
+| Unit of evaluation | Ten patches from one patient would contribute ten predictions. The archive supplies no patient identifier, so the scores describe individual patches. |
+| Separate tasks | PneumoniaMNIST supplies a binary target, ChestMNIST supplies 14 non-exclusive findings and RetinaMNIST supplies five ordered grades. Each uses its own split and metrics. BreastMNIST appears only in the dataset catalogue. |
 
 ## 2. Experimental Programme
 
-| Notebook | Purpose |
-| --- | --- |
-| [01. Classification Foundations and Classical ML](code/notebooks/01_classification_foundations_and_classical_ml.ipynb) | Task definitions; dataset inspection and leakage checks; class prior; HOG, colour, moments and GLCM; logistic, SVM, Random Forest and XGBoost |
-| [02. Convolutional Neural Networks](code/notebooks/02_convolutional_neural_networks.ipynb) | Convolution and receptive fields; pooling, cross-entropy, backpropagation; compact PyTorch CNN with unweighted and Train-weighted losses |
-| [03. Advanced CNN and Transfer Learning](code/notebooks/03_advanced_cnn_and_transfer_learning.ipynb) | Residual, dense and efficient architectures; frozen versus fine-tuned ResNet-18, DenseNet-121 and EfficientNet-B0 |
-| [04. Vision Transformers and Hybrid Classification](code/notebooks/04_vision_transformers_and_hybrid_classification.ipynb) | Patch tokens and attention; frozen ViT-B/16 and DINOv2; ViT/CNN/moment hybrid and no-moment ablation; 25% head-label experiment |
-| [05. Advanced Classification and Comparative Evaluation](code/notebooks/05_advanced_classification_and_comparative_evaluation.ipynb) | Validation-selected model, calibration, frozen cross-centre Test, perturbations, error analysis, uncertainty and separate binary/multilabel/ordinal tasks and nominal-grade comparison |
+| Notebook | Scientific role and observed evidence | Inspect |
+| --- | --- | --- |
+| [01. Classification Foundations and Classical ML](code/notebooks/01_classification_foundations_and_classical_ml.ipynb) | Compare a class prior with five fitted classifiers using HOG, colour and texture features. XGBoost led on Validation. | [Validation metrics](output/01_validation_metrics.csv) · [Figure](images/01_classification_foundations_and_classical_ml.svg) |
+| [02. Convolutional Neural Networks](code/notebooks/02_convolutional_neural_networks.ipynb) | Train the same compact CNN with ordinary and class-weighted cross-entropy. The unweighted model led on Validation. | [Validation metrics](output/02_validation_metrics.csv) · [Figure](images/02_convolutional_neural_networks.svg) |
+| [03. Advanced CNN and Transfer Learning](code/notebooks/03_advanced_cnn_and_transfer_learning.ipynb) | Compare frozen and fine-tuned ResNet-18 with DenseNet-121 and EfficientNet-B0. DenseNet-121 led the four transfer models. | [Validation metrics](output/03_validation_metrics.csv) · [Figure](images/03_advanced_cnn_and_transfer_learning.svg) |
+| [04. Vision Transformers and Hybrid Classification](code/notebooks/04_vision_transformers_and_hybrid_classification.ipynb) | Compare frozen ViT and DINOv2 encoders, two hybrid heads and a reduced-label ViT head. The full hybrid led this stage. | [Validation metrics](output/04_validation_metrics.csv) · [Figure](images/04_vision_transformers_and_hybrid_classification.svg) |
+| [05. Advanced Classification and Comparative Evaluation](code/notebooks/05_advanced_classification_and_comparative_evaluation.ipynb) | Select and calibrate on Validation, score all 17 candidates on Test and inspect errors, perturbations and three independent medical tasks. | [Test metrics](output/05_test_metrics.csv) · [Figure](images/05_advanced_classification_and_comparative_evaluation.svg) |
 
 ## 3. Main Results
 
-### Classical classification (Notebook 01)
+### Model comparison on the same patches
 
-The recorded PathMNIST run retained the official 89,996 Training, 10,004 Validation and 7,180 Test patches, with no exact cross-partition image matches requiring reassignment. Among the six classical candidates, XGBoost led Validation macro F1 (0.9044), accuracy (0.9063), macro AUROC (0.9931) and macro average precision (0.9566). The extended logistic descriptor improved macro F1 from 0.7663 to 0.8230; both logistic fits reached their iteration limit. The calibrated SGD-based linear SVM achieved 0.7903 macro F1, compared with 0.8680 for the earlier LinearSVC configuration.
+| Leading candidate from each stage | Validation macro F1 (10,004 patches) | Test macro F1 (7,180 patches) |
+| --- | ---: | ---: |
+| XGBoost | 0.9044 | 0.8032 |
+| Compact CNN, unweighted | 0.9611 | 0.8686 |
+| DenseNet-121, selected primary model | **0.9921** | **0.9245** |
+| ViT + CNN + Hu/GLCM | 0.9815 | 0.8966 |
 
-See the [Notebook 01 figure](images/01_classification_foundations_and_classical_ml.svg), [Validation metrics](output/01_validation_metrics.csv) and [detailed interpretation](RESEARCH_METHODS_AND_EVIDENCE.md#6-results-and-comparative-analysis).
+EfficientNet-B0 had the highest observed Test macro F1 (0.9386). DenseNet-121 remains the primary comparison because selection used Validation. Fine-tuning ResNet-18 increased Validation macro F1 from 0.8862 to 0.9862. Adding Hu/GLCM descriptors to the ViT–CNN hybrid changed Validation macro F1 from 0.98110 to 0.98150, corresponding to four additional correct patches. [Validation selection](output/05_validation_selection.csv) · [Test metrics](output/05_test_metrics.csv)
 
-### Compact convolutional networks (Notebook 02)
+### Errors, calibration and sensitivity
 
-Both 94,857-parameter CNNs trained for eight epochs on the same development cohort using an NVIDIA Tesla T4. The unweighted CNN led the weighted variant in Validation macro F1 (0.9611 versus 0.9389), exceeding the best classical candidate by 0.0567. Weighting improved debris F1 but reduced several other class scores. Both best checkpoints were at epoch eight. See the [recorded figure](images/02_convolutional_neural_networks.svg), [Validation metrics](output/02_validation_metrics.csv), [per-class results](output/02_validation_per_class.csv) and [training history](output/02_training_history.csv).
+DenseNet-121 correctly classified 6,785 of 7,180 Test patches. Cancer-associated stroma was its hardest class (F1 0.8173). Temperature scaling reduced Test negative log likelihood from 0.2092 to 0.2001. Under controlled brightness reduction and Gaussian blur, macro F1 fell to 0.4601 and 0.4827, respectively. [Per-class results](output/05_per_class_metrics.csv) · [Perturbation results](output/05_perturbation_metrics.csv)
 
-### Advanced CNNs and transfer learning (Notebook 03)
+### What changes with a different target?
 
-DenseNet-121 led the four transfer candidates on the same Validation cohort (macro F1 0.9921), followed by EfficientNet-B0 (0.9894), fine-tuned ResNet-18 (0.9862) and frozen ResNet-18 (0.8862). Fine-tuning ResNet-18 improved macro F1 by 0.1000 relative to its frozen counterpart. EfficientNet-B0 used approximately 42.3% fewer trainable parameters than DenseNet-121, with a macro F1 difference of 0.271 percentage points. This single-seed descriptive comparison does not establish statistical superiority. See the [recorded figure](images/03_advanced_cnn_and_transfer_learning.svg), [Validation metrics](output/03_validation_metrics.csv), [per-class metrics](output/03_validation_per_class.csv) and [training history](output/03_training_history.csv).
-
-### Frozen encoders and hybrid heads (Notebook 04)
-
-All five encoder and hybrid candidates were fitted and evaluated on the same 10,004 Validation patches. ViT + CNN + Hu/GLCM achieved the highest stage-04 macro F1 (0.98150), closely followed by ViT + CNN (0.98110). Frozen ViT achieved 0.97175 with all Training labels and 0.96095 with 25%. The current hybrids were regenerated after the Notebook 02 update using the implemented checkpoint identity check. See the [stage figure](images/04_vision_transformers_and_hybrid_classification.svg), [Validation metrics](output/04_validation_metrics.csv), [per-class metrics](output/04_validation_per_class.csv) and [training history](output/04_training_history.csv).
-
-### Final comparative evaluation (Notebook 05)
-
-All 17 candidates were evaluated on 7,180 held-out PathMNIST patches. DenseNet-121 was selected on Validation (macro F1 0.9921) before Test; its Test accuracy is 0.9450 and macro F1 0.9245. EfficientNet-B0 has the highest descriptive Test macro F1 (0.9386), not a replacement primary model. Temperature scaling reduces the primary NLL from 0.2092 to 0.2001. Controlled brightness reduction and blur reduce its macro F1 to 0.4601 and 0.4827. The paired comparison against HOG/colour logistic regression gives a macro F1 difference of 0.2256 (exploratory 95% interval 0.2143–0.2378).
-
-| Independent task | Assigned Test images | Main observation |
-| --- | ---: | --- |
-| PneumoniaMNIST | 624 | F1 0.8632; sensitivity 0.9872; specificity 0.5000 |
-| ChestMNIST | 22,434 | 14 finding-specific classifiers; F1 varies from 0 to 0.3234 |
-| RetinaMNIST | 400 | Ordinal MAE 0.7625 versus nominal 0.8375 |
-
-See the [final evaluation notebook](code/notebooks/05_advanced_classification_and_comparative_evaluation.ipynb), [Validation selection](output/05_validation_selection.csv), [Test metrics](output/05_test_metrics.csv), [model comparison](output/05_model_comparison.png) and [detailed scientific interpretation](RESEARCH_METHODS_AND_EVIDENCE.md#6-results-and-comparative-analysis). All five notebooks have recorded completed execution; independent reproduction is not established.
+| Task | Test evidence |
+| --- | --- |
+| [Binary pneumonia detection](output/05_pneumoniamnist_metrics.csv) | F1 was 0.8632 on 624 images. Sensitivity was 0.9872 and specificity was 0.5000. |
+| [Multilabel chest findings](output/05_chestmnist_metrics.csv) | Across 14 findings, F1 ranged from 0 for emphysema to 0.3234 for effusion. |
+| [Ordinal retinal grading](output/05_retinamnist_metrics.csv) | On 400 images, ordinal modelling reduced mean absolute grade error from 0.8375 to 0.7625, while exact-grade accuracy fell from 0.5025 to 0.4825. |
 
 ## 4. Running and Reviewing the Study
+
+### Reviewing saved evidence
+
+Open the [Validation ranking](output/05_validation_selection.csv) to see how DenseNet-121 was chosen. Follow its row into the [Test comparison](output/05_test_metrics.csv), then inspect the [confusion matrix](output/05_primary_confusion.png) for the tissue classes it confused. These files and the five executed notebooks can be read directly on GitHub.
+
+### Re-running the analysis
 
 Open in Google Colab or VS Code attached to a Colab kernel. Run 01 through 05 in order and review the outputs of each stage. Notebook 01 fits each classical model in its own cell. HOG, Hu/GLCM and scikit-learn use bounded CPU parallelism; XGBoost uses CUDA when supported and otherwise CPU. GPU is strongly recommended for 02–05, especially frozen encoder extraction and CNN fine-tuning. The full benchmark is computationally substantial. Specialist dependencies are listed in [requirements.txt](requirements.txt).
 
@@ -66,11 +70,13 @@ Notebooks 02–04 consume the 01 task manifest; 04 also consumes the unweighted 
 
 ## 5. Files and Saved Outputs
 
-- [Notebooks](code/notebooks/), [study-specific Python modules](code/src/), [scientific diagrams](images/) and [offline tests](tests/).
-- Stage 01: task manifest, dataset catalogue, class support, channel statistics, assigned cohort counts, Train prior, Validation evidence and installed software versions.
-- Stages 02–04: aligned Validation predictions, performance and per-class tables, training histories and plots; stage 04 additionally compares label efficiency.
-- Stage 05: Validation ranking and temperatures, Test predictions and metrics, calibration, perturbations, risk–coverage, errors, exploratory paired interval and independent proxy-task predictions/metrics.
-- Local runtime cache: data and model checkpoints; not part of the repository evidence ZIP.
+| Location | Contents |
+| --- | --- |
+| [Notebooks](code/notebooks/) and [source modules](code/src/) | Five executed experiments, model definitions, feature extraction and evaluation code |
+| [Study diagrams](images/) | Overview and one explanatory figure per notebook |
+| [Saved outputs](output/) | Stage 01 records patch assignments and the class prior. Stages 01–04 record Validation predictions and metrics. Stage 05 records Test comparisons, calibration, errors and independent task results. |
+| [Offline tests](tests/) | Checks for study code |
+| Local runtime cache | Downloaded data, reusable descriptors and fitted checkpoints for reruns |
 
 ## 6. Interpretation and Scope
 
