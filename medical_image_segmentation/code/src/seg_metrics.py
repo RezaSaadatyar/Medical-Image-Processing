@@ -113,3 +113,16 @@ def probability_metrics(reference,probability,bins=10):
             rows.append((k,int(keep.sum()),float(p[keep].mean()),float(y[keep].mean())))
     ece=sum(n*abs(conf-rate) for _,n,conf,rate in rows)/len(y)
     return {"brier":float(np.mean((p-y)**2)),"ece":float(ece)},rows
+
+# ==================== 04. Physical annotation sensitivity =======================
+def perturb_reference_mm(reference,spacing,radius_mm):
+    """Controlled erosion/dilation in physical distance; not reader disagreement."""
+    a=np.asarray(reference,dtype=bool)
+    sp=np.asarray(spacing,dtype=float)
+    if sp.shape!=(a.ndim,) or not np.isfinite(sp).all() or (sp<=0).any() or not np.isfinite(radius_mm) or radius_mm<=0:
+        raise ValueError("Expected positive physical spacing and radius.")
+    if not a.any():return a.copy(),a.copy()
+    padded=np.pad(a,1,constant_values=False)
+    inner=ndi.distance_transform_edt(padded,sampling=sp)[tuple(slice(1,-1) for _ in sp)]
+    outer=ndi.distance_transform_edt(~a,sampling=sp)
+    return a & (inner>radius_mm), a | (outer<=radius_mm)

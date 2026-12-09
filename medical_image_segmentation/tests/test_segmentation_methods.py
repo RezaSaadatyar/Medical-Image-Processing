@@ -273,3 +273,15 @@ def test_lesion_matching_false_positives_and_size():
     assert (m["lesion_tp"],m["lesion_fp"],m["lesion_fn"])==(1,1,1)
     assert m["lesion_sensitivity"]==.5
     assert sorted(o["reference_volume_mm3"] for o in objects)==[2,16]
+
+
+def test_physical_annotation_perturbation_and_sparse_ce():
+    from seg_metrics import perturb_reference_mm
+    a=np.zeros((9,9,9),dtype=np.uint8)
+    a[3:6,3:6,3:6]=1
+    eroded,dilated=perturb_reference_mm(a,(3,1,1),1.0)
+    assert (eroded<=a).all() and (dilated>=a).all()
+    assert not dilated[2,4,4] and dilated[4,2,4]
+    z=torch.randn(1,1,4,4)
+    y=torch.zeros_like(z);valid=torch.zeros_like(y,dtype=torch.bool);valid[:,:,1:3,1:3]=True
+    assert torch.allclose(loss_value(z,y,"ce",valid),loss_value(z,y,"bce",valid))

@@ -185,7 +185,7 @@ def run_lung_benchmark(root,output_dir,device):
     """Train a separate 3D U-Net on MSD Lung and evaluate native tumour masks."""
     import json
     from pathlib import Path
-    from seg_data import prepare_manifest, read_native_pair, reproject_mask
+    from seg_data import prepare_manifest, read_native_pair, reproject_mask, cases
     from seg_training import specification, fit_candidate
     manifest,protocol=prepare_manifest(root,"msd_lung")
     manifest.to_csv(output_dir/"07_lung_case_manifest.csv",index=False)
@@ -220,3 +220,70 @@ def run_lung_benchmark(root,output_dir,device):
     table.to_csv(output_dir/"07_lung_native_case_metrics.csv",index=False)
     objects.to_csv(output_dir/"07_lung_native_lesion_components.csv",index=False)
     return table,objects
+
+# ==================== 05. External spleen transfer evaluation ===================
+def evaluate_external_spleen(root,manifest,protocol,record,device,output_dir):
+    """Evaluate a frozen spleen model on explicitly verified AMOS22 CT pairs.
+
+    Source-specific metadata must establish CT modality and label 1 = spleen.
+    Never infer modality from image intensity or treat MRI as CT. The input
+    CSV is local-only; do not copy source personal metadata into outputs.
+    """
+    from pathlib import Path
+    from hashlib import sha256
+    import nibabel as nib
+    from nibabel.processing import resample_from_to
+    from seg_data import reproject_mask
+    if protocol["profile"]!="msd":raise ValueError("External spleen transfer requires the MSD spleen protocol.")
+    folder=Path(root)/"data"/"raw"/"amos22"
+    index=folder/"verified_ct_spleen_pairs.csv"
+    if not index.is_file():
+        raise FileNotFoundError(f"Prepare the verified AMOS CT image/label pairs in {index} using the provider metadata.")
+    table=pd.read_csv(index,dtype=str)
+    required={"case_id","image","label","modality","spleen_label"}
+    if not required.issubset(table) or table.empty or table.case_id.duplicated().any():
+        raise ValueError("Expected unique AMOS case IDs and verified image/label paths.")
+    if table[list(required)].isna().any().any() or set(table.modality.str.upper())!={"CT"} or set(table.spleen_label)!={"1"}:
+        raise ValueError("Expected CT-only AMOS pairs with spleen label 1.")
+    if table.image.duplicated().any() or table.label.duplicated().any():raise ValueError("Repeated external paths.")
+    def resolved(name):
+        p=(folder/name).resolve()
+        if not p.is_relative_to(folder.resolve()) or not p.is_file():
+            raise ValueError("Missing or invalid external pair path.")
+        return p
+    model=load_candidate(root,manifest,protocol,record,device)
+    internal=set(manifest.exact_group.astype(str));seen=set();rows=[];excluded=[]
+    for item in table.sort_values("case_id").itertuples(index=False):
+        image=nib.load(resolved(item.image));label=nib.load(resolved(item.label))
+        if len(image.shape)!=3 or image.shape!=label.shape or not np.allclose(image.affine,label.affine,atol=1e-4,rtol=0):
+            raise ValueError(f"Unaligned external image/label: {item.case_id}")
+        if any(z.header.get_xyzt_units()[0]!="mm" for z in (image,label)):
+            raise ValueError(f"Unverified external physical units: {item.case_id}")
+        spacing=spacing_zyx(image.affine)
+        canon=nib.as_closest_canonical(image)
+        data=np.ascontiguousarray(canon.get_fdata(dtype=np.float32))
+        if not np.isfinite(data).all():raise ValueError("Non-finite external CT.")
+        digest=sha256(str(data.shape).encode());digest.update(memoryview(data).cast("B"));group=digest.hexdigest()
+        if group in internal or group in seen:
+            excluded.append({"case_id":item.case_id,"reason":"exact_internal_image" if group in internal else "duplicate_external_image"})
+            continue
+        seen.add(group)
+        truth=(np.asarray(label.dataobj).T==1).astype(np.uint8)
+        if not truth.any():
+            excluded.append({"case_id":item.case_id,"reason":"no_annotated_spleen"});continue
+        target=tuple(reversed(protocol["shape"]))
+        transform=np.eye(4);transform[:3,:3]=np.diag((np.asarray(canon.shape)-1)/(np.asarray(target)-1))
+        affine=canon.affine@transform
+        x=resample_from_to(canon,(target,affine),order=1).get_fdata(dtype=np.float32)
+        lo,hi=protocol.get("window_hu",[-150,250]);x=np.clip((x-lo)/(hi-lo),0,1).T.copy()
+        p=predict_volume(model,x,record,device)
+        hard=(p>=record["threshold"]).astype(np.uint8)
+        mask=reproject_mask(hard,affine,label.shape,label.affine)
+        rows.append({"case_id":item.case_id,"source":"AMOS22_CT","exact_group":group,
+                     "model":record["tag"],"threshold":record["threshold"],
+                     **binary_metrics(truth,mask,spacing)})
+    result=pd.DataFrame(rows)
+    pd.DataFrame(excluded,columns=["case_id","reason"]).to_csv(output_dir/"07_external_amos_exclusions.csv",index=False)
+    if result.empty:raise ValueError("No usable independent external CT pairs.")
+    result.to_csv(output_dir/"07_external_amos_native_metrics.csv",index=False)
+    return result

@@ -23,6 +23,8 @@ def loss_value(logits,target,kind="bce_dice",valid=None):
     if kind=="bce": return bce
     if kind=="ce":
         # Equivalent binary softmax CE with background logit fixed at zero.
+        # Sparse boolean indexing flattens the tensor; use the equivalent BCE.
+        if valid is not None:return bce
         return F.cross_entropy(torch.cat([torch.zeros_like(z),z],dim=1),y[:,0].long())
     if kind=="focal":
         pt=p*y+(1-p)*(1-y)
