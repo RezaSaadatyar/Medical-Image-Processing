@@ -247,3 +247,15 @@ def test_signed_volume_and_empty_surface_denominators():
     empty = binary_metrics(reference, prediction * 0, (2, 3, 4))
     assert empty["signed_volume_error_mm3"] == -24
     assert not empty["surface_defined"] and np.isnan(empty["hd95"])
+
+
+def test_native_radial_crop_and_instance_ids():
+    from seg_instances import radial_crop
+    labels = np.zeros((300, 311), dtype=np.int32)
+    labels[100:110, 120:130] = 7
+    x, y, valid = radial_crop(labels.astype(np.float32), labels,
+                             np.random.default_rng(2026))
+    assert x.shape == y.shape == valid.shape
+    assert x.shape == (256, 256)
+    assert set(np.unique(y)).issubset({0, 7})
+    assert not (valid & (y == 0)).any()

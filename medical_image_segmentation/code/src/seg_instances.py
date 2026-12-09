@@ -9,7 +9,7 @@ from zipfile import ZipFile
 import numpy as np
 import pandas as pd
 from scipy import ndimage as ndi
-from skimage import feature, filters, morphology, segmentation, draw, transform
+from skimage import feature, filters, morphology, segmentation, draw
 from PIL import Image
 import torch
 from torch import nn
@@ -37,7 +37,7 @@ def synthetic_field(index,size=64,seed=2026):
     image=.12+.12*np.sin(xx/12)+.65*(labels>0)+rng.normal(0,.12,labels.shape)
     return np.clip(image,0,1).astype(np.float32),labels
 
-def _read_bbbc(folder,size):
+def _read_bbbc(folder):
     image_files=list((folder/"images").glob("*.png"))
     if len(image_files)!=1:raise ValueError(f"Ambiguous field image: {folder.name}")
     image=np.asarray(Image.open(image_files[0]).convert("L"),dtype=np.float32)/255
@@ -53,9 +53,11 @@ def _read_bbbc(folder,size):
         if mask.shape!=image.shape or np.any(labels[mask]):
             raise ValueError(f"Misaligned or overlapping annotation: {path.name}")
         labels[mask]=i
-    x=transform.resize(image,(size,size),order=1,preserve_range=True,anti_aliasing=True)
-    y=transform.resize(labels,(size,size),order=0,preserve_range=True,anti_aliasing=False).astype(np.int32)
-    return x.astype(np.float32),y,len(masks)-len(np.unique(y[y>0])),exact_group
+    if len(np.unique(labels[labels>0])) != len(masks):
+        raise ValueError(f"Empty source instance annotation: {folder.name}")
+    if min(image.shape)<8:
+        raise ValueError(f"Field too small for three pooling stages: {folder.name}")
+    return image,labels,0,exact_group
 
 def instance_cohort(root,profile="bbbc038",limit=None,seed=2026):
     """Separate image-field protocol; BBBC donor/experiment independence unverified."""
@@ -87,7 +89,7 @@ def instance_cohort(root,profile="bbbc038",limit=None,seed=2026):
         if limit is not None:
             paths=[paths[i] for i in sorted(rng.choice(len(paths),min(limit,len(paths)),replace=False))]
         for p in paths:
-            x,y,lost,group=_read_bbbc(p,128)
+            x,y,lost,group=_read_bbbc(p)
             items.append((p.name,x,y,lost,group))
     else:raise ValueError("Expected synthetic or bbbc038.")
     ids=[i[0] for i in items]
@@ -95,7 +97,8 @@ def instance_cohort(root,profile="bbbc038",limit=None,seed=2026):
     groups={i[0]:i[4] for i in items}
     roles=grouped_case_split(ids,groups,seed)
     table=pd.DataFrame([{"field_id":i[0],"split":roles[i[0]],"source":profile,
-                         "exact_group":i[4],"lost_instances_after_resize":i[3]} for i in items])
+                         "exact_group":i[4],"height_px":i[1].shape[0],
+                         "width_px":i[1].shape[1],"reference_instances":len(np.unique(i[2][i[2]>0]))} for i in items])
     parts={s:[(i,x,y) for i,x,y,_,_ in items if roles[i]==s]
            for s in ("train","validation","test")}
     return table,parts
@@ -146,35 +149,75 @@ def decode_radial(objectness,radii,threshold=.35,nms=.3):
     for cy,cx in peaks:
         dist=np.clip(radii[:,cy,cx],1,64)
         rr,cc=draw.polygon(cy+dist*np.sin(angles),cx+dist*np.cos(angles),shape=out.shape)
-        mask=np.zeros(out.shape,bool);mask[rr,cc]=True
-        if not mask.any():continue
-        if any((mask&old).sum()/(mask|old).sum()>nms for old in candidates):continue
-        candidates.append(mask)
-        out[mask&(out==0)]=len(candidates)
+        if not len(rr):continue
+        y0,y1,x0,x1=int(rr.min()),int(rr.max())+1,int(cc.min()),int(cc.max())+1
+        mask=np.zeros((y1-y0,x1-x0),bool);mask[rr-y0,cc-x0]=True
+        area=int(mask.sum())
+        region=out[y0:y1,x0:x1]
+        if not (mask & (region==0)).any():continue
+        suppressed=False
+        for ay0,ay1,ax0,ax1,old,old_area in candidates:
+            iy0,iy1,ix0,ix1=max(y0,ay0),min(y1,ay1),max(x0,ax0),min(x1,ax1)
+            if iy0>=iy1 or ix0>=ix1:continue
+            overlap=int((mask[iy0-y0:iy1-y0,ix0-x0:ix1-x0] &
+                         old[iy0-ay0:iy1-ay0,ix0-ax0:ix1-ax0]).sum())
+            if overlap/(area+old_area-overlap)>nms:
+                suppressed=True;break
+        if suppressed:continue
+        candidates.append((y0,y1,x0,x1,mask,area))
+        region[mask&(region==0)]=len(candidates)
     return out
+
+def native_logits(model,image,device,radial=False):
+    """Native-grid tiled inference; aggregate continuous outputs before decoding."""
+    from monai.inferers import sliding_window_inference
+    x=torch.as_tensor(image[None,None],dtype=torch.float32)
+    def predictor(t):
+        z=model(t)
+        return torch.cat(z,dim=1) if radial else z
+    return sliding_window_inference(x,(256,256),1,predictor,overlap=.5,
+                                    mode="gaussian",sw_device=device,
+                                    device=torch.device("cpu"))[0]
 
 @torch.no_grad()
 def radial_predict(model,image,device,threshold=.35):
     model.eval()
-    p,r=model(torch.as_tensor(image[None,None],device=device))
-    return decode_radial(p[0,0].sigmoid().cpu().numpy(),r[0].cpu().numpy(),threshold)
+    z=native_logits(model,image,device,radial=True)
+    return decode_radial(z[0].sigmoid().numpy(),z[1:].numpy(),threshold)
+
+def radial_crop(image,labels,rng,size=256):
+    """Sample a native-pixel crop, optionally centred on a training nucleus."""
+    h,w=labels.shape
+    points=np.argwhere(labels>0)
+    centre=points[rng.integers(len(points))] if len(points) and rng.random()<.5 else np.array([rng.integers(h),rng.integers(w)])
+    y0,x0=np.clip(centre-size//2,0,np.maximum(np.array([h,w])-size,0))
+    sl=(slice(y0,y0+size),slice(x0,x0+size))
+    x,y=image[sl],labels[sl]
+    # Artificial crop edges truncate objects; exclude these from ray regression.
+    clipped=np.unique(np.concatenate([y[0] if y0>0 else np.array([0]),
+                  y[-1] if y0+len(y)<h else np.array([0]),
+                  y[:,0] if x0>0 else np.array([0]),
+                  y[:,-1] if x0+y.shape[1]<w else np.array([0])]))
+    valid=(y>0)&~np.isin(y,clipped[clipped>0])
+    return x,y,valid
 
 def train_radial(train,val,device,epochs=5,seed=2026):
     seed_all(seed)
     rng=np.random.default_rng(seed)
     model=RadialNet().to(device)
     opt=torch.optim.AdamW(model.parameters(),lr=.001)
-    targets=[radial_targets(y) for _,_,y in train]
     history=[];best=-np.inf;state=None
     for epoch in range(1,epochs+1):
         model.train();losses=[]
         for k in rng.permutation(len(train)):
-            _,x,y=train[k];obj,rad=targets[k]
+            _,x,y=train[k]
+            x,y,valid=radial_crop(x,y,rng)
+            obj,rad=radial_targets(y)
             image=torch.tensor(x[None,None],device=device)
             target=torch.tensor(obj[None,None],device=device)
             distance=torch.tensor(rad[None],device=device)
             p,r=model(image)
-            foreground=torch.tensor((y>0)[None,None],device=device)
+            foreground=torch.tensor(valid[None,None],device=device)
             ray_error=(r-distance).abs()*foreground
             loss=F.binary_cross_entropy_with_logits(p,target)+.1*ray_error.sum()/foreground.sum().clamp_min(1)/r.shape[1]
             opt.zero_grad();loss.backward();opt.step();losses.append(float(loss.detach()))
@@ -222,7 +265,7 @@ def box_loss(logits,boxes):
 @torch.no_grad()
 def semantic_probability(model,image,device):
     model.eval()
-    return model(torch.tensor(image[None,None],device=device)).sigmoid()[0,0].cpu().numpy()
+    return native_logits(model,image,device)[0].sigmoid().numpy()
 
 def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026):
     """Train-only oracle simulator; unlabelled masks never enter optimisation."""
@@ -288,4 +331,7 @@ def cellpose_instances(images,device):
         raise RuntimeError("This adapter expects Cellpose 3.x; use a separate compatible runtime.")
     from cellpose import models
     model=models.Cellpose(gpu=device.type=="cuda",model_type="nuclei")
-    return [model.eval(x,channels=[0,0],diameter=None)[0] for x in images]
+    predictions=[model.eval(x,channels=[0,0],diameter=None)[0] for x in images]
+    if any(p.shape!=x.shape for x,p in zip(images,predictions)):
+        raise ValueError("Cellpose prediction does not match native field geometry.")
+    return predictions
