@@ -1,0 +1,2 @@
+comparison,unit,n_groups,difference,lower_95,upper_95
+densenet121 minus hog_colour_logistic,exact-pixel group (exploratory independence assumption),7180,0.22556818302755777,0.2142665744896511,0.23776630854228048

@@ -1,0 +1,3 @@
+task,method,decision,n,train_source_patches,val_source_patches,test_source_patches,train_assigned_patches,val_assigned_patches,test_assigned_patches,reassigned_patches,mae,accuracy,macro_f1,quadratic_kappa,within_one,sharpness_threshold,retained_fraction,retained_mae,low_sharpness_mae
+retinamnist,nominal,argmax,400,1080,120,400,1080,120,400,0,0.8375,0.5025,0.30672613257188686,0.47032836557365687,0.745,0.003140171989798546,0.885,0.8305084745762712,0.8913043478260869
+retinamnist,ordinal,argmax,400,1080,120,400,1080,120,400,0,0.7625,0.4825,0.3581585457053438,0.5235295666137254,0.8025,0.003140171989798546,0.885,0.7711864406779662,0.6956521739130435

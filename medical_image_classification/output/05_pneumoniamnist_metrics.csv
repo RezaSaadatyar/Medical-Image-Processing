@@ -1,0 +1,2 @@
+task,label,label_name,threshold,train_source_patches,val_source_patches,test_source_patches,train_assigned_patches,val_assigned_patches,test_assigned_patches,reassigned_patches,train_positive,test_positive,test_negative,f1,sensitivity,specificity,auroc,average_precision
+pneumoniamnist,0,pneumonia,0.49999999999999994,4708,524,624,4698,534,624,10,3484,390,234,0.8632286995515696,0.9871794871794872,0.5,0.7671652421652422,0.7820916330918956
