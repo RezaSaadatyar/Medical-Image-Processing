@@ -116,21 +116,21 @@ Evidence: [training history](output/03_training_history.csv), [Validation predic
 
 ### Frozen encoders and hybrid heads (Notebook 04)
 
-The following results describe the earlier completed run. Both hybrid classifiers depend on the earlier compact CNN checkpoint and must be regenerated with the current Notebook 02 fit before final evaluation.
+The completed run fitted all five classifiers on the defined development cohort. The hybrid training cell checked the fitted compact CNN identity against the Notebook 02 predictions before feature extraction.
 
 | Head | Correct / 10,004 | Macro F1 | Macro AUROC | Macro AP |
 |---|---:|---:|---:|---:|
-| ViT + CNN + Hu/GLCM | 9,818 | 0.98118 | 0.99950 | 0.99703 |
-| ViT + CNN | 9,816 | 0.98097 | 0.99950 | 0.99703 |
+| ViT + CNN + Hu/GLCM | 9,821 | 0.98150 | 0.99952 | 0.99708 |
+| ViT + CNN | 9,817 | 0.98110 | 0.99952 | 0.99708 |
 | ViT-B/16 | 9,721 | 0.97175 | 0.99896 | 0.99358 |
 | DINOv2-S/14 | 9,701 | 0.96955 | 0.99879 | 0.99268 |
 | ViT-B/16 (25% labels) | 9,613 | 0.96095 | 0.99820 | 0.98887 |
 
-Adding the compact CNN block to ViT increased macro F1 by 0.922 percentage points. Adding 13 Hu/GLCM features to that hybrid yielded two more correct patches overall and a further 0.021 percentage points in macro F1. Cancer-associated stroma had the lowest F1 for all five heads, and its F1 changed from 0.9602 to 0.9597 with the handcrafted block. The single run gives little evidence of a consistent benefit from those descriptors.
+Adding the compact CNN block to ViT increased macro F1 by 0.935 percentage points. Adding 13 Hu/GLCM features yielded 4 more correct patches and a further 0.040 percentage points in macro F1. Cancer-associated stroma had the lowest F1 for all five classifiers. Its F1 improved from 0.9339 for ViT to 0.9598 for ViT + CNN; adding Hu/GLCM changed it only marginally (0.9597). The single run gives little evidence of a consistent benefit from those descriptors.
 
-Reducing the labels used to fit the ViT head from 89,996 to 22,499 lowered macro F1 by 1.079 percentage points. Both heads used embeddings from the same extraction.
+Reducing the labels used to fit the ViT classifier from 89,996 to 22,499 lowered macro F1 by 1.079 percentage points. Both classifiers used embeddings from the same extraction. The full hybrid achieved the lowest NLL (0.0694), while DINOv2 achieved the lowest top-label ECE (0.0075). These results distinguish discrimination from calibration.
 
-All five heads were fitted for 12 epochs. DINOv2 reached its highest Validation macro F1 at epoch 10 and the other four heads at epoch 12. The recorded logits reproduce the aggregate and per-class metrics on the manifest-aligned Validation rows. See the [predictions](output/04_validation_predictions.csv), [per-class evidence](output/04_validation_per_class.csv) and [training history](output/04_training_history.csv).
+All five classifiers were fitted for 12 epochs. DINOv2 reached its highest Validation macro F1 at epoch 10 and the other four at epoch 12. The saved predictions contain the same 10,004 ordered sample identifiers and labels per candidate, and their argmax correct counts agree with the reported accuracy. See the [predictions](output/04_validation_predictions.csv), [Validation metrics](output/04_validation_metrics.csv), [per-class evidence](output/04_validation_per_class.csv) and [training history](output/04_training_history.csv).
 
 ## 7. Robustness, Uncertainty and Additional Analyses
 
