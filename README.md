@@ -2,13 +2,11 @@
 
 **Imaging physics, image analysis and biomedical AI**
 
-A Python research and learning programme on how medical images are formed, represented and measured. The first study, Medical Imaging Foundations, uses seven notebooks to follow an image from its physical and mathematical representation through processing to quantitative evaluation. The repository contains 77 study notebooks across 12 studies.
-
-The seven Foundations notebooks include [83 saved tables, array archives and figures](medical_imaging_foundations/output/) from analytical and synthetic experiments.
+A Python research and teaching programme covering image formation, processing, measurement and biomedical AI in 12 studies and 77 notebooks. Medical Imaging Foundations follows known signals and phantoms through reconstruction and measurement. Medical Image Classification then asks how reliably models recognise tissue in small histology images from another centre.
 
 ## Research projects
 
-**Suggested reading order.** Start with the Study 01 overview for the notebook sequence. Follow the workflow to see how the experiments fit together, or open Methods and evidence for equations, measurement definitions and results.
+**Suggested reading order.** Start with Study 01 for sampling, geometry and image quality. Continue with Study 02 for supervised learning and held-out evaluation. For a specific task, choose its study below. Each overview introduces the notebook sequence, and the methods document connects the experimental design to its evidence.
 
 | Study | Dataset and research scope | Explore |
 | --- | --- | --- |
@@ -25,13 +23,14 @@ The seven Foundations notebooks include [83 saved tables, array archives and fig
 | **11. Medical Vision Foundation Models** | Six notebooks covering representation learning, masked image modelling, contrast and distillation, efficient adaptation, independent promptable segmentation and label-budget/transfer benchmarking. | [Overview](medical_vision_foundation_models/README.md) · [Methods and evidence](medical_vision_foundation_models/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_vision_foundation_models/images/study_overview.svg) |
 | **12. Trustworthy & Explainable Medical Imaging AI** | Six notebooks covering task metrics, statistical inference, calibration and selective prediction, Bayesian/conformal uncertainty, domain generalisation, silent failures, attribution, controlled causal interventions and imaging fidelity. | [Overview](trustworthy_medical_imaging_ai/README.md) · [Methods and evidence](trustworthy_medical_imaging_ai/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](trustworthy_medical_imaging_ai/images/study_overview.svg) |
 
-## Key findings from Medical Imaging Foundations
+## Key findings
 
-| Study 01 experiment | Experimental material | Main evidence |
+| Study and experiment | Experimental material | Main evidence |
 | --- | --- | --- |
-| CT reconstruction | One synthetic phantom, reconstructed from 15, 45 and 180 noiseless projection views | With filtered backprojection, mean squared error (MSE) fell from **0.01797** at 15 views to **0.00101** at 180 views. [Reconstruction measurements](medical_imaging_foundations/output/02_physical_parameter_errors.csv) |
-| DICOM and NIfTI alignment | One generated volume with 12 slices and 48 × 64 voxels per slice | After alignment, the maximum absolute intensity difference between formats was **0**. The voxel volume was 0.8 mm³ and the foreground mask occupied 4,051.2 mm³. [Geometry measurements](medical_imaging_foundations/output/03_geometry_qc.csv) |
-| Spatial filtering | Gaussian and median filters applied to the same 60 simulated acquisitions of one phantom | The Gaussian filter had lower global MSE. The mean paired difference (Gaussian minus median) was **−0.00026718**, with a 95% paired t interval of −0.00027232 to −0.00026204. [Paired estimates](medical_imaging_foundations/output/07_repeatability_intervals.csv) |
+| 01 · CT reconstruction | One synthetic phantom, reconstructed from 15, 45 and 180 noiseless projection views | With filtered backprojection, mean squared error (MSE) fell from **0.01797** at 15 views to **0.00101** at 180 views. [Reconstruction measurements](medical_imaging_foundations/output/02_physical_parameter_errors.csv) |
+| 01 · DICOM and NIfTI alignment | One generated volume with 12 slices and 48 × 64 voxels per slice | After alignment, the maximum absolute intensity difference between formats was **0**. The voxel volume was 0.8 mm³ and the foreground mask occupied 4,051.2 mm³. [Geometry measurements](medical_imaging_foundations/output/03_geometry_qc.csv) |
+| 01 · Spatial filtering | Gaussian and median filters applied to the same 60 simulated acquisitions of one phantom | The Gaussian filter had lower global MSE. The mean paired difference (Gaussian minus median) was **−0.00026718**, with a 95% paired t interval of −0.00027232 to −0.00026204. [Paired estimates](medical_imaging_foundations/output/07_repeatability_intervals.csv) |
+| 02 · Tissue classification | 10,004 Validation patches and 7,180 Test patches from another centre | DenseNet-121 led 17 candidates on Validation (macro F1 **0.9921**) and achieved **0.9245** on Test. Results describe individual tissue patches. [Selection](medical_image_classification/output/05_validation_selection.csv) · [Test metrics](medical_image_classification/output/05_test_metrics.csv) |
 
 ## Repository structure
 
@@ -59,7 +58,7 @@ Medical-Image-Processing/
 └── LICENSE
 ```
 
-The study directories contain their own guides. The [original Keras segmentation notebooks](medical_image_segmentation/ORIGINAL_README.md) retain their separate historical methods and results. The former standalone volumetric spleen CT methods are incorporated into [Study 03](medical_image_segmentation/README.md), including optional native-grid evaluation.
+The [Foundations outputs](medical_imaging_foundations/output/) include 83 saved tables, array archives and figures. The study directories contain their own guides. The [original Keras segmentation notebooks](medical_image_segmentation/ORIGINAL_README.md) retain their separate historical methods and results. The former standalone volumetric spleen CT methods are incorporated into [Study 03](medical_image_segmentation/README.md), including optional native-grid evaluation.
 
 ## Explore and reproduce the research
 
@@ -67,9 +66,13 @@ Open the [first notebook](medical_imaging_foundations/code/notebooks/01_mathemat
 
 To run Study 01, clone the repository and open a notebook in Colab or in VS Code connected to Colab. A CPU is sufficient. The [study requirements](medical_imaging_foundations/requirements.txt) include the [common requirements](requirements.txt). Notebooks 02 and 03 generate their own inputs. Notebooks 04–06 use reference arrays from Notebook 01. Notebook 07 uses arrays from both 01 and 04. These inputs are included with the saved results. The [study guide](medical_imaging_foundations/README.md#4-running-and-reviewing-the-study) explains how to regenerate them.
 
+For Study 02, the [classification guide](medical_image_classification/README.md#4-running-and-reviewing-the-study) explains how to inspect the five completed notebooks and their saved predictions, or regenerate them in Colab. The [study requirements](medical_image_classification/requirements.txt) describe the additional packages. Model weights and fitted checkpoints use a separate runtime cache.
+
 ## Scientific scope and future directions
 
 Study 01 uses known inputs so that errors can be measured directly. The geometry result applies to the generated volume, and the filter interval describes repeated acquisitions of one simulated object. Patient variability, scanner performance and diagnostic accuracy require independent clinical data.
+
+Study 02 measures tissue recognition on a specific cross-centre histology benchmark. The archive identifies patches, so several predictions may come from the same patient. Further patient-level evaluation requires data linking each patch to its patient.
 
 The roadmap extends from these foundations to classification, segmentation, detection, registration, longitudinal imaging, reconstruction, quantitative imaging, biophysical modelling, computational pathology, foundation models and trustworthy AI. The related [Multimodal Medical AI programme](https://github.com/RezaSaadatyar/Multimodal-Medical-AI) explores how imaging information can be combined with text and other clinical data.
 
