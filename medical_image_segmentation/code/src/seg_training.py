@@ -67,6 +67,8 @@ def predict_volume(model,volume,spec,device,probability=True,mc=False):
             x=np.stack([stack_slices(volume,z,mode) for z in range(begin,min(begin+8,volume.shape[0]))])
             parts.append(final_logits(model(torch.from_numpy(x).float().to(device)))[:,0].cpu())
         logits=torch.cat(parts)
+    if spec.get("precision")=="fp32" and not torch.isfinite(logits).all():
+        raise ValueError(f'Non-finite reconstructed logits: {spec["tag"]}')
     return logits.sigmoid().numpy() if probability else logits.numpy()
 
 def score(model,observations,spec,device,threshold=.5,*,surface=True):
@@ -92,21 +94,43 @@ def fit_candidate(root,manifest,protocol,spec,device,stage):
     if not training or not validation: raise ValueError("Empty development partition.")
     model=make_model(spec).to(device)
     opt=torch.optim.AdamW(model.parameters(),lr=spec["lr"])
-    amp=device.type=="cuda"
+    precision=spec.get("precision","amp_fp16")
+    if precision not in {"amp_fp16","fp32"}:
+        raise ValueError(f"Unsupported training precision: {precision}")
+    amp=device.type=="cuda" and precision=="amp_fp16"
+    max_grad_norm=spec.get("max_grad_norm")
+    if max_grad_norm is not None and (not np.isfinite(max_grad_norm) or max_grad_norm<=0):
+        raise ValueError("max_grad_norm must be finite and positive.")
     scaler=torch.amp.GradScaler("cuda",enabled=amp)
     best=-np.inf;best_state=None;history=[]
-    if amp: torch.cuda.reset_peak_memory_stats(device)
+    if device.type=="cuda": torch.cuda.reset_peak_memory_stats(device)
     start=time.perf_counter()
     for epoch in range(1,spec["epochs"]+1):
         model.train()
         losses=[]
-        for _ in range(spec["steps"]):
+        for step in range(1,spec["steps"]+1):
             x,y=sample_batch(training,spec,rng);x,y=x.to(device),y.to(device)
+            context=f'{spec["tag"]}, epoch {epoch}, step {step}, {precision}'
+            if not amp and (not torch.isfinite(x).all() or not torch.isfinite(y).all()):
+                raise ValueError(f"Non-finite training input or target: {context}")
             opt.zero_grad(set_to_none=True)
-            with torch.autocast(device_type=device.type,enabled=amp):
-                loss=loss_value(model(x),y,spec["loss"])
-            if not torch.isfinite(loss): raise ValueError("Non-finite training objective.")
-            scaler.scale(loss).backward();scaler.step(opt);scaler.update()
+            with torch.autocast(device_type=device.type,enabled=amp,dtype=torch.float16):
+                output=model(x)
+                if not amp:
+                    outputs=output if isinstance(output,(tuple,list)) else (output,)
+                    if not all(torch.isfinite(z).all() for z in outputs):
+                        raise ValueError(f"Non-finite model logits: {context}")
+                loss=loss_value(output,y,spec["loss"])
+            if not torch.isfinite(loss):
+                raise ValueError(f"Non-finite training objective: {context}")
+            scaler.scale(loss).backward()
+            if max_grad_norm is not None:
+                scaler.unscale_(opt)
+                try:
+                    nn.utils.clip_grad_norm_(model.parameters(),max_grad_norm,error_if_nonfinite=True)
+                except RuntimeError as exc:
+                    raise ValueError(f"Non-finite gradient norm: {context}") from exc
+            scaler.step(opt);scaler.update()
             losses.append(float(loss.detach()))
         val=score(model,validation,spec,device,surface=False)
         metric=float(val.dice.mean())
@@ -141,19 +165,20 @@ def fit_candidate(root,manifest,protocol,spec,device,stage):
                 case_assignments=manifest[["case_id","split"]].sort_values("case_id").to_dict("records"),
                 parameters=sum(p.numel() for p in model.parameters()),
                 elapsed_seconds=time.perf_counter()-start,
-                peak_cuda_bytes=int(torch.cuda.max_memory_allocated(device)) if amp else None,
+                peak_cuda_bytes=int(torch.cuda.max_memory_allocated(device)) if device.type=="cuda" else None,
                 checkpoint=path.name,
                 torch_version=str(torch.__version__),numpy_version=np.__version__,
                 git_commit=subprocess.run(["git","-C",str(root),"rev-parse","HEAD"],
                               capture_output=True,text=True,check=True).stdout.strip())
     torch.save(best_state,path)
     del model,opt
-    if amp: torch.cuda.empty_cache()
+    if device.type=="cuda": torch.cuda.empty_cache()
     return record,pd.DataFrame(history),final
 
 def fit_programme(root,manifest,protocol,specs,device,stage,output_dir):
     records=[];histories=[];metrics=[]
     for spec in specs:
+        print(f'Training {spec["tag"]} ({spec.get("precision","amp_fp16")})',flush=True)
         record,h,v=fit_candidate(root,manifest,protocol,spec,device,stage)
         records.append(record);histories.append(h);metrics.append(v)
     prefix=f"{stage:02d}"

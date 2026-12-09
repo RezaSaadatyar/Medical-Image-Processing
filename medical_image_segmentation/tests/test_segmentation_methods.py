@@ -129,8 +129,10 @@ def test_monai_reconstruction():
     pytest.importorskip("monai")
     from monai.inferers import sliding_window_inference
     v = torch.rand(1, 1, 16, 24, 24)
-    out = sliding_window_inference(v, (16, 16, 16), 1, lambda x: x, overlap=.25, mode="gaussian")
-    assert torch.allclose(out, v, atol=1e-5)
+    reference = v.clone()
+    out = sliding_window_inference(v, (16, 16, 16), 1, lambda x: x.clone(), overlap=.25, mode="gaussian")
+    assert torch.equal(v, reference)
+    assert torch.allclose(out, reference, rtol=0, atol=1e-5)
 
 
 @pytest.mark.parametrize("name", ["unetr", "swin_unetr"])
@@ -304,3 +306,27 @@ def test_native_object_sizes_and_matching():
     rows=instance_size_rows(a,b)
     assert [r["reference_area_px2"] for r in rows]==[2,2]
     assert [r["detected"] for r in rows]==[True,False]
+
+
+@pytest.mark.parametrize("name", ["unet", "unetr", "swin_unetr", "hybrid3d"])
+def test_volumetric_fp32_training_step(name):
+    if name in {"unetr", "swin_unetr"}:
+        pytest.importorskip("monai")
+        pytest.importorskip("einops")
+    spec = specification(name, mode="3d", width=8 if name=="unet" else 12,
+                         precision="fp32", max_grad_norm=1.0)
+    torch.manual_seed(2026)
+    model = make_model(spec).train()
+    optimizer = torch.optim.AdamW(model.parameters(), lr=spec["lr"])
+    x = torch.rand(1, 1, *spec["patch"])
+    y = torch.zeros_like(x)
+    y[:, :, 10:20, 20:40, 20:40] = 1
+    logits = model(x)
+    assert torch.isfinite(final_logits(logits)).all()
+    loss = loss_value(logits, y, spec["loss"])
+    assert torch.isfinite(loss)
+    loss.backward()
+    norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
+    assert torch.isfinite(norm)
+    optimizer.step()
+    assert all(torch.isfinite(p).all() for p in model.parameters())
