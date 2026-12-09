@@ -35,7 +35,7 @@ For binary and multilabel proxies, each target has a separate Train-fitted logis
 | Class prior | Add-one-smoothed Training class frequencies |
 | HOG/colour logistic | 372 fixed features; Train-fitted StandardScaler; SGD log loss, alpha 0.0001, max_iter 40, tol 0.0001 |
 | Extended logistic | 385 features; same scaled SGD logistic settings |
-| Linear SVM | Extended features; StandardScaler and LinearSVC, dual=False, max_iter 2000; three-fold Train-only calibration, up to three parallel folds |
+| Linear SVM | Extended features; StandardScaler and SGDClassifier, squared-hinge loss, L2, alpha 0.0001, max_iter 1000, tol 0.001; three-fold Train-only sigmoid calibration, up to three parallel folds |
 | Random Forest | Extended features; 80 trees, depth 12, bounded CPU workers |
 | XGBoost | Extended features; 80 trees, depth 4, learning rate 0.1, histogram trees, multiclass soft probabilities, CUDA if supported otherwise CPU, bounded CPU workers |
 | Small CNN | Three convolution blocks; cross-entropy |
@@ -61,15 +61,15 @@ The recorded source cohort (MedMNIST 3.0.2, 64-pixel RGB) comprised 107,180 patc
 | Model | Accuracy | Balanced accuracy | Macro F1 | Macro AUROC | Macro AP | Fit + predict (s) | Device |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | Class prior | 0.1431 | 0.1111 | 0.0278 | 0.5000 | 0.1111 | — | — |
-| HOG/colour logistic | 0.7710 | 0.7655 | 0.7663 | 0.9544 | 0.7817 | 38.87 | cpu |
-| Extended logistic | 0.8242 | 0.8184 | 0.8230 | 0.9651 | 0.8250 | 38.49 | cpu |
-| Linear SVM | 0.8694 | 0.8677 | 0.8680 | 0.9837 | 0.9094 | 1776.14 | cpu |
-| Random Forest | 0.8682 | 0.8643 | 0.8650 | 0.9878 | 0.9282 | 143.98 | cpu |
-| XGBoost | 0.9063 | 0.9047 | 0.9044 | 0.9931 | 0.9566 | 12.17 | cuda:0 |
+| HOG/colour logistic | 0.7710 | 0.7655 | 0.7663 | 0.9544 | 0.7817 | 38.24 | cpu |
+| Extended logistic | 0.8242 | 0.8184 | 0.8230 | 0.9651 | 0.8250 | 37.96 | cpu |
+| Linear SVM | 0.7965 | 0.7939 | 0.7903 | 0.9714 | 0.8433 | 479.03 | cpu |
+| Random Forest | 0.8682 | 0.8643 | 0.8650 | 0.9878 | 0.9282 | 143.99 | cpu |
+| XGBoost | 0.9063 | 0.9047 | 0.9044 | 0.9931 | 0.9566 | 11.60 | cuda:0 |
 
-The extended logistic descriptor improved macro F1 by 0.0567 over HOG/colour logistic, under the same 40-iteration budget. Both SGD logistic fits reached the maximum iteration count before convergence; their reported scores represent fixed-budget fits rather than optimised solutions. Linear SVM achieved 0.8680 macro F1 and Random Forest 0.8650. XGBoost led this stage on all reported aggregate discrimination metrics and achieved NLL 0.3229 and Brier score 0.1518. Its per-class F1 ranged from 0.8103 (normal colon mucosa) to 0.9924 (background); cancer-associated stroma achieved 0.8225. The class prior's very low top-label ECE (0.000027) is compatible with constant confidence close to the majority frequency, despite chance-level AUROC and very low macro F1. ECE must not be interpreted independently of discrimination.
+The extended logistic descriptor improved macro F1 by 0.0567 over HOG/colour logistic, under the same 40-iteration budget. Both SGD logistic fits reached the maximum iteration count before convergence; their reported scores represent fixed-budget fits rather than optimised solutions. The calibrated SGD-based SVM achieved 0.7903 macro F1, below the earlier LinearSVC configuration (0.8680); Random Forest achieved 0.8650. The new SVM's cancer-associated stroma recall was 0.3981, illustrating the need for per-class analysis. XGBoost led this stage on all reported aggregate discrimination metrics and achieved NLL 0.3229 and Brier score 0.1518. Its per-class F1 ranged from 0.8103 (normal colon mucosa) to 0.9924 (background); cancer-associated stroma achieved 0.8225. The class prior's very low top-label ECE (0.000027) is compatible with constant confidence close to the majority frequency, despite chance-level AUROC and very low macro F1. ECE must not be interpreted independently of discrimination.
 
-Timing covers model fitting, checkpoint serialisation and Validation prediction, excluding the shared descriptor preparation. XGBoost used CUDA; the other fitted models used CPU. The 12.17-second versus 1,776.14-second comparison is specific to the recorded pipelines, not an isolated hardware speedup or a general latency guarantee. XGBoost reported a device mismatch and DMatrix prediction fallback for CPU inputs; the recorded prediction finished. The GPU model is not established by the available CUDA label. The [installed versions](output/01_software.csv) identify the software environment, including scikit-learn 1.6.1 and XGBoost 3.4.1.
+Timing covers model fitting, checkpoint serialisation and Validation prediction, excluding the shared descriptor preparation. XGBoost used CUDA; the other fitted models used CPU. XGBoost took 11.60 seconds and the calibrated SGD SVM 479.03 seconds. The earlier LinearSVC configuration took 1,776.14 seconds. The lower SVM runtime accompanies a reduction in macro F1; these comparisons are specific to the recorded configurations and environments, not controlled hardware speedups or general latency guarantees. XGBoost reported a device mismatch and DMatrix prediction fallback for CPU inputs; the recorded prediction finished. The GPU model is not established by the available CUDA label. The [installed versions](output/01_software.csv) identify the software environment, including scikit-learn 1.6.1 and XGBoost 3.4.1.
 
 Evidence: [protocol](output/01_protocol.csv), [class support](output/01_class_support.csv), [Validation metrics](output/01_validation_metrics.csv), [per-class metrics](output/01_validation_per_class.csv), [runtime](output/01_classical_runtime.csv) and the [executed notebook](code/notebooks/01_classification_foundations_and_classical_ml.ipynb). These are descriptive Validation results from the recorded run, not an independent reproduction or clinical validation. Overall selection across the 17 candidates and Test evaluation remain separate stages.
 
