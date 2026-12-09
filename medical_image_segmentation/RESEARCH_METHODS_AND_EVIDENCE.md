@@ -1,6 +1,6 @@
 # Medical Image Segmentation — Research Methods and Evidence
 
-**MIP03 | Blueprint V9 | Initial implementation, empirical evaluation pending**
+**MIP03 | Blueprint V9 | Classical development evidence**
 
 This document describes the active PyTorch programme. The [original Keras study](ORIGINAL_README.md) remains historical evidence, not output of this programme. Useful standalone volumetric methods are incorporated into the active V9 programme without importing historical results or replacing its protocol.
 
@@ -8,7 +8,7 @@ This document describes the active PyTorch programme. The [original Keras study]
 
 Study spatial prediction from classical image-derived foreground proposals through encoder–decoder, residual, attention, nested, volumetric and transformer architectures. Compare semantic candidates using the same reference geometry and case assignment. Separately investigate object-level matching and simulated annotation-efficient learning in microscopy fields. Evaluate loss choice, uncertainty, boundary accuracy, topology and controlled distribution stress without conflating educational simulation and clinical validation.
 
-The [study overview](images/study_overview.svg) and stage diagrams explain the intended scientific flow. They are conceptual, not measured results.
+The [study overview](images/study_overview.svg) explains the scientific flow. Stage diagrams depict methods schematically; the stage-01 diagram also labels selected recorded Validation findings.
 
 ## 2. Data Sources, Cohort and Target Definitions
 
@@ -27,7 +27,7 @@ The data module creates a seeded case manifest before any slice or patch extract
 
 Training samples cases uniformly, may centre patches or slices on Train foreground, applies joint spatial flips and intensity-only perturbation. No reference-derived seeds are supplied to classical inference. 2D uses one slice; 2.5D uses the previous, central and next slices with clamped boundary indices and predicts the central target; 3D uses 32 × 64 × 64 patches and overlapping Gaussian-weighted sliding-window logit inference. Every semantic prediction returns to the common working grid. For MSD, source alignment and units are validated on the original image and label before canonicalisation. The final hard working-grid mask is also reprojected to the native annotation using nearest-neighbour interpolation and the pullback i_work = inverse(A_work) A_native i_native. The Validation reference-mask round trip is a diagnostic of resampling loss, not a model result or upper bound.
 
-Microscopy masks retain object IDs using nearest-neighbour resizing; lost IDs are counted. No physical spacing is inferred. Scribbles and boxes are simulated from selected training references, not manually timed annotations.
+Microscopy masks retain their native pixel grid and integer object IDs; reference masks are not resized. No physical spacing is inferred. Scribbles and boxes are simulated from selected training references, not manually timed annotations.
 
 ## 4. Experimental Design and Evaluation
 
@@ -53,7 +53,22 @@ All new trainable models are PyTorch. Synthetic smoke-test semantic training use
 
 ## 6. Results and Comparative Analysis
 
-**Pending execution.** No results have been generated or independently verified for the active V9 pipeline. Stage 01 produces classical Validation metrics. Stages 02–05 produce case-level Validation metrics, training histories and configurations. Stage 06 produces independent instance and weak-supervision held-out tables. Stage 07 produces common-case held-out and stress-condition metrics and paired comparisons with the predefined 02_unet reference. Inspect per-case rows, missing/undefined metrics, paired sample counts and failure counts before drawing conclusions. Do not select a new winner on Test and represent the result as prospectively selected.
+**MIP03.01 — Recorded MSD Spleen development run.** The manifest contains 41 source volumes and 41 exact-image groups (25 Train, 8 Validation, 8 Test), without group overlap. The working-grid shape is 64 × 128 × 128 (ZYX); across Train, mean foreground fraction is 0.495% and mean spacing is 5.35 × 3.23 × 3.23 mm. All six classical methods have eight defined case-level scores, with no empty predictions. The following means are recomputed from [saved Validation metrics](output/01_classical_validation_metrics.csv), not from a new segmentation run.
+
+| Method | Dice | IoU | HD95 (mm) | ASSD (mm) |
+| --- | ---: | ---: | ---: | ---: |
+| Otsu | 0.03583 | 0.01828 | 278.26 | 75.59 |
+| Region growing | 0.00008 | 0.00004 | 260.36 | 98.79 |
+| Watershed | 0.03591 | 0.01833 | 277.32 | 75.26 |
+| Graph cut | 0.03490 | 0.01780 | 284.30 | 76.47 |
+| Active contour | 0.03583 | 0.01828 | 278.76 | 75.63 |
+| Morphology | 0.03496 | 0.01783 | 279.99 | 76.24 |
+
+Watershed is selected by mean Validation Dice for the later classical comparison, not by Test. Its sensitivity (0.982) and precision (0.0183) indicate widespread false-positive tissue; mean native Dice remains 0.03580. The baseline methods are generic, not spleen-specific. Differences between the near-tied methods do not establish superiority.
+
+In [annotation sensitivity](output/01_annotation_sensitivity.csv), a 2 mm perturbation changes no Validation voxels because the working grid is too coarse to resolve this displacement. At 5 mm, mean Dice is 0.808 (erosion) and 0.845 (dilation), with mean signed volume changes of −80.0 and +90.7 mL. No reader-disagreement evidence is inferred. [Reference round-trip](output/01_validation_native_roundtrip.csv) means: native Dice 0.956 (range 0.936–0.973), HD95 2.57 mm, ASSD 0.51 mm, absolute volume error 4.12 mL (n = 8). These describe resampling loss, not model accuracy.
+
+No neural training or held-out comparison results are reported yet. Stages 02–05 produce case-level Validation metrics, training histories and configurations. Stage 06 produces independent instance and weak-supervision held-out tables. Stage 07 produces common-case held-out and stress-condition metrics and paired comparisons with the predefined 02_unet reference. Inspect per-case rows, missing/undefined metrics, paired sample counts and failure counts before drawing conclusions. Do not select a new winner on Test and represent the result as prospectively selected.
 
 ## 7. Robustness, Uncertainty and Additional Analyses
 
@@ -76,7 +91,7 @@ Per-stage files are flat and stage-prefixed in output/. The local cache under da
 
 ## 9. Discussion, Limitations and Future Work
 
-The programme is a reproducible educational design awaiting actual execution. Synthetic objects are not patients; BBBC field separation, even with exact-image grouping, does not establish donor independence. Microscopy fields retain their native resolution; patch-boundary effects, finite radial cap, variable staining and pretrained data overlap remain limitations; a single spleen task does not represent all segmentation problems. Resampling can suppress small structures; the primary physical distances describe the working grid, and native-grid reprojection scores do not restore lost resolution. Compact models and brief training budgets may underfit. Model and library compatibility, GPU memory, source metadata and optional package routes require runtime checks. Pretrained Cellpose introduces different training provenance; its results must be interpreted separately. Official StarDist and promptable medical foundation models are not executed by this programme. Real tumour-component scoring is distinct from independent clinical lesion identification. Physical annotation perturbations at 2 and 5 mm quantify sensitivity, not observed inter-reader agreement. The AMOS22 route requires verified CT/label pairs and source-specific permissions; true patient independence and actual reader-repeat data remain unverified. No prospective or clinical claims are justified.
+The classical development experiment has recorded outputs; subsequent neural and held-out experiments remain unreported. Synthetic objects are not patients; BBBC field separation, even with exact-image grouping, does not establish donor independence. Microscopy fields retain their native resolution; patch-boundary effects, finite radial cap, variable staining and pretrained data overlap remain limitations; a single spleen task does not represent all segmentation problems. Resampling can suppress small structures; the primary physical distances describe the working grid, and native-grid reprojection scores do not restore lost resolution. Compact models and brief training budgets may underfit. Model and library compatibility, GPU memory, source metadata and optional package routes require runtime checks. Pretrained Cellpose introduces different training provenance; its results must be interpreted separately. Official StarDist and promptable medical foundation models are not executed by this programme. Real tumour-component scoring is distinct from independent clinical lesion identification. Physical annotation perturbations at 2 and 5 mm quantify sensitivity, not observed inter-reader agreement. The AMOS22 route requires verified CT/label pairs and source-specific permissions; true patient independence and actual reader-repeat data remain unverified. No prospective or clinical claims are justified.
 
 ### Scientific references
 
