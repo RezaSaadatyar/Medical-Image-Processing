@@ -24,13 +24,23 @@ def binary_metrics(reference, prediction, spacing=None, *, surface=True):
          "sensitivity":ratio(tp,tp+fn),"specificity":ratio(tn,tn+fp),
          "precision":ratio(tp,tp+fp),"empty_reference":not a.any(),
          "empty_prediction":not b.any(),"reference_size":tp+fn,
-         "prediction_size":tp+fp,"absolute_size_error":abs(fp-fn)}
+         "prediction_size":tp+fp,"absolute_size_error":abs(fp-fn),
+         "tp":tp,"fp":fp,"fn":fn,"tn":tn,
+         "signed_size_error":fp-fn,"relative_size_error":ratio(fp-fn,tp+fn),
+         "surface_defined":bool(surface and a.any() and b.any())}
     unit="grid_elements" if spacing is None else "mm"
     if spacing is not None:
         spacing=np.asarray(spacing,float)
         if spacing.shape!=(a.ndim,) or not np.isfinite(spacing).all() or (spacing<=0).any():
             raise ValueError("Invalid physical spacing.")
-        out["absolute_volume_error_mm3"]=abs(fp-fn)*float(np.prod(spacing)) if a.ndim==3 else np.nan
+        if a.ndim==3:
+            voxel_volume=float(np.prod(spacing))
+            out.update(reference_volume_mm3=(tp+fn)*voxel_volume,
+                       prediction_volume_mm3=(tp+fp)*voxel_volume,
+                       absolute_volume_error_mm3=abs(fp-fn)*voxel_volume,
+                       signed_volume_error_mm3=(fp-fn)*voxel_volume)
+        else:
+            out["absolute_volume_error_mm3"]=np.nan
     out["surface_unit"]=unit
     out["hd95"]=out["assd"]=np.nan
     if surface and a.any() and b.any():

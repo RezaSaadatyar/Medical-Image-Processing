@@ -2,6 +2,7 @@
 """Independent microscopy instance and simulated label-efficiency experiments."""
 
 from copy import deepcopy
+from hashlib import sha256
 from pathlib import Path
 from urllib.request import urlretrieve
 from zipfile import ZipFile
@@ -17,6 +18,7 @@ from seg_models import UNet
 from seg_losses import loss_value
 from seg_metrics import binary_metrics,instance_metrics
 from seg_training import seed_all
+from seg_data import grouped_case_split
 
 # =========== 01. Independent field images and instance annotations ===========
 def synthetic_field(index,size=64,seed=2026):
@@ -39,6 +41,10 @@ def _read_bbbc(folder,size):
     image_files=list((folder/"images").glob("*.png"))
     if len(image_files)!=1:raise ValueError(f"Ambiguous field image: {folder.name}")
     image=np.asarray(Image.open(image_files[0]).convert("L"),dtype=np.float32)/255
+    decoded=np.ascontiguousarray(image)
+    digest=sha256(str(decoded.shape).encode())
+    digest.update(memoryview(decoded).cast("B"))
+    exact_group=digest.hexdigest()
     labels=np.zeros(image.shape,np.int32)
     masks=sorted((folder/"masks").glob("*.png"))
     if not masks: raise ValueError(f"Missing instance labels: {folder.name}")
@@ -49,16 +55,16 @@ def _read_bbbc(folder,size):
         labels[mask]=i
     x=transform.resize(image,(size,size),order=1,preserve_range=True,anti_aliasing=True)
     y=transform.resize(labels,(size,size),order=0,preserve_range=True,anti_aliasing=False).astype(np.int32)
-    return x.astype(np.float32),y,len(masks)-len(np.unique(y[y>0]))
+    return x.astype(np.float32),y,len(masks)-len(np.unique(y[y>0])),exact_group
 
-def instance_cohort(root,profile="synthetic",limit=90,seed=2026):
+def instance_cohort(root,profile="bbbc038",limit=None,seed=2026):
     """Separate image-field protocol; BBBC donor/experiment independence unverified."""
     rng=np.random.default_rng(seed)
     items=[]
     if profile=="synthetic":
         for i in range(60):
             x,y=synthetic_field(i,seed=seed)
-            items.append((f"field_{i:03d}",x,y,0))
+            items.append((f"field_{i:03d}",x,y,0,f"field_{i:03d}"))
     elif profile=="bbbc038":
         raw=Path(root)/"data"/"raw"/"BBBC038v1"
         raw.mkdir(parents=True,exist_ok=True)
@@ -81,17 +87,16 @@ def instance_cohort(root,profile="synthetic",limit=90,seed=2026):
         if limit is not None:
             paths=[paths[i] for i in sorted(rng.choice(len(paths),min(limit,len(paths)),replace=False))]
         for p in paths:
-            x,y,lost=_read_bbbc(p,128)
-            items.append((p.name,x,y,lost))
+            x,y,lost,group=_read_bbbc(p,128)
+            items.append((p.name,x,y,lost,group))
     else:raise ValueError("Expected synthetic or bbbc038.")
     ids=[i[0] for i in items]
     if len(ids)!=len(set(ids)):raise ValueError("Repeated image-field identifiers.")
-    order=rng.permutation(len(items))
-    n=max(1,round(.2*len(items)))
-    roles={int(i):"test" if k<n else "validation" if k<2*n else "train" for k,i in enumerate(order)}
-    table=pd.DataFrame([{"field_id":i[0],"split":roles[k],"source":profile,
-                         "lost_instances_after_resize":i[3]} for k,i in enumerate(items)])
-    parts={s:[(i,x,y) for k,(i,x,y,_) in enumerate(items) if roles[k]==s]
+    groups={i[0]:i[4] for i in items}
+    roles=grouped_case_split(ids,groups,seed)
+    table=pd.DataFrame([{"field_id":i[0],"split":roles[i[0]],"source":profile,
+                         "exact_group":i[4],"lost_instances_after_resize":i[3]} for i in items])
+    parts={s:[(i,x,y) for i,x,y,_,_ in items if roles[i]==s]
            for s in ("train","validation","test")}
     return table,parts
 

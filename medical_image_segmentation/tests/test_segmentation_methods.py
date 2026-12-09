@@ -230,3 +230,20 @@ def test_native_nifti_reference_and_physical_volume(tmp_path):
     assert empty["native_dice"] == 0 and empty["native_empty_prediction"]
     assert np.isnan(empty["native_hd95_mm"])
     assert empty["native_relative_volume_error"] == -1
+
+
+def test_signed_volume_and_empty_surface_denominators():
+    reference = np.zeros((3, 3, 3), dtype=np.uint8)
+    reference[1, 1, 1] = 1
+    prediction = reference.copy()
+    prediction[1, 1, 2] = 1
+    m = binary_metrics(reference, prediction, (2, 3, 4))
+    assert (m["tp"], m["fp"], m["fn"], m["tn"]) == (1, 1, 0, 25)
+    assert m["signed_volume_error_mm3"] == 24
+    assert m["reference_volume_mm3"] == 24
+    assert m["prediction_volume_mm3"] == 48
+    assert m["relative_size_error"] == 1
+    assert m["surface_defined"]
+    empty = binary_metrics(reference, prediction * 0, (2, 3, 4))
+    assert empty["signed_volume_error_mm3"] == -24
+    assert not empty["surface_defined"] and np.isnan(empty["hd95"])
