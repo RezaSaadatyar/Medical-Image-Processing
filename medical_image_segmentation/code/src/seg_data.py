@@ -158,8 +158,8 @@ def read_msd(raw, case_id, shape, window=(-150,250)):
     transform = np.eye(4)
     transform[:3,:3] = np.diag((np.asarray(i.shape)-1)/(np.asarray(target)-1))
     affine = i.affine @ transform
-    image = resample_from_to(i,(target,affine),order=1).get_fdata()
-    mask = resample_from_to(m,(target,affine),order=0).get_fdata()
+    image = resample_from_to(i,(target,affine),order=1).get_fdata(dtype=np.float32)
+    mask = resample_from_to(m,(target,affine),order=0).get_fdata(dtype=np.float32)
     if not np.isin(mask,[0,1]).all():
         raise ValueError(f"Unexpected categorical labels: {case_id}")
     if not np.isfinite(image).all():

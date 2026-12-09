@@ -71,16 +71,16 @@ def match_instances(reference,prediction,threshold=.5):
             or (a<0).any() or (b<0).any()
             or not np.equal(a,np.floor(a)).all() or not np.equal(b,np.floor(b)).all()):
         raise ValueError("Expected aligned non-negative integer instance IDs.")
-    aa=np.unique(a[a>0]);bb=np.unique(b[b>0])
+    aa,na=np.unique(a[a>0],return_counts=True)
+    bb,nb=np.unique(b[b>0],return_counts=True)
     if not len(aa) or not len(bb):
         return aa,bb,[]
-    ac=np.searchsorted(aa,a.ravel())+1
-    bc=np.searchsorted(bb,b.ravel())+1
-    ac[a.ravel()==0]=0;bc[b.ravel()==0]=0
-    counts=np.bincount(ac*(len(bb)+1)+bc,minlength=(len(aa)+1)*(len(bb)+1))
-    counts=counts.reshape(len(aa)+1,len(bb)+1)
-    intersection=counts[1:,1:]
-    union=counts.sum(1)[1:,None]+counts.sum(0)[None,1:]-intersection
+    # Build the contingency only for overlapping foreground, not the full volume.
+    overlap=(a>0)&(b>0)
+    ac=np.searchsorted(aa,a[overlap])
+    bc=np.searchsorted(bb,b[overlap])
+    intersection=np.bincount(ac.astype(np.int64)*len(bb)+bc,minlength=len(aa)*len(bb)).reshape(len(aa),len(bb))
+    union=na[:,None]+nb[None,:]-intersection
     scores=intersection/union
     valid=scores>=threshold
     rows,cols=linear_sum_assignment(-(valid*(1+scores/(max(scores.shape)+1))))

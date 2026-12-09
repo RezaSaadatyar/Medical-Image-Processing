@@ -285,3 +285,13 @@ def test_physical_annotation_perturbation_and_sparse_ce():
     z=torch.randn(1,1,4,4)
     y=torch.zeros_like(z);valid=torch.zeros_like(y,dtype=torch.bool);valid[:,:,1:3,1:3]=True
     assert torch.allclose(loss_value(z,y,"ce",valid),loss_value(z,y,"bce",valid))
+
+
+def test_partial_box_crop_and_sparse_projection():
+    from seg_instances import crop_boxes, box_loss
+    complete,partial=crop_boxes([(1,4,2,5),(2,8,3,7)],(slice(0,6),slice(0,6)))
+    assert complete==[(1,4,2,5)] and partial==[(2,6,3,6)]
+    z=torch.zeros((1,1,6,6),requires_grad=True)
+    loss=box_loss(z,complete,partial)
+    loss.backward()
+    assert torch.isfinite(z.grad).all()

@@ -249,10 +249,12 @@ def boxes_from_instances(labels):
         boxes.append((int(lo[0]),int(hi[0]),int(lo[1]),int(hi[1])))
     return boxes
 
-def box_loss(logits,boxes):
+def box_loss(logits,boxes,ignore_projection=()):
     p=logits.sigmoid()
     inside=torch.zeros_like(p,dtype=torch.bool)
     positives=[]
+    for y0,y1,x0,x1 in ignore_projection:
+        inside[:,:,y0:y1,x0:x1]=True
     for y0,y1,x0,x1 in boxes:
         inside[:,:,y0:y1,x0:x1]=True
         crop=p[:,:,y0:y1,x0:x1]
@@ -267,6 +269,27 @@ def semantic_probability(model,image,device):
     model.eval()
     return native_logits(model,image,device)[0].sigmoid().numpy()
 
+def weak_crop(image,rng,size=256):
+    """Image-coordinate crop independent of reference labels."""
+    h,w=image.shape
+    y=int(rng.integers(max(h-size,0)+1))
+    x=int(rng.integers(max(w-size,0)+1))
+    return slice(y,min(y+size,h)),slice(x,min(x+size,w))
+
+
+def crop_boxes(boxes,sl):
+    """Clip box support; enforce projections only for complete boxes."""
+    sy,sx=sl
+    complete=[];partial=[]
+    for y0,y1,x0,x1 in boxes:
+        a,b=max(y0,sy.start),min(y1,sy.stop)
+        c,d=max(x0,sx.start),min(x1,sx.stop)
+        if a>=b or c>=d:continue
+        box=(a-sy.start,b-sy.start,c-sx.start,d-sx.start)
+        (complete if (a,b,c,d)==(y0,y1,x0,x1) else partial).append(box)
+    return complete,partial
+
+
 def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026):
     """Train-only oracle simulator; unlabelled masks never enter optimisation."""
     seed_all(seed)
@@ -279,23 +302,42 @@ def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026):
     unlabelled=[x for i,x,_ in train if i not in labelled]
     if not observed:raise ValueError("No labelled development fields.")
     annotations=0
+    sparse={}
     for i,x,y in observed:
-        annotations+=int(scribble_mask(y)[1].sum()) if mode=="scribble" else len(boxes_from_instances(y)) if mode=="box" else y.size
+        if mode=="scribble":
+            sparse[i]=scribble_mask(y)
+            annotations+=int(sparse[i][1].sum())
+        elif mode=="box":
+            sparse[i]=boxes_from_instances(y)
+            annotations+=len(sparse[i])
+        else:
+            annotations+=y.size
     history=[];best=-np.inf;state=None
     for epoch in range(1,epochs+1):
         model.train();losses=[]
         for _ in range(steps):
             i,x,y=observed[int(rng.integers(len(observed)))]
-            image=torch.tensor(x[None,None],device=device)
-            target=torch.tensor((y>0)[None,None],device=device,dtype=torch.float32)
+            sl=weak_crop(x,rng)
+            image=torch.tensor(x[sl][None,None],device=device)
             logits=model(image)
             if mode=="scribble":
-                _,valid=scribble_mask(y)
-                loss=loss_value(logits,target,"bce",torch.tensor(valid[None,None],device=device))
-            elif mode=="box":loss=box_loss(logits,boxes_from_instances(y))
-            else:loss=loss_value(logits,target)
+                foreground,observed_mask=sparse[i]
+                valid=observed_mask[sl]
+                if valid.any():
+                    target=torch.tensor(foreground[sl][None,None],device=device)
+                    loss=loss_value(logits,target,"bce",torch.tensor(valid[None,None],device=device))
+                else:
+                    # No observed labels in this crop; do not apply an AdamW update.
+                    continue
+            elif mode=="box":
+                complete,partial=crop_boxes(sparse[i],sl)
+                loss=box_loss(logits,complete,partial)
+            else:
+                target=torch.tensor((y[sl]>0)[None,None],device=device,dtype=torch.float32)
+                loss=loss_value(logits,target)
             if mode=="teacher" and epoch>1 and unlabelled:
-                u=torch.tensor(unlabelled[int(rng.integers(len(unlabelled)))][None,None],device=device)
+                ufield=unlabelled[int(rng.integers(len(unlabelled)))]
+                u=torch.tensor(ufield[weak_crop(ufield,rng)][None,None],device=device)
                 with torch.no_grad():soft=teacher(u).sigmoid()
                 student=model((u+torch.randn_like(u)*.05).clamp(0,1))
                 confident=(soft>.9)|(soft<.1)
@@ -306,8 +348,10 @@ def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026):
                 for a,b in zip(teacher.parameters(),model.parameters()):
                     a.mul_(.98).add_(b,alpha=.02)
             losses.append(float(loss.detach()))
+        if not losses:raise ValueError("No observed training labels in the sampled crops.")
         metric=np.nanmean([binary_metrics(y>0,semantic_probability(model,x,device)>.5)["dice"] for _,x,y in val])
-        history.append({"epoch":epoch,"train_loss":np.mean(losses),"validation_dice":metric})
+        history.append({"epoch":epoch,"train_loss":np.mean(losses),"validation_dice":metric,
+                        "optimiser_updates":len(losses),"sampled_crops":steps})
         if np.isfinite(metric) and metric>best:
             best=metric;state=deepcopy(model.state_dict())
     if state is None:raise ValueError("Undefined validation Dice.")
