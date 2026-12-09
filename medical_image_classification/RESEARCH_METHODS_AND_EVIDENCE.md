@@ -56,20 +56,20 @@ All neural candidates use AdamW with weight decay 0.0001; seed 17. Compact CNNs:
 
 ### Notebook 01: classical candidates
 
-The recorded source cohort (MedMNIST 3.0.2, 64-pixel RGB) comprised 107,180 patches, of which 89,996/10,004/7,180 were assigned to Training/Validation/Test. Exact pixel grouping required zero reassignments; all nine classes were present in Training and Validation. The Test targets and scores were not used here. Feature preparation took 228.7 seconds using two CPU workers and produced 385-dimensional descriptors for all development patches.
+The recorded source cohort (MedMNIST 3.0.2, 64-pixel RGB) comprised 107,180 patches, of which 89,996/10,004/7,180 were assigned to Training/Validation/Test. Exact pixel grouping required zero reassignments; all nine classes were present in Training and Validation. The Test targets and scores were not used here. Feature preparation produced 385-dimensional descriptors for all development patches.
 
-| Model | Accuracy | Balanced accuracy | Macro F1 | Macro AUROC | Macro AP | Fit + predict (s) | Device |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| Class prior | 0.1431 | 0.1111 | 0.0278 | 0.5000 | 0.1111 | — | — |
-| HOG/colour logistic | 0.7710 | 0.7655 | 0.7663 | 0.9544 | 0.7817 | 38.24 | cpu |
-| Extended logistic | 0.8242 | 0.8184 | 0.8230 | 0.9651 | 0.8250 | 37.96 | cpu |
-| Linear SVM | 0.7965 | 0.7939 | 0.7903 | 0.9714 | 0.8433 | 479.03 | cpu |
-| Random Forest | 0.8682 | 0.8643 | 0.8650 | 0.9878 | 0.9282 | 143.99 | cpu |
-| XGBoost | 0.9063 | 0.9047 | 0.9044 | 0.9931 | 0.9566 | 11.60 | cuda:0 |
+| Model | Accuracy | Balanced accuracy | Macro F1 | Macro AUROC | Macro AP |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Class prior | 0.1431 | 0.1111 | 0.0278 | 0.5000 | 0.1111 |
+| HOG/colour logistic | 0.7710 | 0.7655 | 0.7663 | 0.9544 | 0.7817 |
+| Extended logistic | 0.8242 | 0.8184 | 0.8230 | 0.9651 | 0.8250 |
+| Linear SVM | 0.7965 | 0.7939 | 0.7903 | 0.9714 | 0.8433 |
+| Random Forest | 0.8682 | 0.8643 | 0.8650 | 0.9878 | 0.9282 |
+| XGBoost | 0.9063 | 0.9047 | 0.9044 | 0.9931 | 0.9566 |
 
 The extended logistic descriptor improved macro F1 by 0.0567 over HOG/colour logistic, under the same 40-iteration budget. Both SGD logistic fits reached the maximum iteration count before convergence; their reported scores represent fixed-budget fits rather than optimised solutions. The calibrated SGD-based SVM achieved 0.7903 macro F1, below the earlier LinearSVC configuration (0.8680); Random Forest achieved 0.8650. The new SVM's cancer-associated stroma recall was 0.3981, illustrating the need for per-class analysis. XGBoost led this stage on all reported aggregate discrimination metrics and achieved NLL 0.3229 and Brier score 0.1518. Its per-class F1 ranged from 0.8103 (normal colon mucosa) to 0.9924 (background); cancer-associated stroma achieved 0.8225. The class prior's very low top-label ECE (0.000027) is compatible with constant confidence close to the majority frequency, despite chance-level AUROC and very low macro F1. ECE must not be interpreted independently of discrimination.
 
-Timing covers model fitting, checkpoint serialisation and Validation prediction, excluding the shared descriptor preparation. XGBoost used CUDA; the other fitted models used CPU. XGBoost took 11.60 seconds and the calibrated SGD SVM 479.03 seconds. The earlier LinearSVC configuration took 1,776.14 seconds. The lower SVM runtime accompanies a reduction in macro F1; these comparisons are specific to the recorded configurations and environments, not controlled hardware speedups or general latency guarantees. XGBoost reported a device mismatch and DMatrix prediction fallback for CPU inputs; the recorded prediction finished. The GPU model is not established by the available CUDA label. The [installed versions](output/01_software.csv) identify the software environment, including scikit-learn 1.6.1 and XGBoost 3.4.1.
+XGBoost used CUDA; the other classical fits used CPU. XGBoost reported a device mismatch and DMatrix fallback for CPU inputs; prediction completed. The [installed versions](output/01_software.csv) identify the software environment.
 
 Evidence: [protocol](output/01_protocol.csv), [class support](output/01_class_support.csv), [Validation metrics](output/01_validation_metrics.csv), [per-class metrics](output/01_validation_per_class.csv), [runtime](output/01_classical_runtime.csv) and the [executed notebook](code/notebooks/01_classification_foundations_and_classical_ml.ipynb). These are descriptive Validation results from the recorded run, not an independent reproduction or clinical validation. Overall selection across the 17 candidates and Test evaluation remain separate stages.
 
@@ -79,14 +79,14 @@ Both compact CNNs used the same 89,996 Training and 10,004 Validation patches an
 
 | Model | Accuracy | Balanced accuracy | Macro F1 | Macro AUROC | Macro AP | NLL | Brier | ECE |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Compact CNN | 0.9559 | 0.9597 | 0.9572 | 0.9991 | 0.9936 | 0.1365 | 0.0701 | 0.0065 |
-| Weighted compact CNN | 0.9449 | 0.9520 | 0.9457 | 0.9987 | 0.9914 | 0.1637 | 0.0818 | 0.0038 |
+| Compact CNN | 0.9608 | 0.9636 | 0.9611 | 0.9992 | 0.9941 | 0.1209 | 0.0610 | 0.0070 |
+| Weighted compact CNN | 0.9379 | 0.9459 | 0.9389 | 0.9985 | 0.9898 | 0.1863 | 0.0935 | 0.0037 |
 
-Both greatest Validation macro F1 values occurred at epoch eight. Summed epoch times (including Validation evaluation) were 307.79 and 304.68 seconds, excluding final checkpoint restoration and prediction. The unweighted CNN improved macro F1 by 0.0528 over XGBoost and by 0.0114 over the weighted CNN. Validation fluctuations persisted despite decreasing Training objectives, so optimality is not established.
+Both highest Validation macro F1 values occurred at epoch eight. The unweighted CNN improved macro F1 by 0.0567 over XGBoost and by 0.0222 over the weighted CNN. Validation fluctuations persisted despite decreasing Training objectives, so optimality is not established.
 
-Class weighting improved debris F1 from 0.9361 to 0.9624, but reduced normal colon mucosa, mucus and colorectal adenocarcinoma epithelium F1. Cancer-associated stroma remained the lowest-F1 class for both CNNs (0.8748 and 0.8762). The unweighted CNN's stroma recall was 0.9895, with precision 0.7839; 108 debris and 128 smooth-muscle patches were classified as stroma. The weighted variant had lower ECE, but the unweighted model had lower NLL and Brier score. No broad conclusion about class weighting or clinical calibration follows from a single-seed patch-level comparison.
+Class weighting improved debris F1 from 0.9395 to 0.9549, but reduced mucus, smooth muscle, normal colon mucosa, cancer-associated stroma and colorectal adenocarcinoma epithelium F1. Stroma remained the lowest-F1 class for both CNNs (0.9018 and 0.8628). The unweighted CNN's stroma recall was 0.9837 with precision 0.8324. The weighted variant had lower ECE, but the unweighted model had lower NLL and Brier score. No broad conclusion about class weighting or clinical calibration follows from a single-seed patch-level comparison.
 
-Evidence: [training history](output/02_training_history.csv), [Validation predictions](output/02_validation_predictions.csv), [metrics](output/02_validation_metrics.csv), [per-class metrics](output/02_validation_per_class.csv), [software versions](output/02_software.csv) and [executed notebook](code/notebooks/02_convolutional_neural_networks.ipynb). Both candidates are retained for the overall comparison; the unweighted compact CNN remains the intended feature source for Notebook 04, not a Test-selected model.
+Evidence: [training history](output/02_training_history.csv), [Validation predictions](output/02_validation_predictions.csv), [metrics](output/02_validation_metrics.csv), [per-class metrics](output/02_validation_per_class.csv), [software versions](output/02_software.csv) and [executed notebook](code/notebooks/02_convolutional_neural_networks.ipynb). Both candidates are retained for the overall comparison; the unweighted compact CNN remains the intended feature source for Notebook 04, not a Test-selected model. The recorded Notebook 04 hybrids depend on the previous compact CNN fit and must be regenerated with the current checkpoint.
 
 ### Notebook 03: advanced CNNs and transfer learning
 
@@ -108,9 +108,9 @@ All four candidates used 89,996 Training and 10,004 Validation patches, native 6
 
 Times sum all six epoch measurements including Validation evaluation, excluding model acquisition and final checkpoint restoration/prediction.
 
-Fine-tuning ResNet-18 improved macro F1 by 0.1005 relative to the frozen-backbone configuration under the same six-epoch budget. The frozen configuration performed below XGBoost (0.9044), while all three fully fine-tuned models exceeded the compact CNN (0.9572). DenseNet-121 led this recorded stage in macro F1, accuracy, balanced accuracy, macro AUROC, macro AP, NLL and Brier score; EfficientNet-B0 had the lowest top-label ECE. DenseNet-121 classified 9,908 of 10,004 Validation patches correctly, compared with 9,897 for EfficientNet-B0. Their macro F1 difference was only 0.00113 (0.113 percentage points); a single-seed descriptive difference does not establish statistical superiority.
+Fine-tuning ResNet-18 improved macro F1 by 0.1005 relative to the frozen-backbone configuration under the same six-epoch budget. The frozen configuration performed below XGBoost (0.9044), while all three fully fine-tuned models exceeded the latest compact CNN (0.9611). DenseNet-121 led this recorded stage in macro F1, accuracy, balanced accuracy, macro AUROC, macro AP, NLL and Brier score; EfficientNet-B0 had the lowest top-label ECE. DenseNet-121 classified 9,908 of 10,004 Validation patches correctly, compared with 9,897 for EfficientNet-B0. Their macro F1 difference was only 0.00113 (0.113 percentage points); a single-seed descriptive difference does not establish statistical superiority.
 
-Cancer-associated stroma remained the lowest-F1 class for all four transfer models. DenseNet-121 improved its F1 to 0.9808, compared with 0.8748 for the unweighted compact CNN and 0.8225 for XGBoost. DenseNet-121 correctly classified all 1,057 background patches and had no background false positives in this Validation run; this is not evidence of perfect generalisation. It misclassified 96 patches overall. EfficientNet-B0 used approximately 42.3% fewer trainable parameters than DenseNet-121 and less measured epoch time. Resource comparisons are pipeline-specific, not matched FLOPs or clinical latency benchmarks.
+Cancer-associated stroma remained the lowest-F1 class for all four transfer models. DenseNet-121 improved its F1 to 0.9808, compared with 0.9018 for the latest unweighted compact CNN and 0.8225 for XGBoost. DenseNet-121 correctly classified all 1,057 background patches and had no background false positives in this Validation run; this is not evidence of perfect generalisation. It misclassified 96 patches overall. EfficientNet-B0 used approximately 42.3% fewer trainable parameters than DenseNet-121 and less measured epoch time. Resource comparisons are pipeline-specific, not matched FLOPs or clinical latency benchmarks.
 
 Training cross-entropy decreased across all six epochs for each candidate, but Validation performance did not improve monotonically for the fully fine-tuned models. The selected ResNet-18 and EfficientNet-B0 checkpoints were at epochs five and four, respectively, rather than the final epoch. Both frozen and DenseNet-121 checkpoints were selected at epoch six. Retain all four candidates for the overall comparison.
 
