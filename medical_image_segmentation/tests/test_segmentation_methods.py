@@ -295,3 +295,12 @@ def test_partial_box_crop_and_sparse_projection():
     loss=box_loss(z,complete,partial)
     loss.backward()
     assert torch.isfinite(z.grad).all()
+
+
+def test_native_object_sizes_and_matching():
+    from seg_instances import instance_size_rows
+    a=np.array([[7,7,0],[0,8,8]])
+    b=np.array([[10,10,0],[0,0,0]])
+    rows=instance_size_rows(a,b)
+    assert [r["reference_area_px2"] for r in rows]==[2,2]
+    assert [r["detected"] for r in rows]==[True,False]

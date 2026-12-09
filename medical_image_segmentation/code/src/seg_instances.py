@@ -16,7 +16,7 @@ from torch import nn
 from torch.nn import functional as F
 from seg_models import UNet
 from seg_losses import loss_value
-from seg_metrics import binary_metrics,instance_metrics
+from seg_metrics import binary_metrics,instance_metrics,match_instances
 from seg_training import seed_all
 from seg_data import grouped_case_split
 
@@ -315,6 +315,7 @@ def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026):
     history=[];best=-np.inf;state=None
     for epoch in range(1,epochs+1):
         model.train();losses=[]
+        pseudo_total=pseudo_foreground=pseudo_background=0
         for _ in range(steps):
             i,x,y=observed[int(rng.integers(len(observed)))]
             sl=weak_crop(x,rng)
@@ -341,6 +342,9 @@ def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026):
                 with torch.no_grad():soft=teacher(u).sigmoid()
                 student=model((u+torch.randn_like(u)*.05).clamp(0,1))
                 confident=(soft>.9)|(soft<.1)
+                pseudo_total+=soft.numel()
+                pseudo_foreground+=int((soft>.9).sum())
+                pseudo_background+=int((soft<.1).sum())
                 pseudo=F.binary_cross_entropy_with_logits(student[confident],(soft[confident]>.5).float()) if confident.any() else student.sum()*0
                 loss=loss+.3*pseudo+.2*F.mse_loss(student.sigmoid(),soft)
             opt.zero_grad();loss.backward();opt.step()
@@ -351,7 +355,10 @@ def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026):
         if not losses:raise ValueError("No observed training labels in the sampled crops.")
         metric=np.nanmean([binary_metrics(y>0,semantic_probability(model,x,device)>.5)["dice"] for _,x,y in val])
         history.append({"epoch":epoch,"train_loss":np.mean(losses),"validation_dice":metric,
-                        "optimiser_updates":len(losses),"sampled_crops":steps})
+                        "optimiser_updates":len(losses),"sampled_crops":steps,
+                        "pseudo_candidate_pixels":pseudo_total,
+                        "pseudo_foreground_fraction":pseudo_foreground/pseudo_total if pseudo_total else np.nan,
+                        "pseudo_background_fraction":pseudo_background/pseudo_total if pseudo_total else np.nan})
         if np.isfinite(metric) and metric>best:
             best=metric;state=deepcopy(model.state_dict())
     if state is None:raise ValueError("Undefined validation Dice.")
@@ -379,3 +386,15 @@ def cellpose_instances(images,device):
     if any(p.shape!=x.shape for x,p in zip(images,predictions)):
         raise ValueError("Cellpose prediction does not match native field geometry.")
     return predictions
+
+# ======================= 04. Native-grid object evidence ========================
+def instance_size_rows(reference,prediction,threshold=.5):
+    """One row per annotated object; pixel area because spacing is unavailable."""
+    ids,_,matches=match_instances(reference,prediction,threshold)
+    by_id={int(i):(int(j),float(iou)) for i,j,iou in matches}
+    unique,counts=np.unique(reference[reference>0],return_counts=True)
+    area=dict(zip(unique,counts))
+    return [{"reference_instance_id":int(i),"reference_area_px2":int(area[i]),
+             "matched_prediction_id":by_id.get(int(i),(None,np.nan))[0],
+             "matched_iou":by_id.get(int(i),(None,np.nan))[1],
+             "detected":int(i) in by_id} for i in ids]
