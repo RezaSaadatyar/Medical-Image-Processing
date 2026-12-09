@@ -1,6 +1,6 @@
 # Medical Image Segmentation — Research Methods and Evidence
 
-**MIP03 | Blueprint V9 | Classical development evidence**
+**MIP03 | Blueprint V9 | Classical and encoder–decoder development evidence**
 
 This document describes the active PyTorch programme. The [original Keras study](ORIGINAL_README.md) remains historical evidence, not output of this programme. Useful standalone volumetric methods are incorporated into the active V9 programme without importing historical results or replacing its protocol.
 
@@ -8,7 +8,7 @@ This document describes the active PyTorch programme. The [original Keras study]
 
 Study spatial prediction from classical image-derived foreground proposals through encoder–decoder, residual, attention, nested, volumetric and transformer architectures. Compare semantic candidates using the same reference geometry and case assignment. Separately investigate object-level matching and simulated annotation-efficient learning in microscopy fields. Evaluate loss choice, uncertainty, boundary accuracy, topology and controlled distribution stress without conflating educational simulation and clinical validation.
 
-The [study overview](images/study_overview.svg) explains the scientific flow. Stage diagrams depict methods schematically; the stage-01 diagram also labels selected recorded Validation findings.
+The [study overview](images/study_overview.svg) explains the scientific flow. Stage diagrams depict methods schematically; the stage-01 and stage-02 diagrams also label selected recorded Validation findings.
 
 ## 2. Data Sources, Cohort and Target Definitions
 
@@ -68,7 +68,17 @@ Watershed is selected by mean Validation Dice for the later classical comparison
 
 In [annotation sensitivity](output/01_annotation_sensitivity.csv), a 2 mm perturbation changes no Validation voxels because the working grid is too coarse to resolve this displacement. At 5 mm, mean Dice is 0.808 (erosion) and 0.845 (dilation), with mean signed volume changes of −80.0 and +90.7 mL. No reader-disagreement evidence is inferred. [Reference round-trip](output/01_validation_native_roundtrip.csv) means: native Dice 0.956 (range 0.936–0.973), HD95 2.57 mm, ASSD 0.51 mm, absolute volume error 4.12 mL (n = 8). These describe resampling loss, not model accuracy.
 
-No neural training or held-out comparison results are reported yet. Stages 02–05 produce case-level Validation metrics, training histories and configurations. Stage 06 produces independent instance and weak-supervision held-out tables. Stage 07 produces common-case held-out and stress-condition metrics and paired comparisons with the predefined 02_unet reference. Inspect per-case rows, missing/undefined metrics, paired sample counts and failure counts before drawing conclusions. Do not select a new winner on Test and represent the result as prospectively selected.
+**MIP03.02 — Recorded encoder–decoder development comparison.** The three model records match all 41 stage-01 case assignments and the common grid. Each model was trained on a Tesla T4 with 12 epochs, 80 batch iterations per epoch, batch size 2, width 12, AdamW learning rate 0.001, BCE + Dice and seed 2026. The [history](output/02_training_history.csv) has 36 rows and the [Validation table](output/02_validation_metrics.csv) has 24 rows (eight cases per model), all with defined overlap and surfaces and non-empty final predictions. Means are recomputed from the saved tables.
+
+| Model | Dice | IoU | Precision | Sensitivity | HD95 (mm) | ASSD (mm) | Native Dice | Native absolute volume error (mL) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| FCN | 0.5400 | 0.3758 | 0.5496 | 0.5577 | 219.36 | 32.31 | 0.5409 | 72.31 |
+| U-Net | 0.4504 | 0.2988 | 0.3254 | 0.7487 | 263.06 | 55.27 | 0.4471 | 340.89 |
+| U-Net without skips | 0.2862 | 0.1691 | 0.2010 | 0.5366 | 285.19 | 69.56 | 0.2859 | 422.53 |
+
+FCN has 40,837 parameters, U-Net 275,161 and no-skip U-Net 247,945. All select threshold 0.5. FCN peaks at epoch 11, then declines at epoch 12; both U-Net variants first reach non-zero mean Dice at epoch 12 at threshold 0.5. This does not establish empty predictions at earlier epochs. FCN exceeds U-Net on six of eight cases; U-Net exceeds its no-skip ablation on seven of eight cases (mean difference 0.1641). These are descriptive comparisons, not evidence of statistical or architectural superiority. U-Net's higher sensitivity but lower precision indicates over-segmentation; large surface and volume errors remain despite improved overlap over classical proposals. One seed and the brief budget limit convergence and generalisation claims. The elapsed fit-and-Validation times are 75.0, 79.0 and 85.3 s, not isolated inference latency. The saved [configurations](output/02_model_config.json) record checkout HEAD `80a5c7e`, but deferred synchronisation messages mean a clean working tree is not independently established. Local weights are not committed and must be retained for NB07.
+
+Later neural comparisons and held-out results are not reported yet. Stages 03–05 produce case-level Validation metrics, training histories and configurations. Stage 06 produces independent instance and weak-supervision held-out tables. Stage 07 produces common-case held-out and stress-condition metrics and paired comparisons with the predefined 02_unet reference. Inspect per-case rows, missing/undefined metrics, paired sample counts and failure counts before drawing conclusions. Do not select a new winner on Test and represent the result as prospectively selected.
 
 ## 7. Robustness, Uncertainty and Additional Analyses
 
@@ -91,7 +101,7 @@ Per-stage files are flat and stage-prefixed in output/. The local cache under da
 
 ## 9. Discussion, Limitations and Future Work
 
-The classical development experiment has recorded outputs; subsequent neural and held-out experiments remain unreported. Synthetic objects are not patients; BBBC field separation, even with exact-image grouping, does not establish donor independence. Microscopy fields retain their native resolution; patch-boundary effects, finite radial cap, variable staining and pretrained data overlap remain limitations; a single spleen task does not represent all segmentation problems. Resampling can suppress small structures; the primary physical distances describe the working grid, and native-grid reprojection scores do not restore lost resolution. Compact models and brief training budgets may underfit. Model and library compatibility, GPU memory, source metadata and optional package routes require runtime checks. Pretrained Cellpose introduces different training provenance; its results must be interpreted separately. Official StarDist and promptable medical foundation models are not executed by this programme. Real tumour-component scoring is distinct from independent clinical lesion identification. Physical annotation perturbations at 2 and 5 mm quantify sensitivity, not observed inter-reader agreement. The AMOS22 route requires verified CT/label pairs and source-specific permissions; true patient independence and actual reader-repeat data remain unverified. No prospective or clinical claims are justified.
+The classical and initial encoder–decoder development experiments have recorded outputs; later neural and held-out experiments remain unreported. Synthetic objects are not patients; BBBC field separation, even with exact-image grouping, does not establish donor independence. Microscopy fields retain their native resolution; patch-boundary effects, finite radial cap, variable staining and pretrained data overlap remain limitations; a single spleen task does not represent all segmentation problems. Resampling can suppress small structures; the primary physical distances describe the working grid, and native-grid reprojection scores do not restore lost resolution. Compact models and brief training budgets may underfit. Model and library compatibility, GPU memory, source metadata and optional package routes require runtime checks. Pretrained Cellpose introduces different training provenance; its results must be interpreted separately. Official StarDist and promptable medical foundation models are not executed by this programme. Real tumour-component scoring is distinct from independent clinical lesion identification. Physical annotation perturbations at 2 and 5 mm quantify sensitivity, not observed inter-reader agreement. The AMOS22 route requires verified CT/label pairs and source-specific permissions; true patient independence and actual reader-repeat data remain unverified. No prospective or clinical claims are justified.
 
 ### Scientific references
 
