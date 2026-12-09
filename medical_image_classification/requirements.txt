@@ -2,7 +2,7 @@
 # The root file supplies common scientific and notebook dependencies.
 -r ../requirements.txt
 medmnist==3.0.2
-transformers>=4.40,<5
+transformers==5.24.1
 scikit-image>=0.23
 joblib
 xgboost>=2,<4

@@ -1,14 +1,14 @@
 # Medical Image Classification
 
-![Conceptual MIP02 study workflow](images/study_overview.svg)
+![PathMNIST study overview showing the patch-level task, model selection and held-out performance of DenseNet-121](images/study_overview.svg)
 
-MIP02 develops medical image classification from task definitions and classical features to convolutional networks, transfer learning, frozen vision encoders, hybrid representations and task-specific evaluation. The common benchmark is nine-class colorectal tissue patch classification. Three additional medical proxy datasets illustrate different target definitions without pooling incompatible tasks.
+MIP02 develops medical image classification from task definitions and classical features to convolutional networks, transfer learning, frozen vision encoders, hybrid representations and task-specific evaluation. In PathMNIST, each example is a small image cut from a colorectal tissue section. The model predicts which of nine tissue classes that patch contains. Three additional medical proxy datasets illustrate different target definitions without pooling incompatible tasks.
 
 **Detailed scientific methods:** [Research methods and evidence](RESEARCH_METHODS_AND_EVIDENCE.md).
 
 ## 1. Dataset and Experimental Protocol
 
-PathMNIST (MedMNIST+ 64-pixel RGB) is based on NCT-CRC-HE-100K and CRC-VAL-HE-7K. Published partition sizes are 89,996 Train, 10,004 Validation and 7,180 cross-centre Test patches; the implementation records observed counts at runtime. Notebook 01 keeps publisher assignments unless exact pixel groups span partitions. It assigns every row in such a group to one split, prioritising Test over Validation over Training, without deleting any source row. The manifest records original and modelling partition identities. Test pixels are used only for grouping at this stage; Test targets and scores are reserved for final evaluation. Modelling counts may differ from published counts; the full publisher Test remains included. Where Test is expanded, results for the assigned and original publisher Test are distinguished. Patch indices do not identify patients.
+PathMNIST (MedMNIST+ 64-pixel RGB) is based on NCT-CRC-HE-100K and CRC-VAL-HE-7K. Published partition sizes are 89,996 Train, 10,004 Validation and 7,180 cross-centre Test patches; the implementation records observed counts at runtime. Notebook 01 keeps publisher assignments unless exact pixel groups span partitions. It assigns every row in such a group to one split, prioritising Test over Validation over Training, without deleting any source row. The manifest records original and modelling partition identities. Test pixels are used only for grouping at this stage; Test targets and scores are reserved for final evaluation. Modelling counts may differ from published counts; the full publisher Test remains included. Where Test is expanded, results for the assigned and original publisher Test are distinguished. Each test patch contributes one prediction. For example, ten patches from one patient would contribute ten predictions. The archive supplies no patient identifier, so the reported scores describe how well the models classify tissue in individual patches.
 
 Separate 28-pixel proxy tasks use PneumoniaMNIST (binary), ChestMNIST (multilabel) and RetinaMNIST (ordinal). BreastMNIST is inspected in the dataset catalogue only; it is an ultrasound dataset, not mammography. Each additional task uses its own publisher partitions, the same independent exact-pixel grouping procedure, targets and metrics.
 
