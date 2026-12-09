@@ -259,3 +259,17 @@ def test_native_radial_crop_and_instance_ids():
     assert x.shape == (256, 256)
     assert set(np.unique(y)).issubset({0, 7})
     assert not (valid & (y == 0)).any()
+
+
+def test_lesion_matching_false_positives_and_size():
+    from seg_reliability import lesion_component_metrics
+    a=np.zeros((8,8,8),dtype=np.uint8)
+    a[1:3,1:3,1:3]=1
+    a[6,6,6]=1
+    b=np.zeros_like(a)
+    b[1:3,1:3,1:3]=1
+    b[5,1,1]=1
+    m,objects=lesion_component_metrics(a,b,(2,1,1))
+    assert (m["lesion_tp"],m["lesion_fp"],m["lesion_fn"])==(1,1,1)
+    assert m["lesion_sensitivity"]==.5
+    assert sorted(o["reference_volume_mm3"] for o in objects)==[2,16]

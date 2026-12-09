@@ -159,3 +159,64 @@ def risk_coverage(table):
             rows.append({"model":model,"condition":condition,"coverage":k/len(g),
                          "mean_dice_error":float((1-g.dice.iloc[:k]).mean()),"retained_cases":k})
     return pd.DataFrame(rows)
+
+# ================== 04. Independent annotated tumour benchmark =================
+def lesion_component_metrics(reference,prediction,spacing,threshold=.1):
+    """Six-connected components of tumour masks, not independent lesion IDs."""
+    a,_=ndi.label(reference)
+    b,_=ndi.label(prediction)
+    refs,preds,pairs=match_instances(a,b,threshold)
+    mapping={int(i):(int(j),iou) for i,j,iou in pairs}
+    counts=np.bincount(a.ravel())
+    volume=float(np.prod(spacing))
+    tp=len(pairs);fp=len(preds)-tp;fn=len(refs)-tp
+    row={"lesion_tp":tp,"lesion_fp":fp,"lesion_fn":fn,
+         "lesion_sensitivity":tp/len(refs) if len(refs) else np.nan,
+         "lesion_precision":tp/len(preds) if len(preds) else np.nan,
+         "lesion_f1":2*tp/(2*tp+fp+fn) if 2*tp+fp+fn else np.nan}
+    lesions=[{"reference_component_id":int(i),"reference_volume_mm3":float(counts[i]*volume),
+              "matched_prediction_id":mapping.get(int(i),(None,np.nan))[0],
+              "matched_iou":mapping.get(int(i),(None,np.nan))[1],
+              "detected":int(i) in mapping} for i in refs]
+    return row,lesions
+
+
+def run_lung_benchmark(root,output_dir,device):
+    """Train a separate 3D U-Net on MSD Lung and evaluate native tumour masks."""
+    import json
+    from pathlib import Path
+    from seg_data import prepare_manifest, read_native_pair, reproject_mask
+    from seg_training import specification, fit_candidate
+    manifest,protocol=prepare_manifest(root,"msd_lung")
+    manifest.to_csv(output_dir/"07_lung_case_manifest.csv",index=False)
+    (output_dir/"07_lung_protocol.json").write_text(json.dumps(protocol,indent=2))
+    spec=specification("unet",mode="3d",width=8,tag="lung_unet_3d")
+    spec.update(epochs=12,steps=80,batch=1)
+    record,history,val=fit_candidate(root,manifest,protocol,spec,device,7)
+    (output_dir/"07_lung_model_config.json").write_text(json.dumps(record,indent=2))
+    history.to_csv(output_dir/"07_lung_training_history.csv",index=False)
+    val.to_csv(output_dir/"07_lung_validation_metrics.csv",index=False)
+    model=load_candidate(root,manifest,protocol,record,device)
+    raw=Path(root)/"data"/"raw"/"msd"/protocol["task"]
+    rows=[];lesions=[]
+    for role in ("validation","test"):
+        for case,x,y,a in cases(root,manifest,protocol,role):
+            _,label=read_native_pair(raw,case)
+            truth=np.asarray(label.dataobj).transpose(2,1,0)
+            spacing=spacing_zyx(label.affine)
+            if role=="validation":
+                mask=reproject_mask(y,a,label.shape,label.affine)
+                condition="reference_roundtrip"
+            else:
+                p=predict_volume(model,x,record,device)
+                mask=reproject_mask((p>=record["threshold"]).astype(np.uint8),a,label.shape,label.affine)
+                condition="model_prediction"
+            object_row,details=lesion_component_metrics(truth,mask,spacing)
+            keys={"case_id":case,"source":protocol["source"],"split":role,"condition":condition,
+                  "exact_group":manifest.set_index("case_id").loc[case,"exact_group"]}
+            rows.append(dict(keys,**binary_metrics(truth,mask,spacing),**object_row))
+            lesions.extend(dict(keys,**item) for item in details)
+    table=pd.DataFrame(rows);objects=pd.DataFrame(lesions)
+    table.to_csv(output_dir/"07_lung_native_case_metrics.csv",index=False)
+    objects.to_csv(output_dir/"07_lung_native_lesion_components.csv",index=False)
+    return table,objects

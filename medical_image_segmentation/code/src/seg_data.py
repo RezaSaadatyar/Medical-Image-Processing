@@ -12,7 +12,10 @@ from scipy import ndimage as ndi
 SEED = 2026
 PROFILES = {
     "synthetic": {"shape": [32, 64, 64], "cases": 30, "source": "synthetic_ellipsoids_v1"},
-    "msd": {"shape": [64, 128, 128], "source": "MSD_Task09_Spleen"},
+    "msd": {"shape": [64, 128, 128], "source": "MSD_Task09_Spleen",
+            "task": "Task09_Spleen", "window_hu": [-150, 250]},
+    "msd_lung": {"shape": [96, 192, 192], "source": "MSD_Task06_Lung",
+                 "task": "Task06_Lung", "window_hu": [-1000, 400]},
 }
 
 def cache_root(root, profile):
@@ -43,7 +46,7 @@ def prepare_manifest(root, profile, seed=SEED):
     unavailable. Case IDs are not independently verified patient identifiers.
     """
     cfg = dict(PROFILES[profile], profile=profile, seed=int(seed),
-               target="binary foreground", axis_order="ZYX",
+               target="binary annotated lung tumour" if profile=="msd_lung" else "binary foreground", axis_order="ZYX",
                independent_unit="synthetic case" if profile == "synthetic"
                else "exact decoded-image group (source volumes; not verified patients)", grid="working grid")
     if profile == "synthetic":
@@ -54,18 +57,21 @@ def prepare_manifest(root, profile, seed=SEED):
         raw = Path(root) / "data" / "raw" / "msd"
         raw.mkdir(parents=True, exist_ok=True)
         # The provider's labelled training cases are enumerated from dataset.json.
-        if not (raw / "Task09_Spleen" / "dataset.json").is_file():
-            DecathlonDataset(root_dir=str(raw), task="Task09_Spleen",
+        if not (raw / cfg["task"] / "dataset.json").is_file():
+            DecathlonDataset(root_dir=str(raw), task=cfg["task"],
                              section="training", transform=None, download=True,
                              cache_rate=0.0)
-        raw = raw / "Task09_Spleen"
+        raw = raw / cfg["task"]
         meta = json.loads((raw / "dataset.json").read_text())
+        if set(map(int,meta["labels"]))!={0,1}:
+            raise ValueError("Expected the declared binary MSD target.")
+        cfg["source_label_map"]=meta["labels"]
         ids = sorted(Path(r["image"]).name.removesuffix(".nii.gz")
                      for r in meta["training"])
     if len(set(ids)) != len(ids) or len(ids) < 5:
         raise ValueError("Distinct source cases are required for independent splits.")
     groups = {i: i for i in ids}
-    if profile == "msd":
+    if profile != "synthetic":
         import nibabel as nib
         for i in ids:
             image, _ = read_native_pair(raw, i)
@@ -130,7 +136,7 @@ def read_native_pair(raw, case_id):
     return i, m
 
 
-def read_msd(raw, case_id, shape):
+def read_msd(raw, case_id, shape, window=(-150,250)):
     """Canonicalise orientation, verify original alignment, resample together.
 
     NIfTI XYZ is transposed to array ZYX; affine retains XYZ convention.
@@ -142,7 +148,7 @@ def read_msd(raw, case_id, shape):
     native_i, native_m = read_native_pair(raw, case_id)
     native_labels = np.asarray(native_m.dataobj)
     if not np.isin(native_labels, [0, 1]).all() or not native_labels.any():
-        raise ValueError(f"Invalid or empty native spleen annotation: {case_id}")
+        raise ValueError(f"Invalid or empty native binary annotation: {case_id}")
     del native_labels
     i = nib.as_closest_canonical(native_i)
     m = nib.as_closest_canonical(native_m)
@@ -158,7 +164,9 @@ def read_msd(raw, case_id, shape):
         raise ValueError(f"Unexpected categorical labels: {case_id}")
     if not np.isfinite(image).all():
         raise ValueError("Non-finite intensity.")
-    image = np.clip((image+150)/400,0,1)
+    lo,hi=map(float,window)
+    if not lo<hi:raise ValueError("Invalid fixed CT window.")
+    image = np.clip((image-lo)/(hi-lo),0,1)
     return image.T.astype(np.float32), mask.T.astype(np.uint8), affine
 
 def ensure_case(root, cfg, case_id, raw=None):
@@ -172,10 +180,10 @@ def ensure_case(root, cfg, case_id, raw=None):
         if cfg["profile"]=="synthetic":
             x,y,a = phantom(case_id,cfg["shape"],cfg["seed"])
         else:
-            raw = Path(raw or Path(root)/"data"/"raw"/"msd"/"Task09_Spleen")
+            raw = Path(raw or Path(root)/"data"/"raw"/"msd"/cfg.get("task","Task09_Spleen"))
             if not (raw/"imagesTr"/f"{case_id}.nii.gz").is_file():
                 raise FileNotFoundError("MSD cache absent: restore allowed data or rerun MIP03.01 using the same profile.")
-            x,y,a = read_msd(raw,case_id,cfg["shape"])
+            x,y,a = read_msd(raw,case_id,cfg["shape"],cfg.get("window_hu",[-150,250]))
         temp=path.with_suffix(".tmp")
         with temp.open("wb") as f:
             np.savez_compressed(f,image=x,mask=y,affine=a,seed=cfg["seed"],
@@ -231,10 +239,10 @@ def reproject_mask(mask, working_affine, native_shape_xyz, native_affine):
 
 def native_mask_metrics(root, cfg, case_id, mask, working_affine):
     """Secondary native-grid evidence for the authorised MSD route only."""
-    if cfg["profile"] != "msd":
+    if cfg["profile"] not in {"msd","msd_lung"}:
         return {}
     from seg_metrics import binary_metrics
-    raw = Path(root)/"data"/"raw"/"msd"/"Task09_Spleen"
+    raw = Path(root)/"data"/"raw"/"msd"/cfg.get("task","Task09_Spleen")
     _, label = read_native_pair(raw, case_id)
     truth = np.asarray(label.dataobj).transpose(2, 1, 0)
     if not np.isin(truth, [0, 1]).all() or not truth.any():
