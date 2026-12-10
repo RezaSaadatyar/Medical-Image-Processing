@@ -1,6 +1,6 @@
 # Medical Image Segmentation — Research Methods and Evidence
 
-**MIP03 | Blueprint V9 | Classical and CNN development evidence**
+**MIP03 | Blueprint V9 | Development, independent microscopy and frozen held-out evidence**
 
 This document describes the active PyTorch programme. The [original Keras study](ORIGINAL_README.md) remains historical evidence, not output of this programme. Useful standalone volumetric methods are incorporated into the active V9 programme without importing historical results or replacing its protocol.
 
@@ -8,7 +8,7 @@ This document describes the active PyTorch programme. The [original Keras study]
 
 Study spatial prediction from classical image-derived foreground proposals through encoder–decoder, residual, attention, nested, volumetric and transformer architectures. Compare semantic candidates using the same reference geometry and case assignment. Separately investigate object-level matching and simulated annotation-efficient learning in microscopy fields. Evaluate loss choice, uncertainty, boundary accuracy, topology and controlled distribution stress without conflating educational simulation and clinical validation.
 
-The [study overview](images/study_overview.svg) explains the scientific flow. Stage diagrams depict methods schematically; the stage-01 to stage-05 diagrams also label selected recorded Validation findings.
+The [study overview](images/study_overview.svg) explains the scientific flow. Stage diagrams depict methods schematically; the seven stage diagrams also label selected recorded development or held-out findings.
 
 ## 2. Data Sources, Cohort and Target Definitions
 
@@ -115,7 +115,74 @@ Swin UNETR leads on mean overlap and surface scores in this configured compariso
 
 The models have 365,889, 6,968,489, 3,748,864 and 105,625 parameters in the above order. Recorded Tesla T4 fit-and-Validation times are 119.25, 157.30, 178.44 and 139.81 s; these are not inference latency. The qualitative panel depicts the CNN reference, not the best candidate. The attention figure is an independent random-tensor example, not learned model attention. All four weights must be retained for the held-out evaluation. This single-seed development study does not establish convergence, statistical superiority, external generalisation or clinical suitability.
 
- Stage 06 produces independent instance and weak-supervision held-out tables. Stage 07 produces common-case held-out and stress-condition metrics and paired comparisons with the predefined 02_unet reference. Inspect per-case rows, missing/undefined metrics, paired sample counts and failure counts before drawing conclusions. Do not select a new winner on Test and represent the result as prospectively selected.
+**MIP03.06 — Recorded independent microscopy experiment.** The [manifest](output/06_field_manifest.csv) contains 670 fields and distinct decoded-image groups (402/134/134); no exact group crosses partitions. All acquisition assignments are within Train. The radial model selects epoch 5 (Validation object F1 0.5109). The recorded [instance metrics](output/06_instance_test_metrics.csv) contain 268 rows; [semantic metrics](output/06_weak_test_metrics.csv) contain 1,474 rows, all conditions covering the same Test fields.
+
+| Method | Test field-mean object F1 | Panoptic quality |
+| --- | ---: | ---: |
+| Watershed | 0.5588 | 0.4539 |
+| Radial teaching model | 0.5202 | 0.3373 |
+
+| Condition | Labelled Train fields | Annotation count (unit) | Test field-mean Dice |
+| --- | ---: | --- | ---: |
+| Dense 5% | 20 | 1,849,920 pixels | 0.8011 |
+| Dense 10% | 40 | 4,067,116 pixels | 0.6715 |
+| Dense 20% | 80 | 12,476,436 pixels | 0.7710 |
+| Scribble | 80 | 62,908 pixels | 0.6719 |
+| Box | 80 | 3,486 boxes | 0.7368 |
+| Teacher | 80 | 12,476,436 pixels | 0.7443 |
+| Dense 25% | 100 | 17,394,580 pixels | 0.7642 |
+| Active dense | 160 | 23,679,808 pixels | 0.7522 |
+| Random dense | 160 | 28,770,876 pixels | 0.7617 |
+| Dense 50% | 201 | 35,882,828 pixels | 0.7966 |
+| Dense 100% | 402 | 65,460,788 pixels | 0.8057 |
+
+All comparisons use the same 134 reserved fields. The size strata contain 1,179 (≤100), 3,073 (101–500) and 1,948 (>500) annotated nuclei, 6,200 in total. Radial detection sensitivity is 0.3791, 0.5913 and 0.7977; Watershed sensitivity is 0.4249, 0.5783 and 0.6668, respectively. The radial model performs better on larger objects but has lower aggregate field-mean F1 and PQ. The example shows dark nuclei on a bright background; the intensity-based Watershed partitions much of the bright background, while radial proposals are approximately circular and miss or distort some annotated shapes. Colours are arbitrary instance IDs, not matched identities across panels.
+
+The budget curve is non-monotonic: 20 labelled fields score 0.8011 but 40 score 0.6715. All 11 semantic conditions record 32 optimiser updates per epoch for four epochs (128 each). The random and active arms use equal field counts but unequal pixel counts, and random exceeds active by 0.0095 Dice. Teacher consistency does not improve the dense reference; confident foreground pseudo-label fractions rise to only 0.00525 by epoch 4 and confident background fractions remain zero during pseudo-label use. These single-seed, fixed-update experiments do not establish an optimal label budget or observed annotation-time savings. The 100% dense arm has the highest observed semantic Dice, not a prospectively selected deployment model.
+
+**MIP03.07 — Recorded loss comparison and frozen held-out benchmark.** The recorded native Spleen source restoration and all 17 upstream weight loads complete. The four new configurations identify checkout `c6e3846`; their 48 history rows and 32 Validation rows are retained.
+
+| Objective | Mean Validation Dice | Selected epoch | Raw threshold |
+| --- | ---: | ---: | ---: |
+| Dice | 0.5668 | 11 | 0.7 |
+| Tversky | 0.2900 | 11 | 0.7 |
+| Focal | 0.0938 | 1 | 0.4 |
+| BCE + Dice + boundary | 0.2832 | 12 | 0.5 |
+
+The recorded four-candidate run uses the original 41 case assignments, 12 epochs × 80 iterations, AdamW and CUDA AMP, distinct from NB05's FP32 condition. All six toy objectives have finite losses and gradients in the recorded notebook. Focal has zero fixed-threshold (0.5) mean Validation Dice throughout training; epoch 1 is the first tied checkpoint. Its final threshold-selected score is not the fixed-threshold curve.
+
+| Candidate | Clean Test Dice | Contrast-noise Dice | Clean native Dice |
+| --- | ---: | ---: | ---: |
+| 01 Watershed | 0.0309 | 0.0300 | 0.0308 |
+| 02 FCN | 0.5198 | 0.0029 | 0.5097 |
+| 02 U-Net (reference) | 0.4231 | 0.0265 | 0.4193 |
+| 02 U-Net no skip | 0.2614 | 0.1476 | 0.2594 |
+| 03 U-Net | 0.3083 | 0.0000 | 0.3058 |
+| 03 U-Net++ | 0.4451 | 0.0949 | 0.4391 |
+| 03 U-Net++ no DS | 0.4291 | 0.0824 | 0.4194 |
+| 03 ResUNet | 0.5395 | 0.2446 | 0.5278 |
+| 03 Attention U-Net | 0.4164 | 0.1794 | 0.4138 |
+| 03 ResUNet++ | 0.5356 | 0.1535 | 0.5307 |
+| 03 ResUNet++ no ASPP | 0.4980 | 0.0915 | 0.4893 |
+| 04 2D U-Net | 0.0000 | 0.0000 | 0.0000 |
+| 04 2.5D U-Net | 0.1731 | 0.1413 | 0.1726 |
+| 04 3D U-Net | 0.2275 | 0.0000 | 0.2258 |
+| 05 CNN reference | 0.1481 | 0.0535 | 0.1470 |
+| 05 UNETR | 0.1985 | 0.0041 | 0.1942 |
+| 05 Swin UNETR | 0.3562 | 0.0000 | 0.3470 |
+| 05 Hybrid3D | 0.0782 | 0.0466 | 0.0770 |
+| 07 Dice loss | 0.5575 | 0.1748 | 0.5476 |
+| 07 Tversky | 0.2546 | 0.1784 | 0.2528 |
+| 07 Focal | 0.0775 | 0.0106 | 0.0768 |
+| 07 Boundary | 0.2420 | 0.0418 | 0.2388 |
+
+All 21 neural candidates and the Validation-selected Watershed comparator have eight case rows in each condition (352 total), matching the reserved manifest. The 02_unet baseline remains predefined. Dice loss gives the highest observed clean mean (0.5575), while ResUNet has the highest observed perturbed mean (0.2446); neither is selected retrospectively on Test. ResUNet++ has the fewest clean failures among the prior models (3/8); Dice loss has 2/8. Every neural candidate fails on all eight perturbed cases at the prespecified Dice < 0.6 rule. The 2D U-Net has empty masks on all clean and perturbed cases, so surface errors and precision are undefined. Clean Dice loss minus the reference is 0.1344 (exploratory 95% paired group-bootstrap interval 0.0515–0.2328; eight pairs/groups); ResUNet minus reference is 0.1165 (0.0417–0.2067). These intervals are conditional on fitted models, unadjusted for multiple comparisons and not independent clinical validation.
+
+Temperature scaling does not change the raw-threshold masks. For example, clean 2D U-Net Brier decreases from 0.03732 to 0.00348 and ECE from 0.18192 to 0.00184 although all masks are empty. Clean Dice-loss ECE increases from 0.00285 to 0.00605 despite lower Brier. Low calibration error can reflect the predominance of background voxels; it does not establish useful segmentation. The reference U-Net has seven clean failures, six silent; eight stressed failures, all silent. Dice loss has two clean failures, both silent. Failure AUROC/AUPRC are undefined where only one failure class occurs, including every stressed neural candidate. The risk–coverage figure uses four named clean candidates and eight cases per curve; non-monotonic error and low-entropy failures limit selective prediction.
+
+See [case rows](output/07_test_metrics.csv), [frozen candidates](output/07_frozen_benchmark.json), [paired differences](output/07_paired_dice_intervals.csv), [calibrators](output/07_validation_calibrators.csv) and [failure counts](output/07_failure_summary.csv).
+
+**Independent Lung arm.** The independent Task06 Lung manifest contains 63 labelled volumes (37 Train, 13 Validation, 13 Test). The 12-epoch training history has decreasing loss (1.2681 to 0.9345) but zero mean fixed-threshold Validation Dice at every epoch. The 13 native Test masks are all empty, with Dice 0, no matched or false-positive components and 38 missed annotated components (25 ≤1 mL, 8 in 1–10 mL and 5 >10 mL). HD95, ASSD and precision are undefined, not zero; mean absolute volume error is 32.53 mL. The component sensitivity plot has zero-height bars in every stratum: it is a recorded complete detection failure, not missing data. The 13 Validation reference round trips have mean Dice 0.8687 and mean HD95 1.74 mm; their mean case-level component sensitivity is 0.6170, quantifying geometry-related loss separately from model failure. The brief, single-seed model does not establish clinical tumour detection. Do not tune the model after seeing this Test result and present the same Test as an untouched evaluation. Official nnU-Net, pretrained Cellpose and optional AMOS22 were not executed. See [native case metrics](output/07_lung_native_case_metrics.csv), [component rows](output/07_lung_native_lesion_components.csv) and [size summary](output/07_lung_component_size_summary.csv).
 
 ## 7. Robustness, Uncertainty and Additional Analyses
 
@@ -138,7 +205,7 @@ Per-stage files are flat and stage-prefixed in output/. The local cache under da
 
 ## 9. Discussion, Limitations and Future Work
 
-The classical, encoder–decoder, advanced CNN, dimensionality and volumetric transformer development experiments have recorded outputs; the independent microscopy and final held-out experiments remain unreported. Synthetic objects are not patients; BBBC field separation, even with exact-image grouping, does not establish donor independence. Microscopy fields retain their native resolution; patch-boundary effects, finite radial cap, variable staining and pretrained data overlap remain limitations; a single spleen task does not represent all segmentation problems. Resampling can suppress small structures; the primary physical distances describe the working grid, and native-grid reprojection scores do not restore lost resolution. Compact models and brief training budgets may underfit. Model and library compatibility, GPU memory, source metadata and optional package routes require runtime checks. Pretrained Cellpose introduces different training provenance; its results must be interpreted separately. Official StarDist and promptable medical foundation models are not executed by this programme. Real tumour-component scoring is distinct from independent clinical lesion identification. Physical annotation perturbations at 2 and 5 mm quantify sensitivity, not observed inter-reader agreement. The AMOS22 route requires verified CT/label pairs and source-specific permissions; true patient independence and actual reader-repeat data remain unverified. No prospective or clinical claims are justified.
+All seven core notebooks have recorded outputs, including the independent microscopy and final held-out experiments. The severe stress failures, incomplete entropy-based failure detection and complete Lung segmentation failure preclude clinical readiness. Optional nnU-Net, Cellpose and AMOS22 were not executed. Synthetic objects are not patients; BBBC field separation, even with exact-image grouping, does not establish donor independence. Microscopy fields retain their native resolution; patch-boundary effects, finite radial cap, variable staining and pretrained data overlap remain limitations; a single spleen task does not represent all segmentation problems. Resampling can suppress small structures; the primary physical distances describe the working grid, and native-grid reprojection scores do not restore lost resolution. Compact models and brief training budgets may underfit. Model and library compatibility, GPU memory, source metadata and optional package routes require runtime checks. Pretrained Cellpose introduces different training provenance; its results must be interpreted separately. Official StarDist and promptable medical foundation models are not executed by this programme. Real tumour-component scoring is distinct from independent clinical lesion identification. Physical annotation perturbations at 2 and 5 mm quantify sensitivity, not observed inter-reader agreement. The AMOS22 route requires verified CT/label pairs and source-specific permissions; true patient independence and actual reader-repeat data remain unverified. No prospective or clinical claims are justified.
 
 ### Scientific references
 

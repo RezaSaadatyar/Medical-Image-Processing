@@ -32,6 +32,9 @@ A Python research and teaching programme covering image formation, processing, m
 | 01 · Spatial filtering | Gaussian and median filters applied to the same 60 simulated acquisitions of one phantom | The Gaussian filter had lower global MSE. The mean paired difference (Gaussian minus median) was **−0.00026718**, with a 95% paired t interval of −0.00027232 to −0.00026204. [Paired estimates](medical_imaging_foundations/output/07_repeatability_intervals.csv) |
 | 02 · Tissue classification | 10,004 Validation patches and 7,180 Test patches from another centre | DenseNet-121 led 17 candidates on Validation (macro F1 **0.9921**) and achieved **0.9245** on Test. Results describe individual tissue patches. [Selection](medical_image_classification/output/05_validation_selection.csv) · [Test metrics](medical_image_classification/output/05_test_metrics.csv) |
 
+| 03 · Spleen segmentation | Eight reserved source volumes, clean and contrast-noise; 21 neural candidates plus Watershed | Highest observed clean Dice **0.5575** (Dice loss); all neural candidates fail all eight stressed cases at Dice < 0.6. The predefined U-Net reference remains unchanged. [Case metrics](medical_image_segmentation/output/07_test_metrics.csv) |
+| 03 · Microscopy and independent Lung arm | 134 BBBC038v1 Test fields; 13 Task06 Lung Test volumes | Watershed object F1 **0.5588**; dense microscopy Dice **0.8057**. Lung predicts empty masks in all 13 cases, detecting none of 38 annotated components. [Microscopy](medical_image_segmentation/output/06_label_budget_summary.csv) · [Lung](medical_image_segmentation/output/07_lung_native_case_metrics.csv) |
+
 ## Repository structure
 
 ```text
@@ -67,6 +70,8 @@ Open the [first notebook](medical_imaging_foundations/code/notebooks/01_mathemat
 To run Study 01, clone the repository and open a notebook in Colab or in VS Code connected to Colab. A CPU is sufficient. The [study requirements](medical_imaging_foundations/requirements.txt) include the [common requirements](requirements.txt). Notebooks 02 and 03 generate their own inputs. Notebooks 04–06 use reference arrays from Notebook 01. Notebook 07 uses arrays from both 01 and 04. These inputs are included with the saved results. The [study guide](medical_imaging_foundations/README.md#4-running-and-reviewing-the-study) explains how to regenerate them.
 
 For Study 02, the [classification guide](medical_image_classification/README.md#4-running-and-reviewing-the-study) explains how to inspect the five completed notebooks and their saved predictions, or regenerate them in Colab. The [study requirements](medical_image_classification/requirements.txt) describe the additional packages. Model weights and fitted checkpoints use a separate runtime cache.
+
+For Study 03, all seven core notebooks have recorded runs. The [segmentation guide](medical_image_segmentation/README.md#4-running-and-reviewing-the-study) describes the independent microscopy experiment and restoration of the frozen Spleen protocol, original source and 17 recorded upstream weights for the final benchmark. Optional pretrained and external evaluation routes remain unexecuted.
 
 ## Scientific scope and future directions
 
