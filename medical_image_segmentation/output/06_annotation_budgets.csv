@@ -1,0 +1,12 @@
+condition,labelled_fields,annotation_count,annotation_unit
+dense,80,12476436,pixels
+scribble,80,62908,pixels
+box,80,3486,boxes
+teacher,80,12476436,pixels
+active_dense,160,23679808,pixels
+random_dense,160,28770876,pixels
+all_dense,402,65460788,pixels
+dense_05pct,20,1849920,pixels
+dense_10pct,40,4067116,pixels
+dense_25pct,100,17394580,pixels
+dense_50pct,201,35882828,pixels
