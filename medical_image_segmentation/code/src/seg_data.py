@@ -90,6 +90,67 @@ def prepare_manifest(root, profile, seed=SEED):
         ensure_case(root, cfg, case_id, raw=raw)
     return table, cfg
 
+def restore_msd_source(root, table, cfg):
+    """Restore the declared MSD source without creating or changing a split.
+
+    Use the original provider route when absent. Native image/label pairs are
+    required even if the working-grid cache already exists.
+    """
+    validate_manifest(table, cfg)
+    if cfg["profile"] not in {"msd", "msd_lung"}:
+        return
+    if cfg["task"] != PROFILES[cfg["profile"]]["task"]:
+        raise ValueError("MSD source task differs from the declared profile.")
+
+    parent = Path(root) / "data" / "raw" / "msd"
+    raw = parent / cfg["task"]
+    metadata = raw / "dataset.json"
+    downloaded = not metadata.is_file()
+    if downloaded:
+        from monai.apps import DecathlonDataset
+        parent.mkdir(parents=True, exist_ok=True)
+        print(f"Restoring {cfg['task']} from the MSD provider...", flush=True)
+        DecathlonDataset(root_dir=str(parent), task=cfg["task"],
+                         section="training", transform=None, download=True,
+                         cache_rate=0.0)
+
+    meta = json.loads(metadata.read_text())
+    if meta["labels"] != cfg["source_label_map"]:
+        raise ValueError("Restored MSD label map differs from the saved protocol.")
+    ids = sorted(Path(row["image"]).name.removesuffix(".nii.gz")
+                 for row in meta["training"])
+    if ids != sorted(table.case_id.tolist()):
+        raise ValueError("Restored MSD source cases differ from the saved manifest.")
+
+    missing = [str(raw / folder / f"{case_id}.nii.gz")
+               for case_id in ids for folder in ("imagesTr", "labelsTr")
+               if not (raw / folder / f"{case_id}.nii.gz").is_file()]
+    if missing:
+        raise FileNotFoundError(
+            f"Incomplete MSD source ({len(missing)} missing files). "
+            f"Restore the original permitted source at {raw}; first missing: {missing[0]}"
+        )
+
+    # Confirm newly acquired images against the source identities recorded
+    # when the split was frozen. This does not read or score Test masks.
+    if downloaded:
+        import nibabel as nib
+        groups = table.set_index("case_id").exact_group.to_dict()
+        for case_id in ids:
+            image = nib.load(raw / "imagesTr" / f"{case_id}.nii.gz")
+            canonical = nib.as_closest_canonical(image)
+            decoded = np.ascontiguousarray(canonical.get_fdata(dtype=np.float32))
+            if not np.isfinite(decoded).all():
+                raise ValueError(f"Non-finite restored image: {case_id}")
+            digest = sha256(str(decoded.shape).encode())
+            digest.update(memoryview(decoded).cast("B"))
+            if digest.hexdigest() != groups[case_id]:
+                raise ValueError(f"Restored image differs from the saved manifest: {case_id}")
+            del image, canonical, decoded
+    print(f"MSD native source available: {len(ids)} case pairs; saved split unchanged.")
+    print("Missing working-grid caches will be rebuilt on demand.")
+
+
 def validate_manifest(table, cfg):
     needed = {"case_id", "split", "source", "target", "exact_group"}
     if not needed.issubset(table.columns) or table.case_id.duplicated().any():
