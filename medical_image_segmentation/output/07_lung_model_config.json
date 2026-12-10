@@ -1,0 +1,287 @@
+{
+  "model": "unet",
+  "mode": "3d",
+  "width": 8,
+  "loss": "bce_dice",
+  "tag": "lung_unet_3d",
+  "patch": [
+    32,
+    64,
+    64
+  ],
+  "epochs": 12,
+  "steps": 80,
+  "batch": 1,
+  "lr": 0.001,
+  "seed": 2026,
+  "stage": 7,
+  "threshold": 0.5,
+  "selected_epoch": 1,
+  "source": "MSD_Task06_Lung",
+  "grid": [
+    96,
+    192,
+    192
+  ],
+  "case_assignments": [
+    {
+      "case_id": "lung_001",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_003",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_004",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_005",
+      "split": "test"
+    },
+    {
+      "case_id": "lung_006",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_009",
+      "split": "test"
+    },
+    {
+      "case_id": "lung_010",
+      "split": "validation"
+    },
+    {
+      "case_id": "lung_014",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_015",
+      "split": "test"
+    },
+    {
+      "case_id": "lung_016",
+      "split": "validation"
+    },
+    {
+      "case_id": "lung_018",
+      "split": "test"
+    },
+    {
+      "case_id": "lung_020",
+      "split": "validation"
+    },
+    {
+      "case_id": "lung_022",
+      "split": "test"
+    },
+    {
+      "case_id": "lung_023",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_025",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_026",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_027",
+      "split": "validation"
+    },
+    {
+      "case_id": "lung_028",
+      "split": "test"
+    },
+    {
+      "case_id": "lung_029",
+      "split": "test"
+    },
+    {
+      "case_id": "lung_031",
+      "split": "validation"
+    },
+    {
+      "case_id": "lung_033",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_034",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_036",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_037",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_038",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_041",
+      "split": "test"
+    },
+    {
+      "case_id": "lung_042",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_043",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_044",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_045",
+      "split": "validation"
+    },
+    {
+      "case_id": "lung_046",
+      "split": "validation"
+    },
+    {
+      "case_id": "lung_047",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_048",
+      "split": "test"
+    },
+    {
+      "case_id": "lung_049",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_051",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_053",
+      "split": "validation"
+    },
+    {
+      "case_id": "lung_054",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_055",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_057",
+      "split": "validation"
+    },
+    {
+      "case_id": "lung_058",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_059",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_061",
+      "split": "test"
+    },
+    {
+      "case_id": "lung_062",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_064",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_065",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_066",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_069",
+      "split": "validation"
+    },
+    {
+      "case_id": "lung_070",
+      "split": "test"
+    },
+    {
+      "case_id": "lung_071",
+      "split": "test"
+    },
+    {
+      "case_id": "lung_073",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_074",
+      "split": "validation"
+    },
+    {
+      "case_id": "lung_075",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_078",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_079",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_080",
+      "split": "validation"
+    },
+    {
+      "case_id": "lung_081",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_083",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_084",
+      "split": "validation"
+    },
+    {
+      "case_id": "lung_086",
+      "split": "test"
+    },
+    {
+      "case_id": "lung_092",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_093",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_095",
+      "split": "train"
+    },
+    {
+      "case_id": "lung_096",
+      "split": "train"
+    }
+  ],
+  "parameters": 365889,
+  "elapsed_seconds": 277.64162265600044,
+  "peak_cuda_bytes": 127488512,
+  "checkpoint": "07_lung_unet_3d.pt",
+  "torch_version": "2.14.1+cu130",
+  "numpy_version": "2.4.6",
+  "git_commit": "c6e38461224827b7ebf1e90b2f50cd7a64c1619f"
+}

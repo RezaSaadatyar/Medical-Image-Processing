@@ -1,0 +1,9 @@
+case_id,source,model,local_mask,uncertainty_alarm,reference_topology_disagreement,uncertainty,threshold
+spleen_20,MSD_Task09_Spleen,02_unet,spleen_20.npz,False,True,0.012986109592020512,0.5
+spleen_22,MSD_Task09_Spleen,02_unet,spleen_22.npz,False,True,0.017446676269173622,0.5
+spleen_24,MSD_Task09_Spleen,02_unet,spleen_24.npz,False,True,0.014337360858917236,0.5
+spleen_33,MSD_Task09_Spleen,02_unet,spleen_33.npz,False,True,0.013639961369335651,0.5
+spleen_41,MSD_Task09_Spleen,02_unet,spleen_41.npz,False,True,0.013662900775671005,0.5
+spleen_44,MSD_Task09_Spleen,02_unet,spleen_44.npz,False,True,0.011659777723252773,0.5
+spleen_52,MSD_Task09_Spleen,02_unet,spleen_52.npz,False,True,0.012900855392217636,0.5
+spleen_63,MSD_Task09_Spleen,02_unet,spleen_63.npz,True,True,0.02193262055516243,0.5

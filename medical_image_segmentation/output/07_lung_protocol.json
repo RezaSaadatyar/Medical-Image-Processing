@@ -1,0 +1,23 @@
+{
+  "shape": [
+    96,
+    192,
+    192
+  ],
+  "source": "MSD_Task06_Lung",
+  "task": "Task06_Lung",
+  "window_hu": [
+    -1000,
+    400
+  ],
+  "profile": "msd_lung",
+  "seed": 2026,
+  "target": "binary annotated lung tumour",
+  "axis_order": "ZYX",
+  "independent_unit": "exact decoded-image group (source volumes; not verified patients)",
+  "grid": "working grid",
+  "source_label_map": {
+    "0": "background",
+    "1": "cancer"
+  }
+}

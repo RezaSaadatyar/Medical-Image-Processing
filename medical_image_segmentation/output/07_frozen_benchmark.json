@@ -1,0 +1,4195 @@
+{
+  "candidates": [
+    {
+      "model": "fcn",
+      "mode": "2d",
+      "width": 12,
+      "loss": "bce_dice",
+      "tag": "fcn",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 2,
+      "lr": 0.001,
+      "seed": 2026,
+      "stage": 2,
+      "threshold": 0.5,
+      "selected_epoch": 11,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 40837,
+      "elapsed_seconds": 74.96814804999985,
+      "peak_cuda_bytes": 19897856,
+      "checkpoint": "02_fcn.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "80a5c7e29780bea4679f75ae44eef07757569bd3"
+    },
+    {
+      "model": "unet",
+      "mode": "2d",
+      "width": 12,
+      "loss": "bce_dice",
+      "tag": "unet",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 2,
+      "lr": 0.001,
+      "seed": 2026,
+      "stage": 2,
+      "threshold": 0.5,
+      "selected_epoch": 12,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 275161,
+      "elapsed_seconds": 79.04500154700008,
+      "peak_cuda_bytes": 61200384,
+      "checkpoint": "02_unet.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "80a5c7e29780bea4679f75ae44eef07757569bd3"
+    },
+    {
+      "model": "unet_no_skip",
+      "mode": "2d",
+      "width": 12,
+      "loss": "bce_dice",
+      "tag": "unet_no_skip",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 2,
+      "lr": 0.001,
+      "seed": 2026,
+      "stage": 2,
+      "threshold": 0.5,
+      "selected_epoch": 12,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 247945,
+      "elapsed_seconds": 85.31261423900014,
+      "peak_cuda_bytes": 43240960,
+      "checkpoint": "02_unet_no_skip.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "80a5c7e29780bea4679f75ae44eef07757569bd3"
+    },
+    {
+      "model": "unet",
+      "mode": "2d",
+      "width": 12,
+      "loss": "bce_dice",
+      "tag": "unet",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 2,
+      "lr": 0.001,
+      "seed": 2026,
+      "stage": 3,
+      "threshold": 0.5,
+      "selected_epoch": 12,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 275161,
+      "elapsed_seconds": 80.8347153210002,
+      "peak_cuda_bytes": 61200384,
+      "checkpoint": "03_unet.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "80a5c7e29780bea4679f75ae44eef07757569bd3"
+    },
+    {
+      "model": "unetpp",
+      "mode": "2d",
+      "width": 8,
+      "loss": "bce_dice",
+      "tag": "unetpp",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 2,
+      "lr": 0.001,
+      "seed": 2026,
+      "stage": 3,
+      "threshold": 0.7,
+      "selected_epoch": 11,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 140739,
+      "elapsed_seconds": 86.22332079900025,
+      "peak_cuda_bytes": 54116352,
+      "checkpoint": "03_unetpp.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "80a5c7e29780bea4679f75ae44eef07757569bd3"
+    },
+    {
+      "model": "unetpp_no_ds",
+      "mode": "2d",
+      "width": 8,
+      "loss": "bce_dice",
+      "tag": "unetpp_no_ds",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 2,
+      "lr": 0.001,
+      "seed": 2026,
+      "stage": 3,
+      "threshold": 0.7,
+      "selected_epoch": 11,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 140739,
+      "elapsed_seconds": 81.35707973299986,
+      "peak_cuda_bytes": 54110208,
+      "checkpoint": "03_unetpp_no_ds.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "80a5c7e29780bea4679f75ae44eef07757569bd3"
+    },
+    {
+      "model": "resunet",
+      "mode": "2d",
+      "width": 12,
+      "loss": "bce_dice",
+      "tag": "resunet",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 2,
+      "lr": 0.001,
+      "seed": 2026,
+      "stage": 3,
+      "threshold": 0.3,
+      "selected_epoch": 11,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 290557,
+      "elapsed_seconds": 81.10437197099964,
+      "peak_cuda_bytes": 67655168,
+      "checkpoint": "03_resunet.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "80a5c7e29780bea4679f75ae44eef07757569bd3"
+    },
+    {
+      "model": "attention_unet",
+      "mode": "2d",
+      "width": 12,
+      "loss": "bce_dice",
+      "tag": "attention_unet",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 2,
+      "lr": 0.001,
+      "seed": 2026,
+      "stage": 3,
+      "threshold": 0.5,
+      "selected_epoch": 11,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 279826,
+      "elapsed_seconds": 85.6500540080001,
+      "peak_cuda_bytes": 67594240,
+      "checkpoint": "03_attention_unet.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "80a5c7e29780bea4679f75ae44eef07757569bd3"
+    },
+    {
+      "model": "resunetpp",
+      "mode": "2d",
+      "width": 12,
+      "loss": "bce_dice",
+      "tag": "resunetpp",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 2,
+      "lr": 0.001,
+      "seed": 2026,
+      "stage": 3,
+      "threshold": 0.7,
+      "selected_epoch": 11,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 580048,
+      "elapsed_seconds": 94.79224157099998,
+      "peak_cuda_bytes": 95688704,
+      "checkpoint": "03_resunetpp.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "80a5c7e29780bea4679f75ae44eef07757569bd3"
+    },
+    {
+      "model": "resunetpp_no_aspp",
+      "mode": "2d",
+      "width": 12,
+      "loss": "bce_dice",
+      "tag": "resunetpp_no_aspp",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 2,
+      "lr": 0.001,
+      "seed": 2026,
+      "stage": 3,
+      "threshold": 0.7,
+      "selected_epoch": 11,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 303184,
+      "elapsed_seconds": 94.06060270399985,
+      "peak_cuda_bytes": 91256832,
+      "checkpoint": "03_resunetpp_no_aspp.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "80a5c7e29780bea4679f75ae44eef07757569bd3"
+    },
+    {
+      "model": "unet",
+      "mode": "2d",
+      "width": 12,
+      "loss": "bce_dice",
+      "tag": "unet_2d",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 1,
+      "lr": 0.001,
+      "seed": 2026,
+      "stage": 4,
+      "threshold": 0.5,
+      "selected_epoch": 1,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 275161,
+      "elapsed_seconds": 52.90730868599985,
+      "peak_cuda_bytes": 64608256,
+      "checkpoint": "04_unet_2d.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "80a5c7e29780bea4679f75ae44eef07757569bd3"
+    },
+    {
+      "model": "unet",
+      "mode": "25d",
+      "width": 12,
+      "loss": "bce_dice",
+      "tag": "unet_25d",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 1,
+      "lr": 0.001,
+      "seed": 2026,
+      "stage": 4,
+      "threshold": 0.5,
+      "selected_epoch": 12,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 275377,
+      "elapsed_seconds": 89.01101147300051,
+      "peak_cuda_bytes": 66316288,
+      "checkpoint": "04_unet_25d.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "80a5c7e29780bea4679f75ae44eef07757569bd3"
+    },
+    {
+      "model": "unet",
+      "mode": "3d",
+      "width": 8,
+      "loss": "bce_dice",
+      "tag": "unet_3d",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 1,
+      "lr": 0.001,
+      "seed": 2026,
+      "stage": 4,
+      "threshold": 0.7,
+      "selected_epoch": 11,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 365889,
+      "elapsed_seconds": 92.16316354900027,
+      "peak_cuda_bytes": 95559680,
+      "checkpoint": "04_unet_3d.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "80a5c7e29780bea4679f75ae44eef07757569bd3"
+    },
+    {
+      "model": "unet",
+      "mode": "3d",
+      "width": 8,
+      "loss": "bce_dice",
+      "tag": "cnn_3d_reference",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 1,
+      "lr": 0.001,
+      "seed": 2026,
+      "precision": "fp32",
+      "max_grad_norm": 1.0,
+      "stage": 5,
+      "threshold": 0.4,
+      "selected_epoch": 1,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 365889,
+      "elapsed_seconds": 119.24910081899998,
+      "peak_cuda_bytes": 116103680,
+      "checkpoint": "05_cnn_3d_reference.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "189a0e2655db98784b2108ce8bb6d156b98486a0"
+    },
+    {
+      "model": "unetr",
+      "mode": "3d",
+      "width": 12,
+      "loss": "bce_dice",
+      "tag": "unetr",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 1,
+      "lr": 0.001,
+      "seed": 2026,
+      "precision": "fp32",
+      "max_grad_norm": 1.0,
+      "stage": 5,
+      "threshold": 0.4,
+      "selected_epoch": 7,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 6968489,
+      "elapsed_seconds": 157.29665941599887,
+      "peak_cuda_bytes": 218832896,
+      "checkpoint": "05_unetr.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "189a0e2655db98784b2108ce8bb6d156b98486a0"
+    },
+    {
+      "model": "swin_unetr",
+      "mode": "3d",
+      "width": 12,
+      "loss": "bce_dice",
+      "tag": "swin_unetr",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 1,
+      "lr": 0.001,
+      "seed": 2026,
+      "precision": "fp32",
+      "max_grad_norm": 1.0,
+      "stage": 5,
+      "threshold": 0.6,
+      "selected_epoch": 11,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 3748864,
+      "elapsed_seconds": 178.44335835900165,
+      "peak_cuda_bytes": 225401344,
+      "checkpoint": "05_swin_unetr.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "189a0e2655db98784b2108ce8bb6d156b98486a0"
+    },
+    {
+      "model": "hybrid3d",
+      "mode": "3d",
+      "width": 12,
+      "loss": "bce_dice",
+      "tag": "hybrid3d",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 1,
+      "lr": 0.001,
+      "seed": 2026,
+      "precision": "fp32",
+      "max_grad_norm": 1.0,
+      "stage": 5,
+      "threshold": 0.4,
+      "selected_epoch": 1,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 105625,
+      "elapsed_seconds": 139.8099989020011,
+      "peak_cuda_bytes": 168240128,
+      "checkpoint": "05_hybrid3d.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "189a0e2655db98784b2108ce8bb6d156b98486a0"
+    },
+    {
+      "model": "unet",
+      "mode": "2d",
+      "width": 12,
+      "loss": "dice",
+      "tag": "loss_dice",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 2,
+      "lr": 0.001,
+      "seed": 2026,
+      "stage": 7,
+      "threshold": 0.7,
+      "selected_epoch": 11,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 275161,
+      "elapsed_seconds": 83.06886845200006,
+      "peak_cuda_bytes": 61273600,
+      "checkpoint": "07_loss_dice.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "c6e38461224827b7ebf1e90b2f50cd7a64c1619f"
+    },
+    {
+      "model": "unet",
+      "mode": "2d",
+      "width": 12,
+      "loss": "tversky",
+      "tag": "loss_tversky",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 2,
+      "lr": 0.001,
+      "seed": 2026,
+      "stage": 7,
+      "threshold": 0.7,
+      "selected_epoch": 11,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 275161,
+      "elapsed_seconds": 84.37398160899988,
+      "peak_cuda_bytes": 61273600,
+      "checkpoint": "07_loss_tversky.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "c6e38461224827b7ebf1e90b2f50cd7a64c1619f"
+    },
+    {
+      "model": "unet",
+      "mode": "2d",
+      "width": 12,
+      "loss": "focal",
+      "tag": "loss_focal",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 2,
+      "lr": 0.001,
+      "seed": 2026,
+      "stage": 7,
+      "threshold": 0.4,
+      "selected_epoch": 1,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 275161,
+      "elapsed_seconds": 87.12753699600012,
+      "peak_cuda_bytes": 61273600,
+      "checkpoint": "07_loss_focal.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "c6e38461224827b7ebf1e90b2f50cd7a64c1619f"
+    },
+    {
+      "model": "unet",
+      "mode": "2d",
+      "width": 12,
+      "loss": "boundary",
+      "tag": "loss_boundary",
+      "patch": [
+        32,
+        64,
+        64
+      ],
+      "epochs": 12,
+      "steps": 80,
+      "batch": 2,
+      "lr": 0.001,
+      "seed": 2026,
+      "stage": 7,
+      "threshold": 0.5,
+      "selected_epoch": 12,
+      "source": "MSD_Task09_Spleen",
+      "grid": [
+        64,
+        128,
+        128
+      ],
+      "case_assignments": [
+        {
+          "case_id": "spleen_10",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_12",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_13",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_14",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_16",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_17",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_18",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_19",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_2",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_20",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_21",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_22",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_24",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_25",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_26",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_27",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_28",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_29",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_3",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_31",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_32",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_33",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_38",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_40",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_41",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_44",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_45",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_46",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_47",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_49",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_52",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_53",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_56",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_59",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_6",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_60",
+          "split": "validation"
+        },
+        {
+          "case_id": "spleen_61",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_62",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_63",
+          "split": "test"
+        },
+        {
+          "case_id": "spleen_8",
+          "split": "train"
+        },
+        {
+          "case_id": "spleen_9",
+          "split": "train"
+        }
+      ],
+      "parameters": 275161,
+      "elapsed_seconds": 79.12188628100012,
+      "peak_cuda_bytes": 61273600,
+      "checkpoint": "07_loss_boundary.pt",
+      "torch_version": "2.14.1+cu130",
+      "numpy_version": "2.4.6",
+      "git_commit": "c6e38461224827b7ebf1e90b2f50cd7a64c1619f"
+    }
+  ],
+  "classical": "watershed",
+  "baseline": "02_unet",
+  "failure_dice": 0.6,
+  "shift": "contrast_noise"
+}
