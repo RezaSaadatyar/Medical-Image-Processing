@@ -17,6 +17,7 @@ from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
 from detection_reporting import optimizer_for
 import matplotlib.pyplot as plt
+from core.training_config import training_identity_options
 
 
 # ========================= 01. Coordinate Foundations ========================
@@ -280,22 +281,29 @@ def fit_spatial(model, train_x, train_y, val_x, val_y, loss, device,
     amp=bool(cfg.get("mixed_precision",False) and torch.device(device).type=="cuda")
     scaler=torch.amp.GradScaler("cuda",enabled=amp)
     callbacks=list(cfg.get("callbacks",[]))
-    if cfg.get("preview_every",1):
-        callbacks.append(PredictionVisualizer(lambda m,e:preview_spatial(m,val_x,val_y,device,kind,e,
-            output_dir/f"{stage:02d}_{tag}_preview_{e:03d}.png" if output_dir is not None else None,tag),
-            cfg.get("preview_every",1)))
+    from core.training_config import preview_examples, preview_path
+    indices, figure_dir = preview_examples(len(val_x), cfg, output_dir)
+    if indices:
+        def preview(candidate, epoch):
+            for index in indices:
+                path = preview_path(figure_dir, f"{stage:02d}_{tag}", epoch,
+                                    index=index if len(indices) > 1 else None)
+                preview_spatial(candidate, val_x[index:index+1], val_y[index:index+1],
+                                device, kind, epoch, path, tag)
+
+        callbacks.append(PredictionVisualizer(preview, cfg.get("preview_every", 1)))
     def fingerprint(a):
         a=np.ascontiguousarray(a);return (list(a.shape),str(a.dtype),sha256(a.tobytes()).hexdigest())
     config=dict(tag=tag,kind=kind,model=type(model).__name__,architecture=model.configuration,
                 data=[fingerprint(a) for a in (train_x,train_y,val_x,val_y)],loss=loss_id or getattr(loss,"__name__",repr(loss)),
                 batch=batch,seed=seed,device=str(device),torch=str(torch.__version__),metrics=names,
-                options={k:v for k,v in cfg.items() if k not in {"epochs","resume_training","callbacks","checkpoint_every","checkpoint_keep","verbose"}})
+                options=training_identity_options(cfg))
     path=Path(checkpoint_dir)/f"{tag}.latest.pt" if checkpoint_dir is not None else None
     session=EpochSession(model,opt,np.random.default_rng(seed),path,config,monitor="val_loss",mode="min",
         log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
         resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
         reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",1),
-        scaler=scaler,verbose=cfg.get("verbose",True),loaders=(loader,train_eval,val), csv_logger=cfg.get("csv_logger", True), experiment_name=tag)
+        scaler=scaler,verbose=cfg.get("verbose",True),loaders=(loader,train_eval,val), csv_logger=cfg.get("csv_logger", True), experiment_name=tag, settings=cfg)
     def evaluate(items):
         model.eval(); totals={n:0. for n in names};total=seen=0
         with torch.no_grad():

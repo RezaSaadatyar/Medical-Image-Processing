@@ -26,6 +26,7 @@ from detection_reporting import metric_names, detection_metrics, optimizer_for, 
 from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save, capture_rng, restore_rng
+from core.training_config import training_identity_options
 
 # =================== 01. Torchvision Detector Definitions ====================
 def _freeze_backbone_norms(module):
@@ -209,23 +210,30 @@ def fit_detector(name, cache, train_rows, val_rows, device, *, options=None, out
             restore_rng(state,[val_loader])
     callbacks=list(cfg.get("callbacks",[]))
     threshold=cfg.get("metric_threshold",.5)
-    if cfg.get("preview_every",1):
-        sample=val_rows[0]
-        def preview(candidate,epoch):
-            loader=make_loader(cache,[sample],1)
-            preview_boxes(cache,sample,predict(loader)[0],threshold=threshold,title=f"{name} | epoch {epoch}",
-                path=output_dir/f"{stage:02d}_{name}_preview_{epoch:03d}.png" if output_dir is not None else None)
-        callbacks.append(PredictionVisualizer(preview,cfg.get("preview_every",1)))
+    from core.training_config import preview_examples, preview_path
+    indices, figure_dir = preview_examples(len(val_rows), cfg, output_dir)
+    if indices:
+        samples = [val_rows[index] for index in indices]
+
+        def preview(candidate, epoch):
+            predictions = predict(make_loader(cache, samples, 1))
+            for index, sample, prediction in zip(indices, samples, predictions, strict=True):
+                path = preview_path(figure_dir, f"{stage:02d}_{name}", epoch,
+                                    index=index if len(indices) > 1 else None)
+                preview_boxes(cache, sample, prediction, threshold=threshold,
+                              title=f"{name} | Validation | epoch {epoch}", path=path)
+
+        callbacks.append(PredictionVisualizer(preview, cfg.get("preview_every", 1)))
     identity=dict(model=name,protocol=protocol(),revision=revision,
         train=train_rows,val=val_rows,device=str(device),torch=str(torch.__version__),
-        options={k:v for k,v in cfg.items() if k not in {"epochs","resume_training","callbacks","checkpoint_keep","checkpoint_every","verbose"}},
+        options=training_identity_options(cfg),
         metrics=names)
     session=EpochSession(model,optimiser,rng,cache/"checkpoints"/f"{name}.latest.pt",identity,
         monitor="val_ap_50_95",log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
         resume=cfg.get("resume_training",False),callbacks=callbacks,
         early_stopping=cfg.get("early_stopping"),reduce_lr=cfg.get("reduce_lr"),
         save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",1),scaler=scaler,
-        verbose=cfg.get("verbose",True),loaders=(train_loader,train_eval,val_loader), csv_logger=cfg.get("csv_logger", True), experiment_name=name)
+        verbose=cfg.get("verbose",True),loaders=(train_loader,train_eval,val_loader), csv_logger=cfg.get("csv_logger", True), experiment_name=name, settings=cfg)
     for epoch in session.epochs(epochs):
         model.train();started=perf_counter();loss_sum=0.;seen=0
         for images,targets in train_loader:
