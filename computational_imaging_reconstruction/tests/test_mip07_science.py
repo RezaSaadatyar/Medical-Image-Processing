@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'code'/'src'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'python_modules'))
 from mip07_common import phantom, independent_ids, fidelity, relative_residual
 from mip07_operators import (blur_operator, adjoint_error, gradient_error,
                              nonlinear_counts, count_gradient, poisson_nll,
@@ -198,3 +199,13 @@ def test_stage_output_replacement_and_provenance(tmp_path):
     assert meta['source']=='synthetic' and meta['clinical_validation'] is False and meta['schema_version']=='1.0'
     assert meta['units']=='dimensionless' and 'numpy' in meta['package_versions']
     assert not list(tmp_path.glob('*.tmp'))
+
+
+
+def test_configurable_reconstruction_contracts():
+    from mip07_training import metric_names, image_metrics
+    assert metric_names({"metrics":[]}, ("rmse","ssim"), "rmse")==["rmse"]
+    with pytest.raises(ValueError): metric_names({"metrics":["accuracy"]}, ("rmse",), "rmse")
+    assert image_metrics(np.ones((8,8)), -np.ones((8,8)))["rmse"]==2
+    model=RestorationNet(width=8,depth=3,normalization="group",dropout=.1)
+    assert model(torch.zeros(2,1,32,32)).shape==(2,1,32,32)

@@ -54,3 +54,58 @@ Learning dependencies are not file dependencies. The current modules implement i
 ## 6. Interpretation and Scope
 
 An adjoint is not an inverse, a small observed residual does not constrain the null space, and a realistic-looking generated image does not establish patient-specific truth. CT transmission, PET emission, phase, spectral decomposition, image-domain restoration and geometry require distinct physical assumptions. The synthetic single-chamber model is not a four-chamber digital twin; the offline acquisition programme does not control hardware. Clinical reconstruction, calibration, independent lesion validation, actual low-field transfer, high-capacity nonlinear solvers and external generalisation remain outside the current evidence. The repository [MIT code licence](../LICENSE) does not override dataset or model licences.
+
+
+## Reusable training configuration and resume (refactored)
+
+Stages 04–07 use the shared repository `core.epoch_session` lifecycle via
+[`mip07_training.py`](code/src/mip07_training.py). Edit `TRAINING` and
+`MODEL_OVERRIDES` in the setup cell, rather than rewriting the training loop.
+For example in stage 04:
+
+```python
+MODEL_OVERRIDES = {
+    "04_restoration": {
+        "epochs": 10, "lr": 0.001, "batch": 8,
+        "model_kwargs": {"width": 24, "depth": 3, "normalization": "group", "dropout": 0.1},
+        "metrics": ["rmse", "ssim", "psnr"],
+        "loss": "mae",
+        "early_stopping": {"patience": 4},
+        "reduce_lr": {"factor": 0.5, "patience": 2},
+    }
+}
+```
+
+Each model has its own configuration: restoration uses image fidelity metrics;
+supervised unrolled MRI also measures data residual; SSDU-inspired monitoring
+uses only held-out acquired measurements and data residual, never reference
+images for development selection. Generative models report diagnostics of
+diversity, nearest-training distance, intensity and range (not clinical quality
+or privacy guarantees), with GAN discriminator and generator objectives
+separate. Geometry uses Dice, unobserved voxel error and Brier score. A primary
+task metric is always logged in addition to loss. Validation is independent;
+the existing held-out test protocol remains in the final evaluation cells.
+Every trainable method has epoch logs, CSV and dynamic history plots, and
+fixed development sample previews before and during training. Existing test
+tables and visualisations retain their task-specific meaning.
+
+Set `resume_training=True` for a matching method only, keeping the data,
+architecture, objective and callback configuration identical. Set a larger
+`epochs` total if desired. Latest checkpoints preserve model, optimizer(s),
+scaler, callback/history and RNG states; retained epoch checkpoints are local
+under `MEDICAL_IMAGE_CACHE/mip07_refactored/checkpoints` (default
+`/content/medical_image_cache`). This is trusted local, epoch-boundary resume,
+not mid-epoch resume; use persistent storage before Colab disconnects. The
+selected evaluation weights are separate from the latest state. GAN stores both
+optimizers and, like linear exact equilibrium, retains the final fixed-budget
+model; early stopping is not appropriate to that original protocol. AMP is
+opt-in for supported real-valued loops, not complex MRI/equilibrium or GAN.
+Batch normalization in a generative MLP requires batches with more than one
+sample; use layer normalization for arbitrary batch sizes.
+
+Stages 01–03 and 08 are numerical/decision algorithms, not neural training:
+their editable solver/acquisition parameters and iteration/action traces are
+retained. They do not manufacture training epochs or validation selection;
+an interrupted classical solver must be restarted. No models, tests or
+notebooks were executed during this source refactor; research results remain
+pending future execution.

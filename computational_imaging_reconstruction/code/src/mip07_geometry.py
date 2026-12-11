@@ -72,11 +72,13 @@ def geometry_metrics(ref,pred,observed,affine):
 
 
 # ============================= 08. Completionnet =============================
+from mip07_training import conv_layers, fit_task, optimizer_for, metric_names, average, preview_image
+
 class CompletionNet(nn.Module):
     """Condition on sparse occupancy, observation mask and periodic phase."""
-    def __init__(self,latent=0):
+    def __init__(self,latent=0,channels=(12,12),normalization="none",dropout=0.):
         super().__init__(); self.latent=latent
-        self.net=nn.Sequential(nn.Conv3d(4+latent,12,3,padding=1),nn.ReLU(),nn.Conv3d(12,12,3,padding=1),nn.ReLU(),nn.Conv3d(12,1,3,padding=1))
+        self.net=conv_layers(4+latent,1,channels,dim=3,normalization=normalization,dropout=dropout)
     def forward(self,sparse,observed,phase,z=None):
         phase=phase.reshape(-1,1,1,1,1); spatial=sparse.shape[2:]
         parts=[sparse,observed,torch.sin(2*torch.pi*phase).expand(-1,1,*spatial),torch.cos(2*torch.pi*phase).expand(-1,1,*spatial)]
@@ -88,15 +90,15 @@ class CompletionNet(nn.Module):
 
 # ========================== 09. Conditionalshapevae ==========================
 class ConditionalShapeVAE(nn.Module):
-    def __init__(self,latent=4):
-        super().__init__(); self.latent=latent
+    def __init__(self,latent=4,channels=(12,12),normalization="none",dropout=0.,kl_weight=.01):
+        super().__init__(); self.latent=latent;self.kl_weight=kl_weight
         self.encoder=nn.Sequential(nn.Conv3d(3,8,3,padding=1),nn.ReLU(),nn.AdaptiveAvgPool3d(2),nn.Flatten(),nn.Linear(64,2*latent))
-        self.decoder=CompletionNet(latent)
+        self.decoder=CompletionNet(latent,channels,normalization,dropout)
     def loss(self,s,o,p,truth):
         mu,lv=self.encoder(torch.cat([s,o,truth],1)).chunk(2,1); lv=lv.clamp(-10,8)
         z=mu+torch.exp(.5*lv)*torch.randn_like(mu); logits=self.decoder(s,o,p,z)
         unknown=~o.bool(); recon=nn.functional.binary_cross_entropy_with_logits(logits[unknown],truth[unknown]); kl=-.5*(1+lv-mu.square()-lv.exp()).sum(1).mean()
-        return recon+.01*kl
+        return recon+self.kl_weight*kl
     def sample(self,s,o,p):
         z=torch.randn(len(s),self.latent,device=s.device)
         return torch.where(o.bool(),s,torch.sigmoid(self.decoder(s,o,p,z)))
@@ -123,3 +125,35 @@ def warp_mask_scaling(mask,phase_from,phase_to):
     scale=float(phase_scale(phase_to)/phase_scale(phase_from))
     centre=(np.asarray(mask.shape)-1)/2
     return affine_transform(mask.astype(float),np.eye(3)/scale,offset=centre-centre/scale,order=0,mode='constant')>=.5
+
+
+def fit_completion(model,train,val,tensors,device,*,options=None,epochs=4,seed=2026,checkpoint=None,output_dir=None,tag="07_completion"):
+    cfg=dict(options or {});model.to(device);opt=optimizer_for(model.parameters(),cfg)
+    names=metric_names(cfg,("dice","unobserved_error","unknown_brier"),"dice")
+    generative=isinstance(model,ConditionalShapeVAE)
+    def loss(item):
+        s,o,d,p=tensors(item)
+        if generative:return model.loss(s,o,p,d)
+        unknown=~o.bool();return nn.functional.binary_cross_entropy_with_logits(model(s,o,p)[unknown],d[unknown])
+    def prediction(item):
+        s,o,d,p=tensors(item)
+        if generative:
+            z=torch.randn(1,model.latent,device=device).repeat(len(p),1)
+            prob=torch.where(o.bool(),s,model.decoder(s,o,p,z).sigmoid())
+        else:prob=torch.where(o.bool(),s,model(s,o,p).sigmoid())
+        return s,o,d,prob
+    def train_epoch(update,epoch,rng):return np.mean([update(lambda:loss(train[i])) for i in rng.permutation(len(train))])
+    def evaluate(split):
+        items=train if split=="train" else val;rows=[];losses=[]
+        for item in items:
+            losses.append(float(loss(item)));s,o,d,prob=prediction(item)
+            a=d.bool();b=prob>=.5;unknown=~o.bool()
+            rows.append(dict(dice=float(2*(a&b).sum()/(a.sum()+b.sum()).clamp_min(1)),
+                unobserved_error=float((a[unknown]!=b[unknown]).float().mean()),
+                unknown_brier=float((prob[unknown]-d[unknown]).square().mean())))
+        return np.mean(losses),average(rows)
+    def preview(m,epoch):
+        with torch.no_grad():s,o,d,prob=prediction(val[0])
+        k=s.shape[-3]//2
+        preview_image([a[0,0,k].cpu().numpy() for a in (s,d,prob)],["Sparse","Reference","Prediction"],output_dir/f"{tag}_preview_{epoch:03d}.png" if output_dir else None)
+    return fit_task(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[train,val],names=names,epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview)

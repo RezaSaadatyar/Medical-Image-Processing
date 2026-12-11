@@ -5,6 +5,7 @@ from scipy.ndimage import gaussian_filter
 import torch
 from torch import nn
 from mip07_mri import fft2,ifft2
+from mip07_training import fit_task, optimizer_for, metric_names, image_metrics, average, preview_image, conv_layers
 
 
 # =============================== 01. Torch Fft ===============================
@@ -32,15 +33,15 @@ def complex_image(x): return torch.complex(x[:,0],x[:,1])
 # ============================== 07. Unrolledmri ==============================
 class UnrolledMRI(nn.Module):
     """Finite-depth learned prior and explicit gradient data step; not DEQ."""
-    def __init__(self,steps=4,width=12):
-        super().__init__(); self.steps=steps
-        self.prior=nn.ModuleList([nn.Sequential(nn.Conv2d(2,width,3,padding=1),nn.ReLU(),nn.Conv2d(width,2,3,padding=1)) for _ in range(steps)])
+    def __init__(self,steps=4,width=12,channels=None,normalization="none",dropout=0.,prior_scale=.1):
+        super().__init__(); self.steps=steps;self.prior_scale=prior_scale
+        self.prior=nn.ModuleList([conv_layers(2,2,channels or [width],normalization=normalization,dropout=dropout) for _ in range(steps)])
         self.step_logits=nn.Parameter(torch.zeros(steps))
     def forward(self,y,s,m):
         x=adjoint(y,s,m)
         for i,net in enumerate(self.prior):
             x=x-torch.sigmoid(self.step_logits[i])*adjoint(encode(x,s,m)-y,s,m)
-            x=x+0.1*complex_image(net(channels(x)))
+            x=x+self.prior_scale*complex_image(net(channels(x)))
         return x
 
 
@@ -77,9 +78,11 @@ class ContractiveEquilibrium(nn.Module):
     Trainable a in (0,0.9); implicit solution is diagonal in the Fourier basis.
     The differentiable exact solution avoids pretending finite unrolling is DEQ.
     """
-    def __init__(self):
-        super().__init__(); self.logit=nn.Parameter(torch.tensor(0.))
-    def coefficient(self): return .9*torch.sigmoid(self.logit)
+    def __init__(self,max_coefficient=.9):
+        super().__init__();
+        if not 0<max_coefficient<1:raise ValueError("Coefficient must be contractive")
+        self.max_coefficient=max_coefficient; self.logit=nn.Parameter(torch.tensor(0.))
+    def coefficient(self): return self.max_coefficient*torch.sigmoid(self.logit)
     def forward(self,b):
         a=self.coefficient(); ny,nx=b.shape[-2:]
         ky=2*torch.pi*torch.fft.fftfreq(ny,device=b.device)[:,None]
@@ -100,29 +103,54 @@ def gaussian_posterior(matrix,y,noise_std,prior_std,draws=128,seed=0):
 
 
 # ============================= 12. Fit Unrolled ==============================
-def fit_unrolled(model,train,val,epochs=5,device='cpu',seed=2026,self_supervised=False):
-    import copy
-    model.to(device); optimizer=torch.optim.Adam(model.parameters(),lr=.001); best=float('inf'); state=None; log=[]
-    generator=np.random.default_rng(seed)
-    def loss(item):
+def fit_unrolled(model,train,val,epochs=5,device="cpu",seed=2026,self_supervised=False,*,options=None,checkpoint=None,output_dir=None,tag="05_unrolled"):
+    cfg=dict(options or {});model.to(device);opt=optimizer_for(model.parameters(),cfg)
+    if cfg.get("loss","mse") not in (("mse",) if self_supervised else ("mse","mae")):raise ValueError("Unsupported objective for reconstruction protocol")
+    allowed=("heldout_mse","measurement_residual") if self_supervised else ("rmse","nmse","psnr","ssim","gradient_rmse","measurement_residual")
+    names=metric_names(cfg,allowed,"heldout_mse" if self_supervised else "rmse")
+    def evaluate_item(item):
         y,s,m,target,held_y,held_m=[t.to(device) for t in item]
         x=model(y[None],s[None],m[None])[0]
         if self_supervised:
-            if torch.any(m & held_m): raise ValueError('Measurement partition overlap')
+            if torch.any(m & held_m):raise ValueError("Measurement partition overlap")
             delta=encode(x[None],s[None],held_m[None])[0]-held_y
-            return (delta.abs()**2).sum()/(held_m.sum()*s.shape[0]).clamp_min(1)
-        return ((x-target).abs()**2).mean()
-    for epoch in range(epochs):
-        model.train(); train_losses=[]
-        for i in generator.permutation(len(train)):
-            optimizer.zero_grad(); l=loss(train[i]); l.backward(); optimizer.step(); train_losses.append(float(l.detach()))
-        model.eval()
-        with torch.no_grad(): score=np.mean([float(loss(v)) for v in val])
-        log.append(dict(epoch=epoch+1,train_loss=float(np.mean(train_losses)),validation_loss=float(score)))
-        if score<best: best=score; state=copy.deepcopy(model.state_dict())
-    if state is None: raise RuntimeError('No finite checkpoint')
-    model.load_state_dict(state); return log
+            loss=delta.abs().square().sum()/(held_m.sum()*s.shape[0]).clamp_min(1)
+        else:
+            error=(x-target).abs()
+            loss=error.square().mean() if cfg.get("loss","mse")=="mse" else error.mean()
+        return loss,x
+    def train_epoch(update,epoch,rng):return np.mean([update(lambda:evaluate_item(train[i])[0]) for i in rng.permutation(len(train))])
+    def evaluate(split):
+        items=train if split=="train" else val;logs=[];losses=[]
+        for item in items:
+            loss,x=evaluate_item(item);losses.append(float(loss))
+            y,s,m,target,_,_=[t.to(device) for t in item]
+            res=(encode(x[None],s[None],m[None])[0]-y).norm()/y.norm().clamp_min(1e-12)
+            row={"heldout_mse":float(loss)} if self_supervised else image_metrics(target.cpu().numpy(),x.cpu().numpy())
+            logs.append(dict(row,measurement_residual=float(res)))
+        return np.mean(losses),average(logs)
+    def preview(m,epoch):
+        m.eval();item=val[0];y,s,mask,target,*_=[t.to(device) for t in item]
+        with torch.no_grad():_,x=evaluate_item(item);base=adjoint(y[None],s[None],mask[None])[0]
+        panels=[base.cpu().numpy(),x.cpu().numpy()];labels=["Acquired adjoint","Prediction"]
+        if not self_supervised:panels.insert(1,target.cpu().numpy());labels.insert(1,"Reference")
+        preview_image(panels,labels,output_dir/f"{tag}_preview_{epoch:03d}.png" if output_dir else None)
+    return fit_task(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[[[t for j,t in enumerate(item) if j!=3] for item in group] for group in (train,val)] if self_supervised else [train,val],names=names,epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview,amp_safe=False)
 
+def fit_equilibrium(model,train,val,device="cpu",epochs=15,seed=2026,*,options=None,checkpoint=None,output_dir=None):
+    cfg=dict(options or {});model.to(device);opt=optimizer_for(model.parameters(),cfg,.02)
+    names=metric_names(cfg,("rmse","nmse","psnr","ssim","gradient_rmse"),"rmse")
+    def objective(items):
+        return sum((model(b.to(device))-target.to(device)).abs().square().mean() for b,target in items)/len(items)
+    def train_epoch(update,epoch,rng):return update(lambda:objective(train))
+    def evaluate(split):
+        items=train if split=="train" else val
+        return float(objective(items)),average([image_metrics(t.cpu().numpy(),model(b.to(device)).cpu().numpy()) for b,t in items])
+    def preview(m,epoch):
+        b,t=val[0];m.eval()
+        with torch.no_grad():p=m(b.to(device)).cpu().numpy()
+        preview_image([b.cpu().numpy(),t.cpu().numpy(),p],["Adjoint","Reference","Equilibrium"],output_dir/f"05_equilibrium_preview_{epoch:03d}.png" if output_dir else None)
+    return fit_task(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[train,val],names=names,epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview,fixed_budget=True,amp_safe=False)
 
 # ======================== 13. Implicitmriequilibrium =========================
 class ImplicitMRIEquilibrium(nn.Module):
@@ -174,3 +202,4 @@ class ImplicitMRIEquilibrium(nn.Module):
             raise RuntimeError('Equilibrium backward solver did not meet tolerance')
         out.register_hook(implicit_vjp)
         return out
+

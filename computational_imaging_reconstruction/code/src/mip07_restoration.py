@@ -5,6 +5,8 @@ from scipy.ndimage import gaussian_filter, zoom, median_filter
 from skimage.restoration import denoise_bilateral, denoise_nl_means, denoise_tv_chambolle
 import torch
 from torch import nn
+from pathlib import Path
+from mip07_training import fit_task, optimizer_for, metric_names, image_metrics, average, preview_image, norm
 
 
 # ================================ 01. Degrade ================================
@@ -31,19 +33,28 @@ def wiener_periodic(y,sigma=1.,lam=.01):
 
 
 # =============================== 04. Classical ===============================
-def classical(z,shape):
+def classical(z,shape,*,gaussian_sigma=1.,median_size=3,bilateral_color=.06,bilateral_spatial=2,nlm_h=.06,tv_weight=.04,wiener_sigma=1.,wiener_lambda=.01):
     up=interpolate(z,shape)
-    return {'bicubic':up,'gaussian':gaussian_filter(up,1), 'median':median_filter(up,3),
-            'bilateral':denoise_bilateral(up,sigma_color=.06,sigma_spatial=2,channel_axis=None),
-            'nlm':denoise_nl_means(up,h=.06,fast_mode=True,channel_axis=None),
-            'tv':denoise_tv_chambolle(up,weight=.04),'wiener_proxy':wiener_periodic(up)}
+    return {'bicubic':up,'gaussian':gaussian_filter(up,gaussian_sigma), 'median':median_filter(up,median_size),
+            'bilateral':denoise_bilateral(up,sigma_color=bilateral_color,sigma_spatial=bilateral_spatial,channel_axis=None),
+            'nlm':denoise_nl_means(up,h=nlm_h,fast_mode=True,channel_axis=None),
+            'tv':denoise_tv_chambolle(up,weight=tv_weight),'wiener_proxy':wiener_periodic(up,wiener_sigma,wiener_lambda)}
 
 
 # ============================ 05. Restorationnet =============================
 class RestorationNet(nn.Module):
     """Small residual encoder–decoder with a spatial skip, input N,1,H,W."""
-    def __init__(self,width=16):
-        super().__init__(); self.enc=nn.Sequential(nn.Conv2d(1,width,3,padding=1),nn.ReLU(),nn.Conv2d(width,width,3,padding=1),nn.ReLU())
+    def __init__(self,width=16,depth=2,normalization="none",dropout=0.):
+        super().__init__()
+        layers=[];cin=1
+        for _ in range(depth):
+            layers.append(nn.Conv2d(cin,width,3,padding=1))
+            if normalization!="none":layers.append(norm(width,2,normalization))
+            layers.append(nn.ReLU())
+            if dropout:layers.append(nn.Dropout2d(dropout))
+            cin=width
+        if depth<1:raise ValueError("depth must be positive.")
+        self.enc=nn.Sequential(*layers)
         self.mid=nn.Sequential(nn.AvgPool2d(2),nn.Conv2d(width,2*width,3,padding=1),nn.ReLU(),nn.ConvTranspose2d(2*width,width,2,stride=2),nn.ReLU())
         self.out=nn.Conv2d(2*width,1,3,padding=1)
     def forward(self,x):
@@ -51,19 +62,21 @@ class RestorationNet(nn.Module):
 
 
 # ============================= 06. Fit Regressor =============================
-def fit_regressor(model,train,val,epochs=5,batch=8,seed=2026,device='cpu'):
-    """Validation-selected state; no test tensors in training."""
-    import copy
-    x,y=train; vx,vy=val; model.to(device)
-    optimiser=torch.optim.Adam(model.parameters(),lr=1e-3); best=np.inf; state=None; logs=[]
-    gen=torch.Generator().manual_seed(seed)
-    for epoch in range(epochs):
-        model.train(); losses=[]
-        for ids in torch.randperm(len(x),generator=gen).split(batch):
-            optimiser.zero_grad(); loss=nn.functional.mse_loss(model(x[ids].to(device)),y[ids].to(device)); loss.backward(); optimiser.step(); losses.append(float(loss.detach()))
-        model.eval()
-        with torch.no_grad(): score=float(nn.functional.mse_loss(model(vx.to(device)),vy.to(device)))
-        logs.append(dict(epoch=epoch+1,train_mse=np.mean(losses),validation_mse=score))
-        if score<best: best=score; state=copy.deepcopy(model.state_dict())
-    if state is None: raise RuntimeError('No finite validation checkpoint')
-    model.load_state_dict(state); return logs
+def fit_regressor(model,train,val,epochs=5,batch=8,seed=2026,device="cpu",*,options=None,checkpoint=None,output_dir=None,tag="restoration"):
+    cfg=dict(options or {});model.to(device)
+    opt=optimizer_for(model.parameters(),cfg)
+    names=metric_names(cfg,("rmse","nmse","psnr","ssim","gradient_rmse"),"rmse")
+    criterion={"mse":nn.MSELoss(),"mae":nn.L1Loss(),"smooth_l1":nn.SmoothL1Loss(beta=cfg.get("beta",1.))}[cfg.get("loss","mse")]
+    def train_epoch(update,epoch,rng):
+        x,y=train;gen=torch.Generator().manual_seed(seed+epoch-1)
+        return np.mean([update(lambda:criterion(model(x[ids].to(device)),y[ids].to(device))) for ids in torch.randperm(len(x),generator=gen).split(cfg.get("batch",batch))])
+    def evaluate(split):
+        x,y=train if split=="train" else val
+        pred=model(x.to(device));loss=float(criterion(pred,y.to(device)))
+        return loss,average([image_metrics(r[0],p[0]) for r,p in zip(y.cpu().numpy(),pred.cpu().numpy())])
+    def preview(m,epoch):
+        x,y=val;m.eval()
+        with torch.no_grad():p=m(x[:1].to(device))[0,0].cpu().numpy()
+        preview_image([x[0,0].numpy(),y[0,0].numpy(),p],["Input","Reference","Prediction"],output_dir/f"{tag}_preview_{epoch:03d}.png" if output_dir else None)
+    hist=fit_task(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[train,val],names=names,epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview)
+    return [dict(r,train_mse=r["train_loss"],validation_mse=r["val_loss"]) for r in hist] if cfg.get("loss","mse")=="mse" else hist
