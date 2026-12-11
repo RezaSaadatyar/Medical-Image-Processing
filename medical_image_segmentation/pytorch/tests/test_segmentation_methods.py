@@ -8,6 +8,7 @@ import pytest
 import torch
 
 STUDY = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(STUDY.parents[1] / "python_modules"))
 sys.path.insert(0, str(STUDY / "code" / "src"))
 from seg_data import phantom, spacing_zyx, prepare_manifest, validate_manifest
 from seg_metrics import binary_metrics, instance_metrics, probability_metrics
@@ -330,3 +331,4 @@ def test_volumetric_fp32_training_step(name):
     assert torch.isfinite(norm)
     optimizer.step()
     assert all(torch.isfinite(p).all() for p in model.parameters())
+

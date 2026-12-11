@@ -17,7 +17,10 @@ from torch.nn import functional as F
 from seg_models import UNet
 from seg_losses import loss_value
 from seg_metrics import binary_metrics,instance_metrics,match_instances
-from seg_training import seed_all
+from seg_training import seed_all, make_optimizer
+from core.epoch_session import EpochSession
+from core.callbacks import PredictionVisualizer
+from seg_reporting import preview_mask, average_metrics, metric_names
 from seg_data import grouped_case_split
 
 # =========== 01. Independent field images and instance annotations ===========
@@ -201,18 +204,43 @@ def radial_crop(image,labels,rng,size=256):
     valid=(y>0)&~np.isin(y,clipped[clipped>0])
     return x,y,valid
 
-def train_radial(train,val,device,epochs=5,seed=2026):
+def _field_session(model,opt,rng,train,val,config,options,tag,monitor,names,preview,extra=None):
+    options=dict(options or {})
+    folder=options.get("resume_dir")
+    path=Path(folder)/f"{tag}.latest.pt" if folder else None
+    callbacks=list(options.get("callbacks",()))
+    if options.get("preview_every",0):
+        callbacks.append(PredictionVisualizer(preview,options["preview_every"]))
+    fingerprints=[(i,sha256(np.ascontiguousarray(x).tobytes()).hexdigest(),
+                   sha256(np.ascontiguousarray(y).tobytes()).hexdigest()) for i,x,y in [*train,*val]]
+    return EpochSession(model,opt,rng,path,{"config":config,"train_ids":[i for i,_,_ in train],
+        "val_ids":[i for i,_,_ in val],"fields":fingerprints,"metrics":names,
+        "device":str(next(model.parameters()).device),"torch":str(torch.__version__)},
+        monitor=monitor,log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
+        resume=options.get("resume_training",False),callbacks=callbacks,
+        early_stopping=options.get("early_stopping"),reduce_lr=options.get("reduce_lr"),
+        save_every=options.get("checkpoint_every",1),keep=options.get("checkpoint_keep",1),extra=extra,
+        verbose=options.get("verbose",True))
+
+def train_radial(train,val,device,epochs=5,seed=2026,*,options=None,lr=.001,rays=16):
     seed_all(seed)
     rng=np.random.default_rng(seed)
-    model=RadialNet().to(device)
-    opt=torch.optim.AdamW(model.parameters(),lr=.001)
-    history=[];best=-np.inf;state=None
-    for epoch in range(1,epochs+1):
+    model=RadialNet(rays=rays).to(device)
+    options=dict(options or {})
+    opt=make_optimizer(model,{"lr":lr,"optimizer":options.get("optimizer","adamw"),
+                              "optimizer_kwargs":options.get("optimizer_kwargs",{})})
+    names=list(dict.fromkeys(["object_f1",*options.get("instance_metrics",("panoptic_quality",))]))
+    _,vx,vy=val[0]
+    session=_field_session(model,opt,rng,train,val,{"seed":seed,"rays":rays,"lr":lr,
+        "optimizer":options.get("optimizer","adamw"),"optimizer_kwargs":options.get("optimizer_kwargs",{})},
+        options,"radial","val_object_f1",names,
+        lambda m,e:preview_mask(vx,vy,radial_predict(m,vx,device),title=f"Radial | epoch {e}",instance=True))
+    for epoch in session.epochs(epochs):
         model.train();losses=[]
         for k in rng.permutation(len(train)):
             _,x,y=train[k]
             x,y,valid=radial_crop(x,y,rng)
-            obj,rad=radial_targets(y)
+            obj,rad=radial_targets(y,rays=rays)
             image=torch.tensor(x[None,None],device=device)
             target=torch.tensor(obj[None,None],device=device)
             distance=torch.tensor(rad[None],device=device)
@@ -221,13 +249,22 @@ def train_radial(train,val,device,epochs=5,seed=2026):
             ray_error=(r-distance).abs()*foreground
             loss=F.binary_cross_entropy_with_logits(p,target)+.1*ray_error.sum()/foreground.sum().clamp_min(1)/r.shape[1]
             opt.zero_grad();loss.backward();opt.step();losses.append(float(loss.detach()))
-        metric=np.nanmean([instance_metrics(y,radial_predict(model,x,device))["object_f1"] for _,x,y in val])
-        history.append({"epoch":epoch,"loss":np.mean(losses),"validation_object_f1":metric})
-        if np.isfinite(metric) and metric>best:
-            best=metric;state=deepcopy(model.state_dict())
-    if state is None:raise ValueError("Undefined validation instance F1.")
-    model.load_state_dict(state)
-    return model,pd.DataFrame(history)
+        tr=average_metrics([instance_metrics(y,radial_predict(model,x,device)) for _,x,y in train],names)
+        va=average_metrics([instance_metrics(y,radial_predict(model,x,device)) for _,x,y in val],names)
+        # Native validation objectness BCE, explicitly distinct from the joint
+        # sampled ray-regression training objective.
+        val_loss=[]
+        with torch.no_grad():
+            for _,x,y in val:
+                z=native_logits(model,x,device,radial=True)[0]
+                obj,_=radial_targets(y,rays=rays)
+                val_loss.append(float(F.binary_cross_entropy_with_logits(z,torch.from_numpy(obj).float())))
+        session.record({"epoch":epoch,"train_loss":float(np.mean(losses)),"val_loss":float(np.mean(val_loss)),
+            **{"train_"+k:v for k,v in tr.items()},**{"val_"+k:v for k,v in va.items()},
+            "validation_object_f1":va["object_f1"]},epochs)
+        if session.stop_training: break
+    session.finish()
+    return model,pd.DataFrame(session.history)
 
 # ============ 03. Sparse labels and simulated annotation budgets =============
 def scribble_mask(labels,seed=2026):
@@ -290,13 +327,14 @@ def crop_boxes(boxes,sl):
     return complete,partial
 
 
-def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026):
+def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026,*,options=None,tag=None,lr=.001,model_kwargs=None):
     """Train-only oracle simulator; unlabelled masks never enter optimisation."""
     seed_all(seed)
     rng=np.random.default_rng(seed)
-    model=UNet(width=12).to(device)
+    options=dict(options or {})
+    model=UNet(**dict({"width":12},**(model_kwargs or {}))).to(device)
     teacher=deepcopy(model).eval()
-    opt=torch.optim.AdamW(model.parameters(),lr=.001)
+    opt=make_optimizer(model,{"lr":lr,"optimizer":options.get("optimizer","adamw"),"optimizer_kwargs":options.get("optimizer_kwargs",{})})
     labelled=set(labelled)
     observed=[(i,x,y) for i,x,y in train if i in labelled]
     unlabelled=[x for i,x,_ in train if i not in labelled]
@@ -312,8 +350,15 @@ def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026):
             annotations+=len(sparse[i])
         else:
             annotations+=y.size
-    history=[];best=-np.inf;state=None
-    for epoch in range(1,epochs+1):
+    names=metric_names(options.get("metrics"))
+    if set(names)&{"hd95","assd"}: raise ValueError("Weak-field epoch metrics use overlap only.")
+    _,vx,vy=val[0]
+    session=_field_session(model,opt,rng,train,val,{"seed":seed,"mode":mode,"labelled":sorted(labelled),
+        "steps":steps,"lr":lr,"model":model_kwargs or {},"optimizer":options.get("optimizer","adamw"),
+        "optimizer_kwargs":options.get("optimizer_kwargs",{})},options,tag or mode,"val_dice",names,
+        lambda m,e:preview_mask(vx,vy>0,semantic_probability(m,vx,device),title=f"{tag or mode} | epoch {e}"),
+        extra={"teacher":teacher})
+    for epoch in session.epochs(epochs):
         model.train();losses=[]
         pseudo_total=pseudo_foreground=pseudo_background=0
         for _ in range(steps):
@@ -353,17 +398,25 @@ def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026):
                     a.mul_(.98).add_(b,alpha=.02)
             losses.append(float(loss.detach()))
         if not losses:raise ValueError("No observed training labels in the sampled crops.")
-        metric=np.nanmean([binary_metrics(y>0,semantic_probability(model,x,device)>.5)["dice"] for _,x,y in val])
-        history.append({"epoch":epoch,"train_loss":np.mean(losses),"validation_dice":metric,
-                        "optimiser_updates":len(losses),"sampled_crops":steps,
-                        "pseudo_candidate_pixels":pseudo_total,
-                        "pseudo_foreground_fraction":pseudo_foreground/pseudo_total if pseudo_total else np.nan,
-                        "pseudo_background_fraction":pseudo_background/pseudo_total if pseudo_total else np.nan})
-        if np.isfinite(metric) and metric>best:
-            best=metric;state=deepcopy(model.state_dict())
-    if state is None:raise ValueError("Undefined validation Dice.")
-    model.load_state_dict(state)
-    return model,pd.DataFrame(history),annotations
+        # Only dense observed training labels are evaluated; weak annotations do
+        # not expose hidden dense masks for monitoring or model selection.
+        va=average_metrics([binary_metrics(y>0,semantic_probability(model,x,device)>=.5,surface=False)
+                            for _,x,y in val],names)
+        tr=average_metrics([binary_metrics(y>0,semantic_probability(model,x,device)>=.5,surface=False)
+                            for _,x,y in observed],names) if mode in {"dense","teacher"} else {n:float("nan") for n in names}
+        # Dense validation objective is comparable across annotation modes.
+        with torch.no_grad():
+            val_loss=float(np.mean([float(loss_value(native_logits(model,x,device)[None],
+                torch.from_numpy((y>0)[None,None]).float())) for _,x,y in val]))
+        session.record({"epoch":epoch,"train_loss":float(np.mean(losses)),"val_loss":val_loss,
+            **{"train_"+k:v for k,v in tr.items()},**{"val_"+k:v for k,v in va.items()},
+            "validation_dice":va["dice"],"optimiser_updates":len(losses),"sampled_crops":steps,
+            "pseudo_candidate_pixels":pseudo_total,
+            "pseudo_foreground_fraction":pseudo_foreground/pseudo_total if pseudo_total else np.nan,
+            "pseudo_background_fraction":pseudo_background/pseudo_total if pseudo_total else np.nan},epochs)
+        if session.stop_training: break
+    session.finish()
+    return model,pd.DataFrame(session.history),annotations
 
 def entropy_selection(model,train,initial,budget,device):
     """Image-level uncertainty acquisition over the unlabelled training pool."""
@@ -398,3 +451,4 @@ def instance_size_rows(reference,prediction,threshold=.5):
              "matched_prediction_id":by_id.get(int(i),(None,np.nan))[0],
              "matched_iou":by_id.get(int(i),(None,np.nan))[1],
              "detected":int(i) in by_id} for i in ids]
+

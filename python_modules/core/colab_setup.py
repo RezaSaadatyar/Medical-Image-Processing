@@ -15,7 +15,7 @@ def setup_colab(
     Call after cloning the repository and changing into its root directory.
 
     Args:
-        study (str | None): Optional direct subproject directory name.
+        study (str | None): Optional repository-relative subproject directory.
         root: Optional checkout path; otherwise search from the current folder.
         sync_mode: 'update', 'check' (fetch only), or 'off' (no hook/network).
         module_refresh: 'auto' for compatible project modules, or 'off'.
@@ -40,9 +40,10 @@ def setup_colab(
         raise ValueError("data_mode must be 'reuse' or 'verify'.")
     if study is not None and (
         not isinstance(study, str) or not study or study in {".", ".."}
-        or Path(study).name != study
+        or Path(study).is_absolute() or any(part in {".", ".."} for part in study.split("/"))
+        or "\\" in study
     ):
-        raise ValueError("study must be a direct repository folder name.")
+        raise ValueError("study must be a safe repository-relative folder.")
     root = Path(root or Path.cwd()).resolve()
     while not (
         (root / "requirements.txt").is_file()
@@ -74,3 +75,4 @@ def setup_colab(
     if data_mode == "verify":
         _verify_local_data(root, expected_data_sha256)
     return root
+

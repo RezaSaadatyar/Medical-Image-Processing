@@ -35,7 +35,7 @@ def ensure_stage_inputs(
             f"Incomplete stage {stage} output set: {present}. Do not mix "
             "partial results with an uploaded archive; inspect the files first."
         )
-    archive = Path(upload_dir) / f"{folder.parent.name}_Notebook_{stage}_Outputs.zip"
+    archive = Path(upload_dir) / f"{(folder.parent.parent.name + '_' + folder.parent.name if folder.parent.name == 'pytorch' else folder.parent.name)}_Notebook_{stage}_Outputs.zip"
     if not archive.is_file():
         missing = [p.name for p in required_paths if not p.exists()]
         raise FileNotFoundError(
@@ -76,3 +76,4 @@ def ensure_stage_inputs(
                 path.unlink(missing_ok=True)
             raise
     return required_paths
+

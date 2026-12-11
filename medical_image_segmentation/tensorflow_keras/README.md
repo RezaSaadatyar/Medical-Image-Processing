@@ -1,3 +1,5 @@
+> Historical TensorFlow/Keras implementation. Notebook code, images and logs preserved unchanged; old environment and dataset paths may require local adjustment.
+
 ## Medical Image Processing
 
 This repository contains code and resources for processing and analyzing medical images using deep learning techniques. The project focuses on implementing and experimenting with U-Net and ResNet models for tasks such as segmentation, classification, and evaluation of medical images.
@@ -22,7 +24,7 @@ This repository contains code and resources for processing and analyzing medical
    - Begin with `01_fundamental.ipynb` for basics.
    - Progress through the U-Net (`02_unet.ipynb`, `03_projects_unet.ipynb`) and ResUNet (`06_resunet.ipynb`, `07_projects_resunet.ipynb`) notebooks for model training and projects.
    - Use `04_unet++.ipynb` and `08_resunet++.ipynb` for advanced implementations.
-3. Acquire the permitted datasets for training and evaluation; restore the historical dataset layout under the current `data/` directory. See [dataset inventory and access guidance](../data/README.md).
+3. Acquire the permitted datasets for training and evaluation; restore the historical dataset layout under the current `data/` directory. See [dataset inventory and access guidance](../../data/README.md).
 4. Utility scripts in Code/Functions/ can be imported into notebooks for preprocessing, evaluation, and visualization.
 
 ## Overview
@@ -175,3 +177,4 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## Contact
 
 For any questions or support, please contact Reza.Saadatyar@outlook.com
+

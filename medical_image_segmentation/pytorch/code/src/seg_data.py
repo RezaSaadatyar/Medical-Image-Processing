@@ -336,3 +336,4 @@ def read_protocol(root, output_dir):
 def cases(root,table,cfg,split):
     for row in table[table.split==split].itertuples(index=False):
         yield row.case_id, *ensure_case(root,cfg,row.case_id)
+

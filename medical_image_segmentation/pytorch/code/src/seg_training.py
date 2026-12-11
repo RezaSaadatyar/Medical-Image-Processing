@@ -14,6 +14,11 @@ from seg_data import cases,cache_root,spacing_zyx,native_mask_metrics
 from seg_metrics import binary_metrics
 from seg_models import make_model,final_logits
 from seg_losses import loss_value
+from core.epoch_session import EpochSession
+from core.checkpoint import atomic_torch_save
+from core.callbacks import PredictionVisualizer
+from core.history import plot_history
+from seg_reporting import metric_names, average_metrics, preview_mask, evaluate_epoch
 
 # ================= 01. Controlled sampling and configuration =================
 def seed_all(seed):
@@ -21,9 +26,9 @@ def seed_all(seed):
     if torch.cuda.is_available(): torch.cuda.manual_seed_all(seed)
 
 def specification(model,mode="2d",width=12,loss="bce_dice",tag=None,**kwargs):
-    return dict(model=model,mode=mode,width=width,loss=loss,tag=tag or model,
+    return dict(dict(model=model,mode=mode,width=width,loss=loss,tag=tag or model,
                 patch=[32,64,64],epochs=3,steps=24,batch=2 if mode!="3d" else 1,
-                lr=.001,seed=2026,**kwargs)
+                lr=.001,seed=2026), **kwargs)
 
 def stack_slices(volume,z,mode):
     if mode=="2d": return volume[z:z+1]
@@ -79,12 +84,14 @@ def score(model,observations,spec,device,threshold=.5,*,surface=True):
     return pd.DataFrame(rows)
 
 def checkpoint_path(root,protocol,stage,tag):
-    folder=cache_root(root,protocol["profile"])/"checkpoints"
+    folder=cache_root(root,protocol["profile"])/"refactored_checkpoints"
     folder.mkdir(parents=True,exist_ok=True)
     return folder/f"{stage:02d}_{tag}.pt"
 
 # ================ 03. Validation-selected checkpoint training ================
-def fit_candidate(root,manifest,protocol,spec,device,stage):
+def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, output_dir=None):
+    options = dict(options or {})
+    names = metric_names(options.get("metrics"))
     if device.type != "cuda":
         raise RuntimeError("Select a GPU runtime for neural segmentation training.")
     seed_all(spec["seed"])
@@ -93,7 +100,7 @@ def fit_candidate(root,manifest,protocol,spec,device,stage):
     validation=list(cases(root,manifest,protocol,"validation"))
     if not training or not validation: raise ValueError("Empty development partition.")
     model=make_model(spec).to(device)
-    opt=torch.optim.AdamW(model.parameters(),lr=spec["lr"])
+    opt=make_optimizer(model,spec)
     precision=spec.get("precision","amp_fp16")
     if precision not in {"amp_fp16","fp32"}:
         raise ValueError(f"Unsupported training precision: {precision}")
@@ -102,10 +109,27 @@ def fit_candidate(root,manifest,protocol,spec,device,stage):
     if max_grad_norm is not None and (not np.isfinite(max_grad_norm) or max_grad_norm<=0):
         raise ValueError("max_grad_norm must be finite and positive.")
     scaler=torch.amp.GradScaler("cuda",enabled=amp)
-    best=-np.inf;best_state=None;history=[]
+    path=checkpoint_path(root,protocol,stage,spec["tag"])
+    callbacks=list(options.get("callbacks", ()))
+    if options.get("preview_every", 0):
+        case,x,y,_=validation[0]
+        def preview(candidate, epoch):
+            p=predict_volume(candidate,x,spec,device)
+            preview_mask(x,y,p,.5,title=f"{spec['tag']} | {case} | epoch {epoch}",
+                         path=None if output_dir is None else output_dir/f"{stage:02d}_{spec['tag']}_preview_{epoch:03d}.png")
+        callbacks.append(PredictionVisualizer(preview,options["preview_every"]))
+    session=EpochSession(model,opt,rng,path.with_suffix(".latest.pt"),
+        {"spec":{k:v for k,v in spec.items() if k not in {"epochs","resume_training"}},"protocol":protocol,
+         "cases":manifest[["case_id","split"]].sort_values("case_id").to_dict("records"),"metrics":names,"optimizer":spec.get("optimizer","adamw"),
+         "device":str(device),"torch":str(torch.__version__)},
+        monitor="val_dice",log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
+        resume=spec.get("resume_training",options.get("resume_training",False)),callbacks=callbacks,
+        early_stopping=options.get("early_stopping"),reduce_lr=options.get("reduce_lr"),
+        save_every=options.get("checkpoint_every",1),keep=options.get("checkpoint_keep",1),scaler=scaler,
+        verbose=options.get("verbose",True))
     if device.type=="cuda": torch.cuda.reset_peak_memory_stats(device)
     start=time.perf_counter()
-    for epoch in range(1,spec["epochs"]+1):
+    for epoch in session.epochs(spec["epochs"]):
         model.train()
         losses=[]
         for step in range(1,spec["steps"]+1):
@@ -120,7 +144,7 @@ def fit_candidate(root,manifest,protocol,spec,device,stage):
                     outputs=output if isinstance(output,(tuple,list)) else (output,)
                     if not all(torch.isfinite(z).all() for z in outputs):
                         raise ValueError(f"Non-finite model logits: {context}")
-                loss=loss_value(output,y,spec["loss"])
+                loss=loss_value(output,y,spec["loss"],**spec.get("loss_kwargs",{}))
             if not torch.isfinite(loss):
                 raise ValueError(f"Non-finite training objective: {context}")
             scaler.scale(loss).backward()
@@ -132,15 +156,17 @@ def fit_candidate(root,manifest,protocol,spec,device,stage):
                     raise ValueError(f"Non-finite gradient norm: {context}") from exc
             scaler.step(opt);scaler.update()
             losses.append(float(loss.detach()))
-        val=score(model,validation,spec,device,surface=False)
-        metric=float(val.dice.mean())
-        history.append({"model":spec["tag"],"epoch":epoch,"train_loss":float(np.mean(losses)),
-                        "validation_dice":metric})
-        if np.isfinite(metric) and metric>best:
-            best=metric;best_state={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}
-            selected_epoch=epoch
-    if best_state is None: raise ValueError("No defined Validation selection metric.")
-    model.load_state_dict(best_state)
+        train_logs=evaluate_epoch(model,training,spec,device,names,predict_volume,loss_value)
+        val_logs=evaluate_epoch(model,validation,spec,device,names,predict_volume,loss_value)
+        logs={"model":spec["tag"],"epoch":epoch,"train_loss":float(np.mean(losses)),
+              "train_inference_loss":train_logs.pop("loss"),"val_loss":val_logs.pop("loss"),
+              **{"train_"+k:v for k,v in train_logs.items()},**{"val_"+k:v for k,v in val_logs.items()},
+              "validation_dice":val_logs["dice"],"lr":opt.param_groups[0]["lr"]}
+        session.record(logs,spec["epochs"])
+        if session.stop_training: break
+    selected_epoch=session.finish()
+    history=session.history
+    best_state=session.best.state
     # One prespecified threshold grid, Validation only; Test remains unseen.
     probabilities=[predict_volume(model,x,spec,device) for _,x,_,_ in validation]
     candidates=[]
@@ -160,7 +186,7 @@ def fit_candidate(root,manifest,protocol,spec,device,stage):
     final=pd.DataFrame(rows)
     final["split"]="validation";final["source"]=protocol["source"]
     path=checkpoint_path(root,protocol,stage,spec["tag"])
-    record=dict(spec,stage=stage,threshold=threshold,selected_epoch=selected_epoch,
+    record=dict(spec,training_metrics=names,training_options={k:v for k,v in options.items() if k in {"early_stopping","reduce_lr","preview_every","resume_training","checkpoint_every","checkpoint_keep","verbose"}},stage=stage,threshold=threshold,selected_epoch=selected_epoch,
                 source=protocol["source"],grid=protocol["shape"],
                 case_assignments=manifest[["case_id","split"]].sort_values("case_id").to_dict("records"),
                 parameters=sum(p.numel() for p in model.parameters()),
@@ -170,23 +196,36 @@ def fit_candidate(root,manifest,protocol,spec,device,stage):
                 torch_version=str(torch.__version__),numpy_version=np.__version__,
                 git_commit=subprocess.run(["git","-C",str(root),"rev-parse","HEAD"],
                               capture_output=True,text=True,check=True).stdout.strip())
-    torch.save(best_state,path)
+    atomic_torch_save(best_state,path)
+    if output_dir is not None:
+        atomic_torch_save(best_state,output_dir/f"{stage:02d}_weight_{spec['tag']}.pt")
     del model,opt
     if device.type=="cuda": torch.cuda.empty_cache()
     return record,pd.DataFrame(history),final
 
-def fit_programme(root,manifest,protocol,specs,device,stage,output_dir):
+def fit_programme(root,manifest,protocol,specs,device,stage,output_dir,*,options=None):
     records=[];histories=[];metrics=[]
     for spec in specs:
         print(f'Training {spec["tag"]} ({spec.get("precision","amp_fp16")})',flush=True)
-        record,h,v=fit_candidate(root,manifest,protocol,spec,device,stage)
+        record,h,v=fit_candidate(root,manifest,protocol,spec,device,stage,options=options,output_dir=output_dir)
         records.append(record);histories.append(h);metrics.append(v)
+        import matplotlib.pyplot as plt
+        fig=plot_history(h.drop(columns=["train_inference_loss"],errors="ignore"),title=spec["tag"])
+        fig.savefig(output_dir/f"{stage:02d}_{spec['tag']}_history.png",bbox_inches="tight")
+        plt.show();plt.close(fig)
+        print(v.select_dtypes("number").mean().to_string())
     prefix=f"{stage:02d}"
     (output_dir/f"{prefix}_model_config.json").write_text(json.dumps(records,indent=2))
     pd.concat(histories,ignore_index=True).to_csv(output_dir/f"{prefix}_training_history.csv",index=False)
     result=pd.concat(metrics,ignore_index=True)
     result.to_csv(output_dir/f"{prefix}_validation_metrics.csv",index=False)
     return records,pd.concat(histories,ignore_index=True),result
+
+def make_optimizer(model,spec):
+    classes={"adamw":torch.optim.AdamW,"adam":torch.optim.Adam,"sgd":torch.optim.SGD}
+    name=spec.get("optimizer","adamw").lower()
+    if name not in classes: raise ValueError(f"Unknown optimizer: {name}")
+    return classes[name](model.parameters(),lr=spec["lr"],**spec.get("optimizer_kwargs",{}))
 
 def load_candidate(root,manifest,protocol,record,device):
     expected=manifest[["case_id","split"]].sort_values("case_id").to_dict("records")
@@ -199,3 +238,4 @@ def load_candidate(root,manifest,protocol,record,device):
     model.load_state_dict(torch.load(path,map_location=device,weights_only=True))
     model.eval()
     return model
+

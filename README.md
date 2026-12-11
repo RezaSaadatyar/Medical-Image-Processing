@@ -12,7 +12,7 @@ A Python research and teaching programme covering image formation, processing, m
 | --- | --- | --- |
 | **01. Medical Imaging Foundations** | Analytical signals, synthetic phantoms and generated medical-image files. Seven notebooks cover digital image mathematics, modality physics, file formats and coordinates, spatial filters, Fourier and wavelet methods, morphology and classical features, and image-quality statistics. | [Overview](medical_imaging_foundations/README.md) · [Methods and evidence](medical_imaging_foundations/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_imaging_foundations/images/study_overview.svg) |
 | **02. Medical Image Classification** | Nine-class tissue classification on individual PathMNIST image patches (patient identifiers unavailable), classical descriptors, CNNs, transfer learning, frozen vision encoders and hybrid features; independent binary, multilabel and ordinal proxy tasks. | [Overview](medical_image_classification/README.md) · [Methods and evidence](medical_image_classification/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_image_classification/images/study_overview.svg) |
-| **03. Medical Image Segmentation** | Classical masks, U-Net variants, 2D/2.5D/3D and transformer segmentation, independent instance and label-efficiency experiments, and reliability analysis. | [Overview](medical_image_segmentation/README.md) · [Methods and evidence](medical_image_segmentation/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_image_segmentation/images/study_overview.svg) |
+| **03. Medical Image Segmentation** | Classical masks, U-Net variants, 2D/2.5D/3D and transformer segmentation, independent instance and label-efficiency experiments, and reliability analysis. | [Overview](medical_image_segmentation/README.md) · [Methods and evidence](medical_image_segmentation/pytorch/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_image_segmentation/pytorch/images/study_overview.svg) |
 | **04. Medical Object Detection and Localisation** | Classical HOG, Faster R-CNN, SSD, RetinaNet, YOLO and DETR; independent 2D/3D landmark and rare-target localisation; size-stratified evaluation, tiling and reliability. | [Overview](medical_object_detection/README.md) · [Methods and evidence](medical_object_detection/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_object_detection/images/study_overview.svg) |
 | **05. Medical Image Registration & Volumetric Analysis** | Known-transform geometry, paired Learn2Reg respiratory CT, rigid/affine/deformable and PyTorch registration; physical surfaces, synthetic atlas and spatial QC. | [Overview](medical_image_registration/README.md) · [Methods and evidence](medical_image_registration/RESEARCH_METHODS_AND_EVIDENCE.md) · [Workflow](medical_image_registration/images/study_overview.svg) |
 | **06. Temporal & Longitudinal Medical Imaging** | Seven notebooks covering timebase, motion, temporal video learning, cardiac cine, functional connectivity, longitudinal change and gaze-guided reliability. | [Study](temporal_and_longitudinal_medical_imaging/README.md) · [Methods](temporal_and_longitudinal_medical_imaging/RESEARCH_METHODS_AND_EVIDENCE.md) |
@@ -31,8 +31,8 @@ A Python research and teaching programme covering image formation, processing, m
 | 01 · DICOM and NIfTI alignment | One generated volume with 12 slices and 48 × 64 voxels per slice | After alignment, the maximum absolute intensity difference between formats was **0**. The voxel volume was 0.8 mm³ and the foreground mask occupied 4,051.2 mm³. [Geometry measurements](medical_imaging_foundations/output/03_geometry_qc.csv) |
 | 01 · Spatial filtering | Gaussian and median filters applied to the same 60 simulated acquisitions of one phantom | The Gaussian filter had lower global MSE. The mean paired difference (Gaussian minus median) was **−0.00026718**, with a 95% paired t interval of −0.00027232 to −0.00026204. [Paired estimates](medical_imaging_foundations/output/07_repeatability_intervals.csv) |
 | 02 · Tissue classification | 10,004 Validation patches and 7,180 Test patches from another centre | DenseNet-121 led 17 candidates on Validation (macro F1 **0.9921**) and achieved **0.9245** on Test. Results describe individual tissue patches. [Selection](medical_image_classification/output/05_validation_selection.csv) · [Test metrics](medical_image_classification/output/05_test_metrics.csv) |
-| 03 · Spleen segmentation | Eight reserved source volumes, clean and contrast-noise; 21 neural candidates plus Watershed | Highest observed clean case-mean Dice **0.5575** (Dice loss), compared with **0.4231** for the predefined U-Net. All 21 neural candidates scored below 0.6 on every stressed volume. [Case metrics](medical_image_segmentation/output/07_test_metrics.csv) |
-| 03 · Microscopy and independent Lung arm | 134 BBBC038v1 Test fields; 13 Task06 Lung Test volumes | Watershed object F1 **0.5588**; dense microscopy Dice **0.8057**. Lung predicts empty masks in all 13 cases, detecting none of 38 annotated components. [Instance F1](medical_image_segmentation/output/06_instance_test_metrics.csv) · [Dense Dice](medical_image_segmentation/output/06_label_budget_summary.csv) · [Lung](medical_image_segmentation/output/07_lung_native_case_metrics.csv) |
+| 03 · Spleen segmentation | Eight reserved source volumes, clean and contrast-noise; 21 neural candidates plus Watershed | Highest observed clean case-mean Dice **0.5575** (Dice loss), compared with **0.4231** for the predefined U-Net. All 21 neural candidates scored below 0.6 on every stressed volume. [Case metrics](medical_image_segmentation/pytorch/output/historical/07_test_metrics.csv) |
+| 03 · Microscopy and independent Lung arm | 134 BBBC038v1 Test fields; 13 Task06 Lung Test volumes | Watershed object F1 **0.5588**; dense microscopy Dice **0.8057**. Lung predicts empty masks in all 13 cases, detecting none of 38 annotated components. [Instance F1](medical_image_segmentation/pytorch/output/historical/06_instance_test_metrics.csv) · [Dense Dice](medical_image_segmentation/pytorch/output/historical/06_label_budget_summary.csv) · [Lung](medical_image_segmentation/pytorch/output/historical/07_lung_native_case_metrics.csv) |
 
 ## Repository structure
 
@@ -50,9 +50,6 @@ Medical-Image-Processing/
 ├── computational_pathology/
 ├── medical_vision_foundation_models/
 ├── trustworthy_medical_imaging_ai/
-├── Code/                                        # Original segmentation notebooks and functions
-├── Image/                                       # Illustrations for the original implementation
-├── Results/                                     # Original segmentation training logs
 ├── data/                                        # Data sources and access guidance
 ├── python_modules/core/                         # Shared notebook utilities
 ├── README.md
@@ -60,7 +57,7 @@ Medical-Image-Processing/
 └── LICENSE
 ```
 
-The [Foundations outputs](medical_imaging_foundations/output/) include 83 saved tables, array archives and figures. The study directories contain their own guides. The [original Keras segmentation notebooks](medical_image_segmentation/ORIGINAL_README.md) retain their separate historical methods and results. The former standalone volumetric spleen CT methods are incorporated into [Study 03](medical_image_segmentation/README.md), including the recorded working-grid and native-grid evaluations.
+The [Foundations outputs](medical_imaging_foundations/output/) include 83 saved tables, array archives and figures. The study directories contain their own guides. The [original Keras segmentation notebooks](medical_image_segmentation/tensorflow_keras/README.md) retain their separate historical methods and results. The former standalone volumetric spleen CT methods are incorporated into [Study 03](medical_image_segmentation/README.md), including the recorded working-grid and native-grid evaluations.
 
 ## Explore and reproduce the research
 
@@ -70,7 +67,7 @@ To run Study 01, clone the repository and open a notebook in Colab or in VS Code
 
 For Study 02, the [classification guide](medical_image_classification/README.md#4-running-and-reviewing-the-study) explains how to inspect the five completed notebooks and their saved predictions, or regenerate them in Colab. The [study requirements](medical_image_classification/requirements.txt) describe the additional packages. Model weights and fitted checkpoints use a separate runtime cache.
 
-For Study 03, all seven core notebooks have recorded runs. The [segmentation guide](medical_image_segmentation/README.md#4-running-and-reviewing-the-study) describes the independent microscopy experiment and restoration of the frozen Spleen protocol, original source and 17 recorded upstream weights for the final benchmark. Optional pretrained and external evaluation routes remain unexecuted.
+For Study 03, all seven core notebooks have historical recorded runs; the refactored source has not been executed. The [segmentation guide](medical_image_segmentation/pytorch/README.md#4-running-and-reviewing-the-study) describes the independent microscopy experiment and restoration of the frozen Spleen protocol, original source and freshly generated upstream weights for the final benchmark. Optional pretrained and external evaluation routes remain unexecuted.
 
 ## Scientific scope and future directions
 
@@ -87,3 +84,4 @@ The repository uses the [MIT licence](LICENSE). Consult the [data guide](data/RE
 ## Project contact
 
 Reza Saadatyar · [R.Saadatyar90@gmail.com](mailto:R.Saadatyar90@gmail.com)
+

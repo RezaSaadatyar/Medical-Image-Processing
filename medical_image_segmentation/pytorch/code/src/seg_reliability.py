@@ -181,7 +181,7 @@ def lesion_component_metrics(reference,prediction,spacing,threshold=.1):
     return row,lesions
 
 
-def run_lung_benchmark(root,output_dir,device):
+def run_lung_benchmark(root,output_dir,device,*,options=None):
     """Train a separate 3D U-Net on MSD Lung and evaluate native tumour masks."""
     import json
     from pathlib import Path
@@ -192,7 +192,7 @@ def run_lung_benchmark(root,output_dir,device):
     (output_dir/"07_lung_protocol.json").write_text(json.dumps(protocol,indent=2))
     spec=specification("unet",mode="3d",width=8,tag="lung_unet_3d")
     spec.update(epochs=12,steps=80,batch=1)
-    record,history,val=fit_candidate(root,manifest,protocol,spec,device,7)
+    record,history,val=fit_candidate(root,manifest,protocol,spec,device,7,options=options,output_dir=output_dir)
     (output_dir/"07_lung_model_config.json").write_text(json.dumps(record,indent=2))
     history.to_csv(output_dir/"07_lung_training_history.csv",index=False)
     val.to_csv(output_dir/"07_lung_validation_metrics.csv",index=False)
@@ -287,3 +287,4 @@ def evaluate_external_spleen(root,manifest,protocol,record,device,output_dir):
     if result.empty:raise ValueError("No usable independent external CT pairs.")
     result.to_csv(output_dir/"07_external_amos_native_metrics.csv",index=False)
     return result
+

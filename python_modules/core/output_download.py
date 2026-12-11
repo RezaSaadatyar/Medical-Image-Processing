@@ -49,7 +49,8 @@ def download_outputs_from_colab(folder, stage):
 
     if (
         output_dir.name != "output"
-        or output_dir.parent.parent != root
+        or not output_dir.is_relative_to(root) or output_dir.parent == root
+        or (output_dir.parent.parent != root and output_dir.parent != root / "medical_image_segmentation" / "pytorch")
         or not output_dir.is_dir()
     ):
         raise ValueError(
@@ -77,7 +78,7 @@ def download_outputs_from_colab(folder, stage):
     # Keep the downloadable ZIP outside the repository, never in Git.
     download_dir = Path("/content") if Path("/content").is_dir() else root.parent
     archive_path = (
-        download_dir / f"{output_dir.parent.name}_Notebook_{stage_id}_Outputs.zip"
+        download_dir / f"{('_'.join(output_dir.parent.relative_to(root).parts))}_Notebook_{stage_id}_Outputs.zip"
     )
     with ZipFile(
         archive_path, mode="w", compression=ZIP_DEFLATED, allowZip64=True
@@ -91,3 +92,4 @@ def download_outputs_from_colab(folder, stage):
     for path in selected:
         print("  +", path.relative_to(output_dir).as_posix())
     print(f"Download ZIP from Colab Contents: {archive_path}")
+

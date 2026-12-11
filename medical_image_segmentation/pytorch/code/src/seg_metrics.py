@@ -21,7 +21,7 @@ def binary_metrics(reference, prediction, spacing=None, *, surface=True):
     a,b=a.astype(bool),b.astype(bool)
     tp,fp,fn,tn=[int(z.sum()) for z in (a&b,~a&b,a&~b,~a&~b)]
     out={"dice":ratio(2*tp,2*tp+fp+fn),"iou":ratio(tp,tp+fp+fn),
-         "sensitivity":ratio(tp,tp+fn),"specificity":ratio(tn,tn+fp),
+         "accuracy":ratio(tp+tn,tp+tn+fp+fn),"recall":ratio(tp,tp+fn),"sensitivity":ratio(tp,tp+fn),"specificity":ratio(tn,tn+fp),
          "precision":ratio(tp,tp+fp),"empty_reference":not a.any(),
          "empty_prediction":not b.any(),"reference_size":tp+fn,
          "prediction_size":tp+fp,"absolute_size_error":abs(fp-fn),
@@ -126,3 +126,4 @@ def perturb_reference_mm(reference,spacing,radius_mm):
     inner=ndi.distance_transform_edt(padded,sampling=sp)[tuple(slice(1,-1) for _ in sp)]
     outer=ndi.distance_transform_edt(~a,sampling=sp)
     return a & (inner>radius_mm), a | (outer<=radius_mm)
+

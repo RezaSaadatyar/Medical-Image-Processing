@@ -110,3 +110,4 @@ def evaluate_nnunet(root,manifest,protocol,output_dir):
         {"version":version("nnunetv2"),"dataset":903,"configuration":"3d_fullres",
          "fold":0,"checkpoint":choices[0],"source":protocol["source"],"split":split},indent=2))
     return table
+

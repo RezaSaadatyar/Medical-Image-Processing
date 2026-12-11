@@ -47,3 +47,4 @@ def classical_masks(image):
     cleaned=morphology.binary_closing(morphology.binary_opening(threshold,morphology.disk(1)),morphology.disk(2))
     return {"otsu":threshold,"region_growing":region,"watershed":labels>0,
             "graph_cut":cut,"active_contour":active,"morphology":cleaned},labels
+
