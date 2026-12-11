@@ -107,6 +107,8 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint,
         net.fc.train()
 
     latest = checkpoint.with_name(checkpoint.stem + ".latest.pt") if options.save_resume else None
+    from python_modules.core.training_config import checkpoint_locations
+    latest, source = checkpoint_locations(latest, asdict(options))
     if latest is not None and not dataset_signature:
         raise ValueError("Provide a dataset/split signature for resume.")
     # Epoch budget may be extended in exploratory mode. Other settings remain fixed.
@@ -127,7 +129,7 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint,
         loss_normalizer=None if weights is None else lambda y: weights[y].sum().item(),
         train_mode=frozen_mode if name == "resnet18_frozen" else None,
         gradient_clip=options.gradient_clip, mixed_precision=options.mixed_precision,
-        resume_checkpoint=latest, resume_training=resume,
+        resume_checkpoint=latest, resume_training=resume, resume_from=source,
         checkpoint_every=options.checkpoint_every, checkpoint_keep=options.checkpoint_keep,
         experiment_id=signature)
     print(f"Fitting {name} (resume={resume})")

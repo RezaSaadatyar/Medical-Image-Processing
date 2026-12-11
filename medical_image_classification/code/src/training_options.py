@@ -23,15 +23,23 @@ class TrainingOptions:
     preview: bool = True
     preview_every: int = 4
     preview_samples: int = 8
+    preview_seed: int = 17
+    preview_dir: str | None = None
     mixed_precision: bool = False
     gradient_clip: float | None = None
     save_resume: bool = True
     resume_training: bool = False
+    checkpoint_dir: str | None = None
+    resume_from: str | None = None
     checkpoint_every: int = 1
     checkpoint_keep: int = 1
     benchmark: bool = True
 
     def validate(self):
+        if self.resume_from is not None and not self.resume_training:
+            raise ValueError("Enable resume_training to load resume_from.")
+        if self.checkpoint_dir is not None and not self.save_resume:
+            raise ValueError("Enable save_resume to use checkpoint_dir.")
         if self.resume_training and not self.save_resume:
             raise ValueError("Enable save_resume to resume training.")
         if self.preview_samples < 1 or self.preview_every < 1 or self.checkpoint_every < 1 or self.checkpoint_keep < 1:
