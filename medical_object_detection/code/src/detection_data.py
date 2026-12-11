@@ -217,7 +217,8 @@ class DetectionImages(Dataset):
 def collate(batch):
     return tuple(zip(*batch))
 
-def make_loader(cache, rows, batch, shuffle=False, corruption=None):
+def make_loader(cache, rows, batch, shuffle=False, corruption=None, seed=SEED):
     return DataLoader(DetectionImages(cache, rows, corruption),
                       batch_size=batch, shuffle=shuffle, collate_fn=collate,
-                      num_workers=0, generator=torch.Generator().manual_seed(SEED))
+                      num_workers=0, generator=torch.Generator().manual_seed(seed))
+

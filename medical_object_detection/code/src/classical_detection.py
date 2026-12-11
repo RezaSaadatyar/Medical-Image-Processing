@@ -2,6 +2,9 @@
 """Train a HOG sliding-window detector and compare classical localisation examples."""
 
 import joblib
+from uuid import uuid4
+from core.checkpoint import experiment_signature
+from core.classical_resume import fit_or_restore_estimator
 import numpy as np
 from PIL import Image
 from skimage.feature import hog
@@ -31,8 +34,22 @@ def describe(image, box):
                cells_per_block=(2,2), block_norm="L2-Hys").astype(np.float32)
 
 # ====================== 02. Learn the Window Classifier ======================
-def fit_classical(cache, rows):
-    rng = np.random.default_rng(SEED)
+def fit_classical(cache, rows, *, options=None):
+    cfg=dict(options or {})
+    path=cache/"checkpoints"/"hog_sliding.joblib"
+    signature=experiment_signature({"rows":rows,"options":{k:v for k,v in cfg.items() if k!="resume_training"}})
+    def fit():
+        model, counts = _fit_classical(cache,rows,cfg)
+        model.fit_id=uuid4().hex
+        model.training_counts=counts
+        tmp=path.with_suffix(".tmp")
+        joblib.dump(model,tmp);tmp.replace(path)
+        return model
+    model=fit_or_restore_estimator(checkpoint=path,signature=signature,fit=fit,restore=joblib.load,resume=cfg.get("resume_training",False))
+    return model, model.training_counts
+
+def _fit_classical(cache, rows, cfg):
+    rng = np.random.default_rng(cfg.get("seed",SEED))
     windows = sliding_windows()
     x, y = [], []
     for row in rows:
@@ -42,15 +59,14 @@ def fit_classical(cache, rows):
             y.append(1)
         ious = np.stack([box_iou(box, windows) for box in row["boxes"]])
         negative = np.flatnonzero(ious.max(0) <= .10)
-        for i in rng.choice(negative, size=min(12, len(negative)), replace=False):
+        for i in rng.choice(negative, size=min(cfg.get("negative_windows",12), len(negative)), replace=False):
             x.append(describe(image, windows[i]))
             y.append(0)
     if set(y) != {0,1}:
         raise ValueError("Window classifier requires both positive and background crops.")
     model = make_pipeline(StandardScaler(), SGDClassifier(
-        loss="log_loss", alpha=1e-4, max_iter=40, tol=1e-4, random_state=SEED))
+        loss="log_loss", alpha=cfg.get("alpha",1e-4), max_iter=cfg.get("max_iter",40), tol=cfg.get("tol",1e-4), random_state=cfg.get("seed",SEED)))
     model.fit(np.asarray(x), np.asarray(y))
-    joblib.dump(model, cache / "checkpoints" / "hog_sliding.joblib")
     return model, {"positive_windows": sum(y), "negative_windows": len(y)-sum(y)}
 
 def predict_classical(model, cache, rows, corruption=None):
@@ -68,3 +84,4 @@ def predict_classical(model, cache, rows, corruption=None):
 def restore_classical(cache):
     # Only trust a model created locally by Notebook 01.
     return joblib.load(cache / "checkpoints" / "hog_sliding.joblib")
+

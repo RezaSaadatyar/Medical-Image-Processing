@@ -141,3 +141,4 @@ def select_operating_threshold(rows, predictions):
     table["f1"] = 2*table.tp / (2*table.tp+table.fp+table.fn)
     return float(table.sort_values(["f1", "threshold"],
                                   ascending=[False, False]).threshold.iloc[0])
+

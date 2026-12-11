@@ -12,6 +12,11 @@ from skimage.feature import match_template
 import torch
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
+from hashlib import sha256
+from core.epoch_session import EpochSession
+from core.callbacks import PredictionVisualizer
+from detection_reporting import optimizer_for
+import matplotlib.pyplot as plt
 
 
 # ========================= 01. Coordinate Foundations ========================
@@ -159,15 +164,23 @@ def volume_phantoms(n, seed, kind, shape=(24, 32, 32)):
 # ===================== 03. Trainable PyTorch Baselines =======================
 class HeatmapNet(nn.Module):
     """Same-resolution local heatmap logits; [N,C,*spatial] tensors."""
-    def __init__(self, ndim=2, outputs=2):
+    def __init__(self, ndim=2, outputs=2, channels=(8,12,12), normalization="none", dropout=0.):
         super().__init__()
         conv = nn.Conv2d if ndim == 2 else nn.Conv3d
         if ndim not in (2, 3):
             raise ValueError("Use 2D or 3D convolutions.")
-        self.net = nn.Sequential(conv(1, 8, 3, padding=1), nn.ReLU(),
-                                 conv(8, 12, 3, padding=1), nn.ReLU(),
-                                 conv(12, 12, 3, padding=1), nn.ReLU(),
-                                 conv(12, outputs, 1))
+        if not channels or min(channels)<1 or not 0<=dropout<1: raise ValueError("Invalid channels/dropout.")
+        self.configuration=dict(ndim=ndim,outputs=outputs,channels=list(channels),normalization=normalization,dropout=dropout)
+        layers=[]; cin=1
+        for cout in channels:
+            layers.append(conv(cin,cout,3,padding=1))
+            if normalization=="batch": layers.append((nn.BatchNorm2d if ndim==2 else nn.BatchNorm3d)(cout))
+            elif normalization=="group": layers.append(nn.GroupNorm(1,cout))
+            elif normalization!="none": raise ValueError("Unknown normalization.")
+            layers.append(nn.ReLU())
+            if dropout: layers.append((nn.Dropout2d if ndim==2 else nn.Dropout3d)(dropout))
+            cin=cout
+        self.net=nn.Sequential(*layers,conv(cin,outputs,1))
 
     def forward(self, x):
         return self.net(x)
@@ -175,63 +188,140 @@ class HeatmapNet(nn.Module):
 
 class CoordinateNet(nn.Module):
     """Direct normalised xy regression retaining coarse spatial features."""
-    def __init__(self, landmarks=2):
+    def __init__(self, landmarks=2, channels=(8,16), hidden=64, pool=6, normalization="none", dropout=0.):
         super().__init__()
         self.landmarks = landmarks
-        self.net = nn.Sequential(nn.Conv2d(1, 8, 3, padding=1), nn.ReLU(),
-                                 nn.MaxPool2d(2), nn.Conv2d(8, 16, 3, padding=1),
-                                 nn.ReLU(), nn.AdaptiveAvgPool2d((6, 6)), nn.Flatten(),
-                                 nn.Linear(16*36, 64), nn.ReLU(),
-                                 nn.Linear(64, landmarks*2), nn.Sigmoid())
+        if not channels or min(channels)<1 or not 0<=dropout<1 or pool<1: raise ValueError("Invalid architecture.")
+        self.configuration=dict(landmarks=landmarks,channels=list(channels),hidden=hidden,pool=pool,normalization=normalization,dropout=dropout)
+        layers=[];cin=1
+        for i,cout in enumerate(channels):
+            layers.append(nn.Conv2d(cin,cout,3,padding=1))
+            if normalization=="batch": layers.append(nn.BatchNorm2d(cout))
+            elif normalization=="group": layers.append(nn.GroupNorm(1,cout))
+            elif normalization!="none": raise ValueError("Unknown normalization.")
+            layers.append(nn.ReLU())
+            if dropout: layers.append(nn.Dropout2d(dropout))
+            if i<len(channels)-1: layers.append(nn.MaxPool2d(2))
+            cin=cout
+        self.net=nn.Sequential(*layers,nn.AdaptiveAvgPool2d((pool,pool)),nn.Flatten(),
+                               nn.Linear(cin*pool*pool,hidden),nn.ReLU(),
+                               nn.Linear(hidden,landmarks*2),nn.Sigmoid())
 
     def forward(self, x):
         return self.net(x).reshape(-1, self.landmarks, 2)
 
 
-def heatmap_loss(logits, target):
+def heatmap_loss(logits, target, foreground_weight=15.):
     """Weighted soft-target BCE emphasises sparse foreground; logits as input."""
-    weights = 1 + 15*target
+    weights = 1 + foreground_weight*target
     return nn.functional.binary_cross_entropy_with_logits(logits, target, weight=weights)
 
 
+def spatial_values(logits,target,kind,shape,names):
+    """Coordinate/pixel error for 2D points; voxel overlap for multi-object maps."""
+    if kind=="coordinate":
+        scale=torch.tensor(shape[::-1],device=target.device,dtype=target.dtype)-1
+        d=torch.linalg.vector_norm((logits-target)*scale,dim=-1)
+        return {"mean_error_px":float(d.mean()),"pck_3":float((d<=3).float().mean())}
+    logits=logits[:,:target.shape[1]]
+    if kind=="gaze": logits=logits[:,:1];target=target[:,:1]
+    prob=logits.sigmoid()
+    if kind in {"heatmap2d","gaze"}:
+        pred=prob.flatten(2).argmax(-1); truth=target.flatten(2).argmax(-1)
+        w=shape[-1]
+        d=((pred%w-truth%w).float().square()+(pred//w-truth//w).float().square()).sqrt()
+        return {"mean_error_px":float(d.mean()),"pck_3":float((d<=3).float().mean())}
+    a=prob>=.5;b=target>=.5
+    dims=tuple(range(1,a.ndim))
+    intersection=(a&b).sum(dims).float();denom=a.sum(dims)+b.sum(dims)
+    union=(a|b).sum(dims)
+    return {"voxel_dice":float((2*intersection/denom.clamp_min(1)).mean()),
+            "voxel_iou":float((intersection/union.clamp_min(1)).mean())}
+
+def preview_spatial(model,x,y,device,kind,epoch,path=None,title=None):
+    model.eval()
+    with torch.no_grad():
+        z=model(torch.as_tensor(x[:1]).float().to(device)).cpu().numpy()[0]
+    image=np.asarray(x[0,0]);truth=np.asarray(y[0])
+    fig,axes=plt.subplots(1,3,figsize=(10,3),layout="constrained")
+    if kind=="coordinate":
+        for ax in axes: ax.imshow(image,cmap="gray")
+        scale=np.asarray(image.shape[::-1])-1
+        axes[1].scatter(*(truth*scale).T,c="lime")
+        axes[2].scatter(*(z*scale).T,c="cyan")
+    else:
+        pred=1/(1+np.exp(-np.clip(z,-60,60)))
+        # Primary heatmap channel only for gaze; max projection over channels.
+        truth=truth.max(0);pred=pred[:y.shape[1]].max(0)
+        if image.ndim==3: image=image.max(0);truth=truth.max(0);pred=pred.max(0)
+        for ax,v in zip(axes,[image,truth,pred]):ax.imshow(v,cmap="gray",vmin=0,vmax=1)
+    for ax,label in zip(axes,["Input","Reference","Prediction"]):ax.set_title(label);ax.axis("off")
+    fig.suptitle(f"{title or kind} | Epoch {epoch}")
+    if path:fig.savefig(path,bbox_inches="tight")
+    plt.show();plt.close(fig)
+
 def fit_spatial(model, train_x, train_y, val_x, val_y, loss, device,
-                epochs=12, batch=8, seed=17):
-    """Train on supplied Training arrays, select first minimum Validation loss."""
-    loader = DataLoader(TensorDataset(torch.as_tensor(train_x).float(),
-                                     torch.as_tensor(train_y).float()),
-                        batch_size=batch, shuffle=True,
-                        generator=torch.Generator().manual_seed(seed))
-    val = DataLoader(TensorDataset(torch.as_tensor(val_x).float(),
-                                  torch.as_tensor(val_y).float()), batch_size=batch)
+                epochs=12, batch=8, seed=17, *, options=None, tag="spatial", checkpoint_dir=None,
+                output_dir=None, stage=4, kind=None, loss_id=None):
+    """Independent spatial task; validation loss selects best, never Test."""
+    cfg=dict(options or {})
+    epochs=cfg.get("epochs",epochs);batch=cfg.get("batch",batch);seed=cfg.get("seed",seed)
+    kind=kind or ("coordinate" if train_y.ndim==3 else "heatmap2d" if train_x.ndim==4 else "heatmap3d")
+    allowed=("mean_error_px","pck_3") if kind!="heatmap3d" else ("voxel_dice","voxel_iou")
+    names=list(cfg.get("spatial_metrics",{}).get(kind,allowed))
+    if len(names)!=len(set(names)) or set(names)-set(allowed):raise ValueError("Unknown spatial metric.")
+    loader=DataLoader(TensorDataset(torch.as_tensor(train_x).float(),torch.as_tensor(train_y).float()),
+        batch_size=batch,shuffle=True,generator=torch.Generator().manual_seed(seed))
+    train_eval=DataLoader(loader.dataset,batch_size=batch)
+    val=DataLoader(TensorDataset(torch.as_tensor(val_x).float(),torch.as_tensor(val_y).float()),batch_size=batch)
     model.to(device)
-    optimiser = torch.optim.AdamW(model.parameters(), lr=.002, weight_decay=1e-4)
-    best, state, history = float("inf"), None, []
-    for epoch in range(1, epochs+1):
-        model.train()
-        train_total = 0.
-        for x, y in loader:
-            x, y = x.to(device), y.to(device)
-            optimiser.zero_grad(set_to_none=True)
-            value = loss(model(x), y)
-            if not torch.isfinite(value):
-                raise ValueError("Non-finite spatial training loss.")
-            value.backward()
-            optimiser.step()
-            train_total += value.item()*len(x)
-        model.eval()
-        with torch.inference_mode():
-            val_total = sum(loss(model(x.to(device)), y.to(device)).item()*len(x)
-                            for x, y in val)
-        value = val_total/len(val_x)
-        history.append({"epoch": epoch, "train_loss": train_total/len(train_x),
-                        "validation_loss": value})
-        if value < best:
-            best = value
-            state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
-    if state is None:
-        raise RuntimeError("No finite Validation-selected spatial checkpoint.")
-    model.load_state_dict(state)
-    return pd.DataFrame(history)
+    opt=optimizer_for(model,name=cfg.get("optimizer","adamw"),lr=cfg.get("lr",.002),
+                      weight_decay=cfg.get("weight_decay",1e-4),kwargs=cfg.get("optimizer_kwargs"))
+    amp=bool(cfg.get("mixed_precision",False) and torch.device(device).type=="cuda")
+    scaler=torch.amp.GradScaler("cuda",enabled=amp)
+    callbacks=list(cfg.get("callbacks",[]))
+    if cfg.get("preview_every",1):
+        callbacks.append(PredictionVisualizer(lambda m,e:preview_spatial(m,val_x,val_y,device,kind,e,
+            output_dir/f"{stage:02d}_{tag}_preview_{e:03d}.png" if output_dir is not None else None,tag),
+            cfg.get("preview_every",1)))
+    def fingerprint(a):
+        a=np.ascontiguousarray(a);return (list(a.shape),str(a.dtype),sha256(a.tobytes()).hexdigest())
+    config=dict(tag=tag,kind=kind,model=type(model).__name__,architecture=model.configuration,
+                data=[fingerprint(a) for a in (train_x,train_y,val_x,val_y)],loss=loss_id or getattr(loss,"__name__",repr(loss)),
+                batch=batch,seed=seed,device=str(device),torch=str(torch.__version__),metrics=names,
+                options={k:v for k,v in cfg.items() if k not in {"epochs","resume_training","callbacks","checkpoint_every","checkpoint_keep","verbose"}})
+    path=Path(checkpoint_dir)/f"{tag}.latest.pt" if checkpoint_dir is not None else None
+    session=EpochSession(model,opt,np.random.default_rng(seed),path,config,monitor="val_loss",mode="min",
+        log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
+        resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
+        reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",1),
+        scaler=scaler,verbose=cfg.get("verbose",True),loaders=(loader,train_eval,val))
+    def evaluate(items):
+        model.eval(); totals={n:0. for n in names};total=seen=0
+        with torch.no_grad():
+            for x,y in items:
+                x,y=x.to(device),y.to(device);z=model(x)
+                total+=float(loss(z,y))*len(x);seen+=len(x)
+                values=spatial_values(z,y,kind,tuple(x.shape[2:]),names)
+                for n in names:totals[n]+=values[n]*len(x)
+        return total/seen,{n:v/seen for n,v in totals.items()}
+    for epoch in session.epochs(epochs):
+        model.train();total=0.
+        for x,y in loader:
+            x,y=x.to(device),y.to(device);opt.zero_grad(set_to_none=True)
+            with torch.autocast(device_type=torch.device(device).type,enabled=amp):
+                value=loss(model(x),y)
+            if not torch.isfinite(value):raise ValueError("Non-finite spatial loss.")
+            scaler.scale(value).backward()
+            if cfg.get("max_grad_norm") is not None:
+                scaler.unscale_(opt);nn.utils.clip_grad_norm_(model.parameters(),cfg["max_grad_norm"])
+            scaler.step(opt);scaler.update();total+=float(value.detach())*len(x)
+        _,tr=evaluate(train_eval);vl,va=evaluate(val)
+        session.record(dict(epoch=epoch,train_loss=total/len(train_x),val_loss=vl,validation_loss=vl,
+            **{"train_"+n:v for n,v in tr.items()},**{"val_"+n:v for n,v in va.items()}),epochs)
+        if session.stop_training:break
+    session.finish()
+    return pd.DataFrame(session.history)
 
 
 @torch.inference_mode()
@@ -386,3 +476,4 @@ def read_external_case(row, max_voxels=128**3):
             raise ValueError("Invalid cryo-ET crop intensities.")
         return (volume-volume.mean())/volume.std(), np.asarray(points).reshape(-1, 3), affine, "angstrom"
     raise ValueError(f"Unsupported source kind: {kind}")
+

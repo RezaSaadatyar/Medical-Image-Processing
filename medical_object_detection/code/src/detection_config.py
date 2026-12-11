@@ -28,7 +28,7 @@ YOLO_WEIGHTS_URL = (
 # ========================== 02. Runtime Environment ==========================
 def cache_directory():
     base = Path(os.environ.get("MEDICAL_IMAGE_CACHE", "/content/medical_image_cache"))
-    root = base / "kvasir_seg_detection_v9"
+    root = base / "kvasir_seg_detection_refactored"
     for name in ("images", "checkpoints", "weights", "runs"):
         (root / name).mkdir(parents=True, exist_ok=True)
     return root
@@ -41,10 +41,11 @@ def seed_everything(seed=SEED):
         torch.cuda.manual_seed_all(seed)
 
 def protocol():
-    return {"schema": "MIP04-V9-2D-1", "target_source": "official_supplied_boxes",
+    return {"schema": "MIP04-V9-2D-2", "target_source": "official_supplied_boxes",
             "seed": SEED, "size": SIZE, "models": list(MODELS),
             "score_floor": SCORE_FLOOR, "max_detections": MAX_DETECTIONS,
             "nms_iou": NMS_IOU, "epochs": EPOCHS, "batches": BATCHES, "lr": LR,
             "source_url": SOURCE_URL,
             "split": "exact-RGB-grouped 70/15/15 image partition",
             "selection": "validation COCO AP50:95; model order breaks ties"}
+

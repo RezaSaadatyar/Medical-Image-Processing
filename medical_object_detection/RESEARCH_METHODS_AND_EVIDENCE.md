@@ -1,3 +1,5 @@
+> Source-only refactoring revision; all protocols retain their original scientific interpretation. No new runs or scores were produced.
+
 # Medical Object Detection and Localisation: Research Methods and Evidence
 
 This document describes the implemented comparison of classical, region-based, dense and transformer-based detectors. The [module README](README.md) provides the learning and execution sequence. Original-data execution and recorded results are pending.
@@ -86,3 +88,4 @@ Single-source positive-frame data, possible patient/procedure dependencies, anis
 **Sources and further reading:** Jha et al., *Kvasir-SEG: A Segmented Polyp Dataset*, [dataset paper](https://doi.org/10.1007/978-3-030-37734-2_37) and [official data and terms](https://datasets.simula.no/kvasir-seg/); [Torchvision object detection](https://docs.pytorch.org/vision/stable/models.html), [Faster R-CNN](https://arxiv.org/abs/1506.01497), [Focal Loss for Dense Object Detection](https://arxiv.org/abs/1708.02002), [YOLO11 documentation](https://docs.ultralytics.com/models/yolo11/), [Ultralytics licensing](https://www.ultralytics.com/license), [DETR paper](https://arxiv.org/abs/2005.12872), [DETR model card](https://huggingface.co/facebook/detr-resnet-50), and [COCO detection evaluation](https://cocodataset.org/#detection-eval). Third-party data and weights retain their respective terms. Kvasir-SEG is for research and educational use; commercial use requires the relevant permissions. Do not redistribute source images or weights by default.
 
 Additional references: [R-CNN](https://arxiv.org/abs/1311.2524), [Fast R-CNN](https://arxiv.org/abs/1504.08083), [Feature Pyramid Networks](https://arxiv.org/abs/1612.03144), [Mask R-CNN / ROI Align](https://arxiv.org/abs/1703.06870), [SSD](https://arxiv.org/abs/1512.02325), [VerSe source and annotations](https://github.com/anjany/verse), and [CryoET Data Portal](https://cryoetdataportal.czscience.com/). Check the particular source and annotation release before using real volumes.
+

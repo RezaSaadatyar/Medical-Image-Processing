@@ -103,3 +103,4 @@ def detection_details(rows, predictions, threshold, iou_threshold=0.5):
                                "centre_error_px": item[2] if item else np.nan,
                                "matched_score": item[3] if item else np.nan})
     return references, detections
+

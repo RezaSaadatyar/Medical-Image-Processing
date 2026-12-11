@@ -8,6 +8,7 @@ import unittest
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python_modules"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code" / "src"))
 from detection_data import read_boxes, partition_groups
 from detection_evaluation import (box_iou, non_maximum_suppression, prediction,
@@ -116,3 +117,4 @@ class DetectionMethodsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

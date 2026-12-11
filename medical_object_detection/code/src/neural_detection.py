@@ -22,6 +22,10 @@ from detection_config import (SIZE, EPOCHS, BATCHES, LR, SCORE_FLOOR,
                               seed_everything)
 from detection_data import make_loader
 from detection_evaluation import prediction, coco_metrics
+from detection_reporting import metric_names, detection_metrics, optimizer_for, preview_boxes
+from core.epoch_session import EpochSession
+from core.callbacks import PredictionVisualizer
+from core.checkpoint import atomic_torch_save, capture_rng, restore_rng
 
 # =================== 01. Torchvision Detector Definitions ====================
 def _freeze_backbone_norms(module):
@@ -33,14 +37,15 @@ def _freeze_backbone_norms(module):
             _freeze_backbone_norms(child)
 
 
-def build_torchvision(name, pretrained=True):
+def build_torchvision(name, pretrained=True, *, restoring=False, model_kwargs=None):
+    kwargs=dict(model_kwargs or {})
     if name == "faster_rcnn":
         weights = (FasterRCNN_MobileNet_V3_Large_320_FPN_Weights.COCO_V1
                    if pretrained else None)
         model = fasterrcnn_mobilenet_v3_large_320_fpn(
             weights=weights, weights_backbone=None, min_size=SIZE, max_size=SIZE,
             box_score_thresh=SCORE_FLOOR, box_nms_thresh=NMS_IOU,
-            box_detections_per_img=MAX_DETECTIONS)
+            box_detections_per_img=MAX_DETECTIONS, **kwargs)
         width = model.roi_heads.box_predictor.cls_score.in_features
         model.roi_heads.box_predictor = FastRCNNPredictor(width, 2)
     elif name == "ssd300":
@@ -49,7 +54,7 @@ def build_torchvision(name, pretrained=True):
         model = ssd300_vgg16(
             weights=None, weights_backbone=backbone, num_classes=2,
             score_thresh=SCORE_FLOOR, nms_thresh=NMS_IOU,
-            detections_per_img=MAX_DETECTIONS)
+            detections_per_img=MAX_DETECTIONS, **kwargs)
     elif name == "retinanet":
         # RetinaNet uses sigmoid foreground logits, so one foreground
         # class has index 0; background anchors have no positive target.
@@ -57,21 +62,23 @@ def build_torchvision(name, pretrained=True):
         model = retinanet_resnet50_fpn(
             weights=None, weights_backbone=backbone, num_classes=1,
             min_size=SIZE, max_size=SIZE, score_thresh=SCORE_FLOOR,
-            nms_thresh=NMS_IOU, detections_per_img=MAX_DETECTIONS)
+            nms_thresh=NMS_IOU, detections_per_img=MAX_DETECTIONS, **kwargs)
     else:
         raise ValueError(name)
-    if not pretrained and name != "ssd300":
+    if restoring and name != "ssd300":
         _freeze_backbone_norms(model.backbone)
     return model
 
-def torchvision_loss(name, model, images, targets, device):
+def torchvision_loss(name, model, images, targets, device, loss_weights=None):
     images = [x.to(device) for x in images]
     objects = [{"boxes": t["boxes"].to(device),
                 "labels": (t["labels"] if name in {"faster_rcnn", "ssd300"}
                            else torch.zeros_like(t["labels"])).to(device)}
                for t in targets]
     losses = model(images, objects)
-    return sum(losses.values())
+    weights=loss_weights or {}
+    if set(weights)-set(losses): raise ValueError("Unknown detector loss component.")
+    return sum(v*weights.get(k,1.) for k,v in losses.items())
 
 @torch.inference_mode()
 def predict_torchvision(name, model, loader, device):
@@ -88,7 +95,7 @@ def predict_torchvision(name, model, loader, device):
     return records
 
 # ================= 02. DETR Model and COCO Label Conversion ==================
-def build_detr(cache):
+def build_detr(cache, model_kwargs=None):
     from huggingface_hub import model_info
     from transformers import DetrForObjectDetection, DetrImageProcessor
 
@@ -101,7 +108,7 @@ def build_detr(cache):
     model = DetrForObjectDetection.from_pretrained(
         DETR_ID, revision=revision, cache_dir=hf_cache, num_labels=1,
         id2label={0: "polyp"}, label2id={"polyp": 0},
-        ignore_mismatched_sizes=True, use_safetensors=True)
+        ignore_mismatched_sizes=True, use_safetensors=True, **(model_kwargs or {}))
     # Save the exact configuration and preprocessing for offline restoration.
     config_dir = cache / "checkpoints" / "detr_configuration"
     config_dir.mkdir(parents=True, exist_ok=True)
@@ -150,62 +157,100 @@ def predict_detr(model, processor, loader, device):
     return records
 
 # ================ 03. Training and Validation-Selected State =================
-def fit_detector(name, cache, train_rows, val_rows, device):
-    seed_everything()
-    processor, revision = None, None
-    if name == "detr":
-        model, processor, revision = build_detr(cache)
+def fit_detector(name, cache, train_rows, val_rows, device, *, options=None, output_dir=None, stage=2):
+    cfg=dict(options or {})
+    names=metric_names(cfg.get("metrics"))
+    seed=cfg.get("seed",17); seed_everything(seed)
+    rng=np.random.default_rng(seed)
+    processor,revision=None,None
+    kwargs=cfg.get("model_kwargs",{})
+    pretrained=cfg.get("pretrained",True)
+    if name=="detr":
+        if not pretrained: raise ValueError("DETR uses the pinned pretrained revision.")
+        model,processor,revision=build_detr(cache,kwargs)
     else:
-        model = build_torchvision(name)
+        model=build_torchvision(name,pretrained=pretrained,model_kwargs=kwargs)
     model.to(device)
-    train_loader = make_loader(cache, train_rows, BATCHES[name], shuffle=True)
-    val_loader = make_loader(cache, val_rows, BATCHES[name])
-    optimiser = torch.optim.AdamW(
-        (p for p in model.parameters() if p.requires_grad),
-        lr=LR[name], weight_decay=1e-4)
-    best = -1.0
-    history = []
-    best_predictions = None
-    checkpoint = cache / "checkpoints" / f"{name}.pt"
-    for epoch in range(1, EPOCHS[name]+1):
-        model.train()
-        started = perf_counter()
-        loss_sum, seen = 0.0, 0
-        for images, targets in train_loader:
+    batch=cfg.get("batch",BATCHES[name]); epochs=cfg.get("epochs",EPOCHS[name])
+    train_loader=make_loader(cache,train_rows,batch,shuffle=True,seed=seed)
+    train_eval=make_loader(cache,train_rows,batch,seed=seed)
+    val_loader=make_loader(cache,val_rows,batch,seed=seed)
+    optimiser=optimizer_for(model,name=cfg.get("optimizer","adamw"),lr=cfg.get("lr",LR[name]),
+        weight_decay=cfg.get("weight_decay",1e-4),kwargs=cfg.get("optimizer_kwargs"))
+    amp=bool(cfg.get("mixed_precision",False) and torch.device(device).type=="cuda")
+    scaler=torch.amp.GradScaler("cuda",enabled=amp)
+    if name=="detr" and cfg.get("loss_weights"): raise ValueError("Use DETR model_kwargs for native loss coefficients.")
+    def objective(images,targets):
+        return (detr_loss(processor,model,images,targets,device) if name=="detr"
+                else torchvision_loss(name,model,images,targets,device,cfg.get("loss_weights")))
+    def predict(loader):
+        return (predict_detr(model,processor,loader,device) if name=="detr"
+                else predict_torchvision(name,model,loader,device))
+    # Torchvision emits losses only in train mode; freeze mutable normalisation
+    # and dropout; preserve RNG and buffers so validation cannot modify learning.
+    def validation_loss():
+        states={m:m.training for m in model.modules()}
+        buffers={k:v.detach().clone() for k,v in model.named_buffers()}
+        state=capture_rng([val_loader])
+        try:
+            model.train(name!="detr")
+            for m in model.modules():
+                if isinstance(m,(torch.nn.modules.batchnorm._BatchNorm,torch.nn.modules.dropout._DropoutNd)):m.eval()
+            total=0.
+            with torch.no_grad():
+                for images,targets in val_loader:
+                    loss=objective(images,targets)
+                    total+=float(loss)*len(images)
+            return total/len(val_rows)
+        finally:
+            with torch.no_grad():
+                for k,v in model.named_buffers(): v.copy_(buffers[k])
+            for m,training in states.items():m.training=training
+            restore_rng(state,[val_loader])
+    callbacks=list(cfg.get("callbacks",[]))
+    threshold=cfg.get("metric_threshold",.5)
+    if cfg.get("preview_every",1):
+        sample=val_rows[0]
+        def preview(candidate,epoch):
+            loader=make_loader(cache,[sample],1)
+            preview_boxes(cache,sample,predict(loader)[0],threshold=threshold,title=f"{name} | epoch {epoch}",
+                path=output_dir/f"{stage:02d}_{name}_preview_{epoch:03d}.png" if output_dir is not None else None)
+        callbacks.append(PredictionVisualizer(preview,cfg.get("preview_every",1)))
+    identity=dict(model=name,protocol=protocol(),revision=revision,
+        train=train_rows,val=val_rows,device=str(device),torch=str(torch.__version__),
+        options={k:v for k,v in cfg.items() if k not in {"epochs","resume_training","callbacks","checkpoint_keep","checkpoint_every","verbose"}},
+        metrics=names)
+    session=EpochSession(model,optimiser,rng,cache/"checkpoints"/f"{name}.latest.pt",identity,
+        monitor="val_ap_50_95",log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
+        resume=cfg.get("resume_training",False),callbacks=callbacks,
+        early_stopping=cfg.get("early_stopping"),reduce_lr=cfg.get("reduce_lr"),
+        save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",1),scaler=scaler,
+        verbose=cfg.get("verbose",True),loaders=(train_loader,train_eval,val_loader))
+    for epoch in session.epochs(epochs):
+        model.train();started=perf_counter();loss_sum=0.;seen=0
+        for images,targets in train_loader:
             optimiser.zero_grad(set_to_none=True)
-            loss = (detr_loss(processor, model, images, targets, device)
-                    if name == "detr" else
-                    torchvision_loss(name, model, images, targets, device))
-            if not torch.isfinite(loss):
-                raise ValueError(f"{name}: non-finite loss.")
-            loss.backward()
-            clip_grad_norm_(model.parameters(), max_norm=1.0)
-            optimiser.step()
-            loss_sum += loss.item()*len(images)
-            seen += len(images)
-        elapsed = perf_counter()-started
-        predictions = (predict_detr(model, processor, val_loader, device)
-                       if name == "detr" else
-                       predict_torchvision(name, model, val_loader, device))
-        values = coco_metrics(val_rows, predictions)
-        history.append({"model": name, "epoch": epoch,
-                        "training_loss": loss_sum/seen,
-                        "training_seconds": elapsed, **values})
-        print(name, "epoch", epoch, "Validation AP:", round(values["ap_50_95"],4))
-        if values["ap_50_95"] > best:
-            best = values["ap_50_95"]
-            best_predictions = predictions
-            saved = {"model": name, "protocol": protocol(), "epoch": epoch,
-                     "revision": revision, "state_dict": model.state_dict()}
-            temporary = checkpoint.with_suffix(".tmp")
-            torch.save(saved, temporary)
-            temporary.replace(checkpoint)
-    if best_predictions is None:
-        raise RuntimeError("No checkpoint selected.")
-    del model, optimiser
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
-    return pd.DataFrame(history), best_predictions
+            with torch.autocast(device_type=torch.device(device).type,enabled=amp):
+                loss=objective(images,targets)
+            if not torch.isfinite(loss):raise ValueError(f"{name}: non-finite loss")
+            scaler.scale(loss).backward()
+            if cfg.get("max_grad_norm",1.) is not None:
+                scaler.unscale_(optimiser);clip_grad_norm_(model.parameters(),cfg.get("max_grad_norm",1.))
+            scaler.step(optimiser);scaler.update()
+            loss_sum+=float(loss.detach())*len(images);seen+=len(images)
+        elapsed=perf_counter()-started
+        tr=detection_metrics(train_rows,predict(train_eval),names,threshold)
+        va=detection_metrics(val_rows,predict(val_loader),names,threshold)
+        session.record({"model":name,"epoch":epoch,"train_loss":loss_sum/seen,"val_loss":validation_loss(),
+            "training_loss":loss_sum/seen,"training_seconds":elapsed,"lr":optimiser.param_groups[0]["lr"],
+            **{"train_"+k:v for k,v in tr.items()},**{"val_"+k:v for k,v in va.items()},**va},epochs)
+        if session.stop_training:break
+    epoch=session.finish()
+    best_predictions=predict(val_loader)
+    saved={"model":name,"protocol":protocol(),"epoch":epoch,"revision":revision,
+           "model_kwargs":kwargs,"pretrained":pretrained,"state_dict":session.best.state}
+    atomic_torch_save(saved,cache/"checkpoints"/f"{name}.pt")
+    return pd.DataFrame(session.history),best_predictions
 
 # ==================== 04. Restore Frozen Neural Detectors ====================
 def restore_detector(name, cache, device):
@@ -227,7 +272,7 @@ def restore_detector(name, cache, device):
         model = DetrForObjectDetection(config)
         processor = DetrImageProcessor.from_pretrained(config_dir, local_files_only=True)
     else:
-        model = build_torchvision(name, pretrained=False)
+        model = build_torchvision(name, pretrained=False, restoring=saved.get("pretrained",True), model_kwargs=saved.get("model_kwargs"))
     model.load_state_dict(saved["state_dict"])
     return model.to(device).eval(), processor
 
@@ -282,3 +327,4 @@ def inspect_rpn(cache, rows, device, budgets=(10, 50, 100, 300),
                                        "best_iou": overlap,
                                        "recalled": overlap >= threshold})
     return pd.DataFrame(recall), pd.DataFrame(assignment)
+

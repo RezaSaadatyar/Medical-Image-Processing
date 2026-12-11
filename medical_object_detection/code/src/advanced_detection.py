@@ -211,3 +211,4 @@ def write_detection_export(path, rows, predictions, thresholds, metadata, views=
     temp.write_text(json.dumps(document, allow_nan=False, separators=(",",":")), encoding="utf-8")
     temp.replace(path)
     return len(records)
+
