@@ -65,15 +65,15 @@ def irreversible_ki(k1,k2,k3):
     return k1*k3/(k2+k3)
 
 
-def fit_one(t,cp,edges,observed,weights=None):
+def fit_one(t,cp,edges,observed,weights=None,*,solver=None):
     return bounded_fit(lambda p:frame_average(t,one_tissue(t,cp,*p),edges),
-                       observed,[.22,.24,.04],[.02,.025,0.],[.8,1.,.2],weights)
+                       observed,[.22,.24,.04],[.02,.025,0.],[.8,1.,.2],weights,**(solver or {}))
 
 
-def fit_two(t,cp,edges,observed,weights=None):
+def fit_two(t,cp,edges,observed,weights=None,*,solver=None):
     return bounded_fit(lambda p:frame_average(t,two_tissue(t,cp,*p),edges),
                        observed,[.2,.25,.08,.03,.04],
-                       [.02,.025,.005,0.,0.],[.8,1.,.4,.3,.2],weights)
+                       [.02,.025,.005,0.,0.],[.8,1.,.4,.3,.2],weights,**(solver or {}))
 
 
 def mix_tracers(t,cp_a,cp_b,edges,theta):
@@ -84,9 +84,9 @@ def mix_tracers(t,cp_a,cp_b,edges,theta):
     return a+b,a,b
 
 
-def fit_tracers(t,cp_a,cp_b,edges,y):
+def fit_tracers(t,cp_a,cp_b,edges,y,*,solver=None):
     return bounded_fit(lambda p:mix_tracers(t,cp_a,cp_b,edges,p)[0],y,
-                       [.2,.3,.2,.4],[.02,.02,.025,.025],[.8,.8,1.,1.])
+                       [.2,.3,.2,.4],[.02,.02,.025,.025],[.8,.8,1.,1.],**(solver or {}))
 
 
 def poisson_nll(counts,expected):
@@ -98,7 +98,7 @@ def poisson_nll(counts,expected):
 
 
 # =========================== 03. Count-Domain Fit ============================
-def fit_one_counts(t, cp, edges, counts, exposure, background):
+def fit_one_counts(t, cp, edges, counts, exposure, background, *, solver=None):
     """Fit a known count-domain forward model, separate from image-space fits."""
     from scipy.optimize import minimize
     counts, exposure, background = map(finite, (counts, exposure, background))
@@ -107,5 +107,6 @@ def fit_one_counts(t, cp, edges, counts, exposure, background):
     def expected(theta):
         return exposure * frame_average(t, one_tissue(t,cp,*theta), edges)+background
     fit = minimize(lambda p:poisson_nll(counts,expected(p)), [.2,.25,.04],
-                   method='L-BFGS-B', bounds=[(.02,.8),(.025,1.),(0.,.2)])
+                   method='L-BFGS-B', bounds=[(.02,.8),(.025,1.),(0.,.2)],options=solver)
     return dict(theta=fit.x, nll=float(fit.fun), qc='converged' if fit.success else 'failed')
+

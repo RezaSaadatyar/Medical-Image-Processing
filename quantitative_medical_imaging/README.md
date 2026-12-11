@@ -26,14 +26,14 @@ No empirical results are reported yet. The notebooks are supplied without execut
 
 ## 4. Running and Reviewing the Study
 
-Use Google Colab or a suitable Python environment. Run notebooks 01–07 in order; each default scientific experiment can also run independently. In a fresh Colab runtime, run the repository setup cell, then install the study requirements once if necessary (`%pip install -r quantitative_medical_imaging/requirements.txt` from the repository root). Restart the kernel if an installed dependency requests it. Notebook 03 additionally uses DIPY and NiBabel for its optional library-based CSD/tracking exercise (`%pip install 'dipy>=1.10,<2' 'nibabel>=5,<6'`). Install these before enabling that exercise; `RUN_DIPY=False` skips it explicitly. The PyTorch experiment in 02 uses the shared device helper. No external data download is required for the synthetic pathway.
+Use Google Colab or a suitable Python environment. Run notebooks 01–07 in order; each default scientific experiment can also run independently. In a fresh Colab runtime, run the repository setup cell, then install the study requirements once if necessary (`%pip install -r quantitative_medical_imaging/requirements.txt` from the repository root). Restart the kernel if an installed dependency requests it. Notebook 03 additionally uses DIPY and NiBabel for its optional library-based CSD/tracking exercise (`%pip install 'dipy>=1.10,<2' 'nibabel>=5,<6'`). Install these before enabling that exercise; `CONFIG["run_dipy"]=False` skips it explicitly. The PyTorch experiment in 02 uses the shared device helper. No external data download is required for the synthetic pathway.
 
 [Open Notebook 01 in Colab](https://colab.research.google.com/github/RezaSaadatyar/Medical-Image-Processing/blob/main/quantitative_medical_imaging/code/notebooks/01_quantitative_features_radiomics.ipynb). Review the scientific interpretation and QC at each stage before advancing. Optional local input sections require the exact NPZ fields and JSON sidecar described in the notebook; they remain disabled by default. Stage 07 optionally combines the current compatible synthetic registries from stages 01–06 via the shared restoration interface; it does not require them for its normative experiment.
 
 ## 5. Files and Saved Outputs
 
 - [`code/notebooks/`](code/notebooks/): seven teaching notebooks, numbered in scientific order.
-- [`code/src/`](code/src/): eight study-specific reusable modules.
+- [`code/src/`](code/src/): nine study-specific reusable modules.
 - [`images/`](images/): eight conceptual workflow SVGs; not empirical plots.
 - [`tests/`](tests/): independent lightweight numerical and contract tests. Run `python -m pytest quantitative_medical_imaging/tests -q` from the repository root.
 - [`requirements.txt`](requirements.txt): common requirements plus study dependencies.
@@ -44,3 +44,59 @@ Each stage produces `NN_biomarkers.csv` with schema `mip08.biomarker.v1` and reg
 ## 6. Interpretation and Scope
 
 A calibrated measurement, a model-derived parameter and a physiological interpretation are different evidence levels. Simulation recovery, repeatability and local inverse diagnostics cannot establish external validity. A predicted tissue parameter, tract, perfusion proxy or normative deviation is not a clinical endpoint. The library-based CSD path, complete notebook runs, learned estimator evaluation, real dataset acquisition and external validation require later verification. See [Research Methods and Evidence](RESEARCH_METHODS_AND_EVIDENCE.md) for methodological qualifications and references.
+
+
+## 7. Configurable measurement and learning workflows
+
+Each notebook has an editable `CONFIG` block immediately after setup. The
+defaults retain the original physical acquisition, synthetic generation and
+measurement protocol. Actual configuration is written to a stage-prefixed
+JSON file at registry export. The biomarker schema and unit-labelled QC,
+uncertainty and independent test comparisons remain unchanged.
+
+Notebook 02 uses the repository's shared `core.trainer.Trainer` and
+`core.callbacks` through [mip08_training.py](code/src/mip08_training.py).
+The bounded T1/T2 regressor supports externally specified hidden widths,
+activation, batch/layer/no normalization and dropout; its two sigmoid outputs
+retain the existing physical scaling. For example:
+
+```python
+MODEL = dict(hidden=(64,32,16), activation="silu", normalization="layer", dropout=.1)
+TRAINING.update(epochs=60, optimizer="adamw", lr=.002, loss="mae",
+                metrics=["mae","rmse"], early_stopping={"patience":8},
+                reduce_lr={"patience":4,"factor":.5})
+```
+
+The default objective is scaled MSE. Metrics (bias, MAE, RMSE) are calculated
+on complete epoch predictions for each physical parameter in seconds; loss
+is not a physical-unit error. The selected validation checkpoint is restored
+before independent Test evaluation. Epoch logs include elapsed time and LR;
+CSV history and plots follow the chosen metric list, and fixed development
+fingerprint/parameter previews can be enabled or disabled. Test predictions
+and recovery metrics are saved separately. Batch normalization requires at
+least two samples per training batch.
+
+To continue a compatible run, set `TRAINING["resume_training"]=True` and
+optionally increase the total `epochs`. Keep data, model, metrics, loss,
+optimizer and callback configuration unchanged. Latest state (model,
+optimizer, scaler, callbacks, history, RNG), retained epoch checkpoints and
+selected weights are saved separately in the local
+`MEDICAL_IMAGE_CACHE/mip08_refactored` directory (default
+`/content/medical_image_cache`). Use persistent trusted storage if changing
+Colab sessions; do not load untrusted pickle/PyTorch files. Resume is at an
+epoch boundary, not a partially completed batch.
+
+Notebook 03's random forest and Notebook 07's allometry, ridge, spline
+location/scale, Gaussian process and site-base estimators support
+`RESUME_ESTIMATORS=True` to restore a fully completed fit. A configuration,
+data, source and library-version fingerprint rejects incompatible caches.
+These are batch estimators: interrupted fits restart, and no synthetic
+epochs, early stopping, or fictional validation curves are added. The forest
+uses the original train/test comparison without a new validation split;
+normative location/scale retains its separate development population.
+The remaining notebooks expose numerical parameters and retain physical
+reference/error plots, diagnostics, QC and uncertainty. Numerical inverse
+solvers restart from their initial state rather than simulate epoch resume.
+
+All source changes were reviewed statically; notebooks, models, scientific
+experiments and tests remain unexecuted.

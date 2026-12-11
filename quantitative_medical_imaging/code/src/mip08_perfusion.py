@@ -82,12 +82,12 @@ def tofts(t_min,cp,ktrans,ve,vp=0.):
     return ktrans*exponential_convolution(t_min,cp,ktrans/ve)+vp*np.asarray(cp)
 
 
-def fit_tofts(t,cp,ct,extended=True):
+def fit_tofts(t,cp,ct,extended=True,*,solver=None):
     # Independent bounds chosen so ve + vp never exceeds one.
     if extended:
         return bounded_fit(lambda p:tofts(t,cp,*p),ct,[.18,.3,.05],
-                           [.005,.05,0.],[.8,.75,.2])
-    return bounded_fit(lambda p:tofts(t,cp,*p),ct,[.18,.3],[.005,.05],[.8,.9])
+                           [.005,.05,0.],[.8,.75,.2],**(solver or {}))
+    return bounded_fit(lambda p:tofts(t,cp,*p),ct,[.18,.3],[.005,.05],[.8,.9],**(solver or {}))
 
 
 # ============================== 03. CVR Timing ===============================
@@ -115,3 +115,4 @@ def cvr_fit(t,stimulus,signal,lags,confound=None):
         results.append(dict(lag_s=float(lag),slope=float(p[2]),rmse=float(rmse)))
     if not results: raise ValueError('No identifiable lagged design.')
     return min(results,key=lambda r:r['rmse']),results
+

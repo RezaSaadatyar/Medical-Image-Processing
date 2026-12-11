@@ -55,9 +55,10 @@ def echo_decay(te,t2,m0=1.):
     return m0*np.exp(-finite(te)/t2)
 
 
-def fit_relaxation(ti, ir, te, echoes):
-    return (bounded_fit(lambda p:inversion_recovery(ti,*p),ir,[1.,1.],[.2,.2],[3.,2.]),
-            bounded_fit(lambda p:echo_decay(te,*p),echoes,[.1,1.],[.02,.2],[.3,2.]))
+def fit_relaxation(ti, ir, te, echoes, *, solver=None):
+    solver=dict(solver or {})
+    return (bounded_fit(lambda p:inversion_recovery(ti,*p),ir,[1.,1.],[.2,.2],[3.,2.],**solver),
+            bounded_fit(lambda p:echo_decay(te,*p),echoes,[.1,1.],[.02,.2],[.3,2.],**solver))
 
 
 # ========================= 02. Fingerprint Inversion =========================
@@ -85,19 +86,32 @@ def match_dictionary(observed, params, signals):
     return params[np.argmax(similarities,axis=-1)]
 
 
-def fit_fingerprint(observation, protocol, initial=(1.,.1)):
+def fit_fingerprint(observation, protocol, initial=(1.,.1), *, solver=None):
     return bounded_fit(lambda p:unit_signals(fingerprint(p,*protocol)),
-                       unit_signals(observation),initial,[.4,.03],[2.3,.22])
+                       unit_signals(observation),initial,[.4,.03],[2.3,.22],**(solver or {}))
 
 
-def inverse_network(length):
-    """Small PyTorch regressor with two outputs in scaled parameter space."""
+def inverse_network(length, hidden=(64,32), activation="relu", normalization="none", dropout=0.):
+    """Configurable bounded two-parameter inverse; output remains in [0,1]."""
     import torch.nn as nn
-    return nn.Sequential(nn.Linear(length,64),nn.ReLU(),nn.Linear(64,32),
-                         nn.ReLU(),nn.Linear(32,2),nn.Sigmoid())
+    if length<1 or any(w<1 for w in hidden) or not 0<=dropout<1:
+        raise ValueError("Invalid inverse architecture.")
+    if normalization not in ("none","batch","layer"):
+        raise ValueError("Unknown normalization.")
+    act={"relu":nn.ReLU,"gelu":nn.GELU,"silu":nn.SiLU,"tanh":nn.Tanh}[activation]
+    layers=[]; cin=length
+    for width in hidden:
+        layers.append(nn.Linear(cin,width))
+        if normalization=="batch":layers.append(nn.BatchNorm1d(width))
+        if normalization=="layer":layers.append(nn.LayerNorm(width))
+        layers.append(act())
+        if dropout:layers.append(nn.Dropout(dropout))
+        cin=width
+    return nn.Sequential(*layers,nn.Linear(cin,2),nn.Sigmoid())
 
 
 def simulated_samples(rng,n,protocol,noise=.003,b1=1.):
     theta=rng.uniform([.5,.04],[2.1,.19],size=(n,2))
     signals=np.asarray([fingerprint(p,*protocol,b1=b1) for p in theta])
     return theta,unit_signals(np.maximum(signals+rng.normal(0,noise,signals.shape),0))
+

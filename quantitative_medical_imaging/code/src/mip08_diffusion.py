@@ -62,10 +62,10 @@ def mixture(b,d1,d2,fraction):
     return fraction*np.exp(-np.asarray(b)*d1)+(1-fraction)*np.exp(-np.asarray(b)*d2)
 
 
-def fit_mixture(b,s):
+def fit_mixture(b,s,*,solver=None):
     # Distinct non-overlapping diffusivity bounds prevent label exchange only.
     return bounded_fit(lambda p:mixture(b,*p),s,[.0005,.0018,.5],
-                       [.0001,.0012,.05],[.001,.003,.95])
+                       [.0001,.0012,.05],[.001,.003,.95],**(solver or {}))
 
 
 # =================== 02. Orientation and Structural Graphs ===================
@@ -107,7 +107,7 @@ def csd_reconstruction(b,g,data,mask):
     return fit.shm_coeff,default_sphere.vertices,fod
 
 
-def csd_tracking(sh_coeff,mask,affine,seeds,probabilistic=False):
+def csd_tracking(sh_coeff,mask,affine,seeds,probabilistic=False,*,max_angle=35.,pmf_threshold=.1,step_size=.5,maxlen=80,random_seed=2026):
     """Track the same fitted SH field under deterministic/probabilistic rules."""
     from dipy.data import default_sphere
     from dipy.direction import DeterministicMaximumDirectionGetter, ProbabilisticDirectionGetter
@@ -116,10 +116,10 @@ def csd_tracking(sh_coeff,mask,affine,seeds,probabilistic=False):
     mask=np.asarray(mask,bool); sh_coeff=finite(sh_coeff)
     if sh_coeff.shape[:3]!=mask.shape: raise ValueError('SH field and mask differ.')
     cls=ProbabilisticDirectionGetter if probabilistic else DeterministicMaximumDirectionGetter
-    getter=cls.from_shcoeff(sh_coeff,max_angle=35.,sphere=default_sphere,pmf_threshold=.1)
+    getter=cls.from_shcoeff(sh_coeff,max_angle=max_angle,sphere=default_sphere,pmf_threshold=pmf_threshold)
     # Keep generated paths for explicit endpoint-assignment QC, including failures.
     return list(LocalTracking(getter,BinaryStoppingCriterion(mask),seeds,affine,
-                              step_size=.5,maxlen=80,return_all=True,random_seed=2026))
+                              step_size=step_size,maxlen=maxlen,return_all=True,random_seed=random_seed))
 
 
 def endpoint_graph(streamlines,labels,affine):
@@ -137,3 +137,4 @@ def endpoint_graph(streamlines,labels,affine):
         graph[a-1,c-1]+=1; graph[c-1,a-1]+=1
         lengths.append(np.linalg.norm(np.diff(s,axis=0),axis=1).sum())
     return graph,np.asarray(lengths),dropped
+

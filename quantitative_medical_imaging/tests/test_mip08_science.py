@@ -191,3 +191,32 @@ def test_registry_replace_and_authorised_input(tmp_path):
     with pytest.raises(FileNotFoundError):read_authorised_npz(tmp_path/'absent.npz',('x',))
     np.savez(tmp_path/'input.npz',x=[1,2]); assert np.array_equal(read_authorised_npz(tmp_path/'input.npz',('x',))['x'],[1,2])
     with pytest.raises(ValueError):read_authorised_npz(tmp_path/'input.npz',('missing',))
+
+
+
+def test_configurable_inverse_and_physical_metric_contract():
+    from mip08_training import parameter_metrics, selected_errors
+    torch=pytest.importorskip("torch")
+    model=inverse_network(48,hidden=(16,8,4),normalization="layer",dropout=.1,activation="silu")
+    prediction=model(torch.zeros(3,48))
+    assert prediction.shape==(3,2) and torch.all((prediction>=0)&(prediction<=1))
+    metrics=parameter_metrics(["mae"],[.4,.03],[2.3,.22])
+    y=np.zeros((3,2)); z=np.ones((3,2))
+    assert list(metrics)==["T1_mae_s","T2_mae_s"]
+    assert metrics["T1_mae_s"](y,z)==pytest.approx(1.9)
+    assert metrics["T2_mae_s"](y,z)==pytest.approx(.19)
+    assert selected_errors([1,2],[1,np.nan],["rmse"])==dict(n=2,n_valid=1,rmse=0.)
+    with pytest.raises(ValueError):parameter_metrics(["accuracy"],[.4,.03],[2.3,.22])
+
+
+def test_completed_estimator_identity(tmp_path):
+    from mip08_training import completed_fit
+    path=tmp_path/"fit.joblib"
+    calls=[]
+    def fit():
+        calls.append(1)
+        return {"value":7}
+    assert completed_fit(path,{"seed":1},np.arange(4),fit)=={"value":7}
+    assert completed_fit(path,{"seed":1},np.arange(4),fit,resume=True)=={"value":7}
+    assert len(calls)==1
+    with pytest.raises(ValueError):completed_fit(path,{"seed":2},np.arange(4),fit,resume=True)

@@ -105,7 +105,7 @@ def error_summary(reference, estimate):
                 rmse=float(np.sqrt(np.mean(delta**2))) if delta.size else np.nan)
 
 
-def bounded_fit(model, observation, initial, lower, upper, weights=None):
+def bounded_fit(model, observation, initial, lower, upper, weights=None, *, max_nfev=200, ftol=1e-8, xtol=1e-8, gtol=1e-8):
     """Weighted least squares with local, scale-aware rank and covariance.
 
     Observation-domain weights are inverse standard deviations. Report the
@@ -130,7 +130,7 @@ def bounded_fit(model, observation, initial, lower, upper, weights=None):
         return (pred - y) * w
 
     fit = least_squares(residual, initial, bounds=(lower, upper),
-                        x_scale=scale, max_nfev=200)
+                        x_scale=scale, max_nfev=max_nfev, ftol=ftol, xtol=xtol, gtol=gtol)
     singular = np.linalg.svd(fit.jac * scale, compute_uv=False)
     rank = int(np.sum(singular > singular[0] * 1e-6)) if singular.size else 0
     condition = float(singular[0] / singular[-1]) if rank == len(initial) else np.inf
@@ -196,3 +196,4 @@ def read_authorised_experiment(array_path, metadata_path, *, modality, units,
     if meta['modality'] != modality or meta['units'] != units or meta['protocol'] != protocol:
         raise ValueError('Incompatible modality, unit or acquisition model; do not silently convert.')
     return read_authorised_npz(array_path, required)
+

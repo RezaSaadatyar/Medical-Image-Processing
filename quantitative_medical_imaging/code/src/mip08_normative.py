@@ -29,23 +29,23 @@ def allometry(size,y):
     return model,float(model.coef_[0])
 
 
-def spline_mean():
+def spline_mean(n_knots=5,degree=3,alpha=2.):
     """Additive cubic spline ridge model, no interactions."""
-    return make_pipeline(SplineTransformer(n_knots=5,degree=3,include_bias=False),
-                         StandardScaler(),Ridge(alpha=2.))
+    return make_pipeline(SplineTransformer(n_knots=n_knots,degree=degree,include_bias=False),
+                         StandardScaler(),Ridge(alpha=alpha))
 
 
-def fit_location_scale(x_train,y_train,x_scale,y_scale):
+def fit_location_scale(x_train,y_train,x_scale,y_scale,*,mean_options=None,scale_options=None):
     """Two-stage educational location/scale approximation, not full GAMLSS.
 
     Independent development subset fits log absolute residuals. For a normal
     residual E[log |Z|] = -(gamma + log(2))/2; correct log scale accordingly.
     """
-    mean=spline_mean().fit(x_train,y_train)
+    mean=spline_mean(**(mean_options or {})).fit(x_train,y_train)
     residual=np.abs(y_scale-mean.predict(x_scale))
     if not np.isfinite(residual).all(): raise ValueError('Invalid scale residual.')
     log_scale=np.log(np.maximum(residual,1e-4))+(np.euler_gamma+np.log(2))/2
-    scale=spline_mean().fit(x_scale,log_scale)
+    scale=spline_mean(**(scale_options or {})).fit(x_scale,log_scale)
     return mean,scale
 
 
@@ -53,10 +53,10 @@ def location_scale_predict(mean,scale,x):
     return mean.predict(x),np.exp(scale.predict(x))
 
 
-def gp_model(x_train,y_train):
+def gp_model(x_train,y_train,*,constant=1.,length_scale=1.,noise=.1,normalize_y=True,random_state=2026,n_restarts_optimizer=0):
     scaler=StandardScaler().fit(x_train)
-    model=GaussianProcessRegressor(kernel=ConstantKernel(1.,(1e-2,1e2))*RBF(1.,(.1,10.))+
-                                   WhiteKernel(.1,(1e-4,2.)),normalize_y=True,random_state=2026)
+    model=GaussianProcessRegressor(kernel=ConstantKernel(constant,(1e-2,1e2))*RBF(length_scale,(.1,10.))+
+                                   WhiteKernel(noise,(1e-4,2.)),normalize_y=normalize_y,random_state=random_state,n_restarts_optimizer=n_restarts_optimizer)
     model.fit(scaler.transform(x_train),y_train)
     return scaler,model
 
@@ -120,3 +120,4 @@ def subject_slope(time_years,values):
     mse=np.sum((y-design@beta)**2)/(len(t)-2)
     sd=np.sqrt(mse/np.sum((t-t.mean())**2))
     return float(beta[1]),float(sd)
+
