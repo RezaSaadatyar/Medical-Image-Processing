@@ -61,54 +61,99 @@ def voxel_to_world(ijk,affine):
 
 
 class PromptNet(nn.Module):
-    def __init__(self,dimension=2):
+    def __init__(self,dimension=2,width=12,decoder_width=16,depth=1,normalization="none",dropout=0.):
         super().__init__()
+        if dimension not in (2,3) or min(width,decoder_width,depth)<1 or not 0<=dropout<1:raise ValueError("Invalid prompt architecture.")
+        if normalization not in ("none","batch","group"):raise ValueError("Unknown normalization.")
         conv=nn.Conv2d if dimension==2 else nn.Conv3d
-        self.image=nn.Sequential(conv(1,12,3,padding=1),nn.GELU())
-        self.prompt=nn.Sequential(conv(3,12,5,padding=2),nn.GELU())
-        self.decoder=nn.Sequential(conv(24,16,5,padding=2),nn.GELU(),conv(16,1,1))
-    def forward(self,image,prompt):
+        norm=nn.BatchNorm2d if dimension==2 else nn.BatchNorm3d
+        drop=nn.Dropout2d if dimension==2 else nn.Dropout3d
+        def block(i,o,k):
+            layers=[conv(i,o,k,padding=k//2)]
+            if normalization=="batch":layers.append(norm(o))
+            elif normalization=="group":layers.append(nn.GroupNorm(1,o))
+            layers.append(nn.GELU())
+            if dropout:layers.append(drop(dropout))
+            return layers
+        self.image=nn.Sequential(*block(1,width,3))
+        self.prompt=nn.Sequential(*block(3,width,5))
+        self.decoder=nn.Sequential(*block(2*width,decoder_width,5),
+            *(layer for _ in range(depth-1) for layer in block(decoder_width,decoder_width,5)),conv(decoder_width,1,1))
+    def forward(self,image,prompt=None):
+        if prompt is None:image,prompt=image[:,:1],image[:,1:]
         return self.decoder(torch.cat((self.image(image),self.prompt(prompt)),1))
 
 
-def loss(logits,y):
+def loss(logits,y,bce_weight=1.,dice_weight=1.):
+    if min(bce_weight,dice_weight)<0 or bce_weight+dice_weight<=0:raise ValueError("Invalid loss weights.")
     p=logits.sigmoid()
     dims=tuple(range(1,p.ndim))
     dice=(2*(p*y).sum(dims)+1)/(p.sum(dims)+y.sum(dims)+1)
-    return F.binary_cross_entropy_with_logits(logits,y)+1-dice.mean()
+    return bce_weight*F.binary_cross_entropy_with_logits(logits,y)+dice_weight*(1-dice.mean())
 
 
-def scores(mask,pred,spacing=None):
+def scores(mask,pred,spacing=None,*,names=("dice","iou","hd95")):
     a,b=np.asarray(mask,bool),np.asarray(pred,bool)
+    if a.shape!=b.shape:raise ValueError("Reference/prediction geometry differs.")
+    if spacing is not None and (len(spacing)!=a.ndim or min(spacing)<=0):raise ValueError("Invalid physical spacing.")
     i=(a&b).sum()
     total=a.sum()+b.sum()
     union=(a|b).sum()
     row={"dice":float(2*i/total) if total else 1.,
-         "iou":float(i/union) if union else 1.,"hd95":float("nan")}
-    if spacing is not None and a.any() and b.any():
+         "iou":float(i/union) if union else 1.,"hd95":float("nan"),
+         "precision":float(i/b.sum()) if b.any() else 0.,
+         "recall":float(i/a.sum()) if a.any() else 0.}
+    if "hd95" in names and spacing is not None and a.any() and b.any():
         sa=a^binary_erosion(a)
         sb=b^binary_erosion(b)
         da=distance_transform_edt(~sa,sampling=spacing)[sb]
         db=distance_transform_edt(~sb,sampling=spacing)[sa]
         row["hd95"]=float(max(np.quantile(da,.95),np.quantile(db,.95)))
-    return row
+    if set(names)-set(row) or len(set(names))!=len(tuple(names)):raise ValueError("Unknown/duplicate mask metric.")
+    return {k:row[k] for k in names}
 
 
-def train_prompt(dimension,device,epochs=4):
-    model=PromptNet(dimension).to(device)
-    opt=torch.optim.AdamW(model.parameters(),lr=.003)
-    for epoch in range(epochs):
-        for i in range(32):
-            image,mask,other=sample(i,dimension)
-            prompt=prompt_maps(mask,other,"both" if i%2 else "point")
-            x=torch.tensor(image,device=device)[None,None]
-            p=torch.tensor(prompt,device=device)[None]
-            y=torch.tensor(mask,device=device).float()[None,None]
-            opt.zero_grad()
-            value=loss(model(x,p),y)
-            value.backward()
-            opt.step()
-    return model.eval()
+def prompt_dataset(dimension,ids):
+    x,y=[],[]
+    for i in ids:
+        image,mask,other=sample(i,dimension)
+        x.append(np.concatenate([image[None],prompt_maps(mask,other,"both" if i%2 else "point")]))
+        y.append(mask[None])
+    return np.asarray(x,np.float32),np.asarray(y,np.float32)
+
+
+def text_dataset(ids):
+    x,y=[],[]
+    for i in ids:
+        im,a,b=sample(i,2)
+        objects=sorted([a,b],key=lambda mask:np.argwhere(mask)[:,1].mean())
+        coord=np.broadcast_to(np.linspace(-1,1,im.shape[1],dtype=np.float32),im.shape)
+        for token in (0,1):
+            x.append(np.stack([im,coord,np.full_like(im,token)]));y.append(objects[token][None])
+    return np.asarray(x,np.float32),np.asarray(y,np.float32)
+
+
+def text_model(width=16,depth=2,dropout=0.,normalization="none"):
+    if min(width,depth)<1 or not 0<=dropout<1 or normalization not in ("none","batch","group"):raise ValueError("Invalid text decoder.")
+    layers=[];cin=3
+    for _ in range(depth):
+        layers.append(nn.Conv2d(cin,width,5,padding=2))
+        if normalization=="batch":layers.append(nn.BatchNorm2d(width))
+        elif normalization=="group":layers.append(nn.GroupNorm(1,width))
+        layers.append(nn.GELU())
+        if dropout:layers.append(nn.Dropout2d(dropout))
+        cin=width
+    return nn.Sequential(*layers,nn.Conv2d(width,1,1))
+
+
+def train_prompt(dimension,device,epochs=4,*,model_options=None,options=None,checkpoint=None,output=None,return_history=False):
+    from foundation_training import train_loop
+    model=PromptNet(dimension,**(model_options or {})).to(device)
+    x,y=prompt_dataset(dimension,range(32));validation=prompt_dataset(dimension,range(80,90))
+    h,c=train_loop(model,x,y,device,epochs=epochs,batch=1,lr=.003,task="segmentation",
+        validation=validation,options=options,checkpoint=checkpoint,output=output,tag=f"05_prompt_{dimension}d",
+        prepare=lambda a,b:(torch.as_tensor(a,device=device),torch.as_tensor(b,device=device)))
+    return (model,h,c) if return_history else model
 
 
 def sam_predict(image,points,labels,box,device,revision=None):
@@ -131,3 +176,4 @@ def sam_predict(image,points,labels,box,device,revision=None):
         inputs["original_sizes"].cpu(),inputs["reshaped_input_sizes"].cpu())[0]
     best=int(out.iou_scores[0,0].argmax())
     return masks[0,best].numpy(),revision
+

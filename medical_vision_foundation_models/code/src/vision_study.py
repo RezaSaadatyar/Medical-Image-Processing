@@ -105,12 +105,23 @@ def tensor(images, device):
 
 
 class TinyCNN(nn.Module):
-    def __init__(self):
+    """Configurable small RGB teaching encoder; default state layout retained."""
+    def __init__(self, widths=(16,32), dim=48, normalization="none", dropout=0., kernel=3):
         super().__init__()
-        self.body = nn.Sequential(nn.Conv2d(3,16,3,padding=1),nn.GELU(),
-                                  nn.MaxPool2d(2),nn.Conv2d(16,32,3,padding=1),
-                                  nn.GELU(),nn.AdaptiveAvgPool2d((2,2)),nn.Flatten(),
-                                  nn.Linear(128,48))
+        if not widths or min(*widths,dim,kernel)<1 or kernel%2!=1 or not 0<=dropout<1:
+            raise ValueError("Invalid CNN architecture.")
+        if normalization not in ("none","batch","group"):raise ValueError("Unknown normalization.")
+        self.dim=dim
+        layers=[];cin=3
+        for i,w in enumerate(widths):
+            layers.append(nn.Conv2d(cin,w,kernel,padding=kernel//2))
+            if normalization=="batch":layers.append(nn.BatchNorm2d(w))
+            elif normalization=="group":layers.append(nn.GroupNorm(1,w))
+            layers.append(nn.GELU())
+            if dropout:layers.append(nn.Dropout2d(dropout))
+            if i==0 and len(widths)>1:layers.append(nn.MaxPool2d(2))
+            cin=w
+        self.body=nn.Sequential(*layers,nn.AdaptiveAvgPool2d((2,2)),nn.Flatten(),nn.Linear(4*cin,dim))
     def forward(self,x):
         return self.body(x)
 
@@ -129,40 +140,10 @@ def augment(x, strength=0.08):
             strength*torch.randn_like(x)).clamp(0,1)
 
 
-def train_loop(model, images, labels, device, loss_fn, epochs=3, batch=32,
-               lr=1e-3, min_batch=1):
-    params = [p for p in model.parameters() if p.requires_grad]
-    opt = torch.optim.AdamW(params,lr=lr)
-    rows = []
-    if device.type == "cuda":
-        torch.cuda.reset_peak_memory_stats(device)
-        torch.cuda.synchronize(device)
-    start = time.perf_counter()
-    for epoch in range(epochs):
-        model.train()
-        losses = []
-        for ix in torch.randperm(len(images)).split(batch):
-            if len(ix)<min_batch:
-                continue
-            x = tensor(images[ix.numpy()],device)
-            y = torch.as_tensor(labels[ix.numpy()],device=device)
-            opt.zero_grad(set_to_none=True)
-            loss = loss_fn(model,x,y)
-            if not torch.isfinite(loss):
-                raise FloatingPointError("Non-finite training objective.")
-            loss.backward()
-            opt.step()
-            losses.append(float(loss.detach()))
-        if not losses:
-            raise ValueError("No eligible training batch.")
-        rows.append({"epoch":epoch+1,"mean_batch_loss":float(np.mean(losses))})
-    if device.type == "cuda":
-        torch.cuda.synchronize(device)
-    return rows, {"seconds":time.perf_counter()-start,
-                  "trainable":sum(p.numel() for p in params),
-                  "total":sum(p.numel() for p in model.parameters()),
-                  "peak_cuda_bytes":torch.cuda.max_memory_allocated(device) if device.type=="cuda" else None,
-                  "device":str(device),"batch":batch,"epochs":epochs,"lr":lr}
+def train_loop(*args, **kwargs):
+    """Compatibility import for the canonical shared training implementation."""
+    from foundation_training import train_loop as fit
+    return fit(*args, **kwargs)
 
 
 def save_bank(path, features, labels, ids, provenance):
@@ -239,3 +220,4 @@ def pretrained_bank(kind,stage,splits,meta,device,output,revision=None):
                               for i in range(0,len(images),16)])
         save_bank(output/f"{stage:02d}_{kind}_{split}.npz",X,y,ids,provenance)
     return provenance
+

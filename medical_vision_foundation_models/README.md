@@ -34,3 +34,73 @@ Open Notebook 01 in Colab; install only missing compatible study requirements. R
 ## 6. Interpretation and Scope
 
 Synthetic examples are not clinical evidence. Model and processor revisions, different pretraining corpora, unknown contamination, image-level grouping, proxy transfer, prompt source and task-specific targets constrain conclusions. The MIP11 image-side export is not a diagnosis or multimodal alignment; MIP10 owns tissue-specific processing and MMAI owns genuine non-image fusion.
+
+
+## 7. Configurable and resumable training
+
+All six notebooks have editable experiment settings. Learned stages use
+[`foundation_training.py`](code/src/foundation_training.py), which delegates
+checkpointing and callbacks to the shared repository `core.epoch_session`.
+Models are implemented once in the source modules. For example, in Notebook 02:
+
+```python
+MAE_OPTIONS.update(dim=64, depth=3, heads=4, dropout=0.1)
+TRAINING_OVERRIDES["02_tiny_mae"] = dict(
+    epochs=20, batch_size=16, lr=0.0005,
+    metrics=["masked_mse", "masked_mae"],
+    early_stopping={"patience": 5},
+    reduce_lr={"patience": 2, "factor": 0.5},
+    checkpoint_every=1, checkpoint_keep=2,
+)
+```
+
+- Configure CNN widths, feature dimensions, normalization, dropout; MAE patch
+  size, attention heads, encoder/decoder depths; SSL projection width, temperature,
+  teacher momentum; LoRA rank and scale; 2D/3D prompt and structured-token decoders.
+  Transformer LayerNorm is intrinsic. Pretrained architecture/processor contracts
+  are not silently changed.
+- Each objective uses appropriate metrics: classification aggregates all
+  eligible predictions; reconstruction uses pixel/hidden-patch errors; contrastive
+  and distillation report paired-view cosine and objective; mask training uses
+  global foreground counts. Contrastive validation uses a fixed batch partition
+  and folds a singleton tail into the preceding batch (at least two pairs).
+  The fixed stochastic evaluation seed makes masking and corruption reproducible.
+- Loss, optimizer, LR, metric subsets, callbacks, clipping, AMP, batch size, epochs,
+  checkpoint interval/retention and preview interval are externally configurable.
+  Denoising and MAE allow MSE or MAE, classification uses cross-entropy with optional
+  label smoothing, contrastive uses NT-Xent and distillation the teacher objective,
+  and mask loss has configurable BCE/Dice weights. The default monitor is
+  validation loss; changing it requires a recorded metric and correct min/max mode.
+  Early stopping and LR reduction are disabled unless configured.
+- Logs, CSV histories, dynamic train/validation curves and fixed validation
+  previews are generated on execution. Optional official DINO adaptation reports
+  aggregate histories but does not export its model weights to the stage ZIP.
+  Distillation evaluation never updates teacher or centre state.
+- Before this refactor the teaching neural experiments used final-epoch weights
+  and prompt model training had no validation. Now the selected validation
+  checkpoint is restored. Prompt validation uses independent synthetic seeds
+  80–89; structured-token validation uses 90–99. Original final prompt perturbation
+  and token test seed ranges are retained. Stage 06 remains the only held-out
+  organ representation evaluation; candidate selection uses validation macro F1.
+  Stage 05's case-average spatial metrics are distinct from global pixel metrics
+  used during training. Report physical HD95 only with known spacing.
+- Enable `resume_training=True` for an individual compatible experiment in
+  `TRAINING_OVERRIDES` and retain its trusted local latest checkpoint. Epoch count
+  means the desired total. Model (including teacher and centre), optimizer,
+  scaler, callback counters, training history and RNG state are restored. Best
+  weights are separate from the latest optimizer state. Changing architecture,
+  data, loss, batch size or callback identity rejects resume. An early-stopped
+  checkpoint remains stopped. Exact replay may depend on hardware/software versions.
+- The local cache is `MEDICAL_IMAGE_CACHE/mip11_refactored` (default
+  `/content/medical_image_cache`). Choose persistent authorised storage for
+  cross-session resume. No mid-batch recovery is promised. Stage 06's classical
+  probes support completed-estimator reuse via `resume_estimators=True`; an
+  interrupted solver restarts that candidate. Load only trusted local checkpoints.
+- Feature banks for stages 01–04 now carry encoder architecture and LoRA
+  configuration. Stage 02 also exports `02_architecture.json`, needed in Stage 04.
+  Regenerate stages 01–04 before Stage 06; older stage archives may not have
+  compatible metadata. Keep optional restricted weights in authorised local storage.
+
+The refactoring has only undergone static source and notebook-structure review.
+No notebook, model, test, external checkpoint acquisition or experiment was run.
+The newly authored tests are for the author's subsequent execution.

@@ -75,3 +75,42 @@ def test_retrieval_excludes_self():
     X=np.eye(3); y=np.array([0,0,1]); ids=np.array(["a","b","c"])
     result=retrieval(X,y,ids,X[:1],y[:1],ids[:1],1)
     assert result["eligible_queries"]==1
+
+
+
+def test_configurable_models_and_eval_teacher_state():
+    from vision_study import TinyCNN
+    from representation_models import Classifier
+    cnn=TinyCNN(widths=(8,16,24),dim=20,normalization="batch",dropout=.1)
+    assert Classifier(cnn,3)(torch.rand(2,3,28,28)).shape==(2,3)
+    m=TinyMAE(dim=32,patch_size=7,depth=3,heads=4,decoder_depth=2)
+    pred,ref,mask=m.reconstruct(torch.rand(2,3,28,28),.5)
+    assert pred.shape==ref.shape==(2,16,147) and mask.sum()==16
+    d=Distiller(student_options={"projection_dim":12}).eval()
+    before=d.centre.clone()
+    d.loss(torch.rand(2,3,28,28),torch.rand(2,3,28,28))
+    torch.testing.assert_close(before,d.centre)
+    assert not d.teacher.training
+
+
+def test_resume_continuity(tmp_path):
+    # Intended for author execution only.
+    sys.path.insert(0,str(Path(__file__).resolve().parents[3]/"python_modules"))
+    from foundation_training import train_loop
+    from vision_study import seed,TinyCNN
+    from representation_models import Classifier
+    x=np.random.default_rng(5).integers(0,256,(8,28,28),dtype=np.uint8)
+    y=np.tile([0,1],4)
+    v=np.random.default_rng(6).integers(0,256,(4,28,28),dtype=np.uint8)
+    vy=np.array([0,1,0,1])
+    def fit(path,epochs,resume):
+        seed(7);model=Classifier(TinyCNN(widths=(4,8),dim=8),2)
+        h,_=train_loop(model,x,y,"cpu",validation=(v,vy),epochs=epochs,batch=4,checkpoint=path,
+            options={"resume_training":resume,"metrics":["accuracy"],"verbose":False,"preview_every":0})
+        return h,model
+    full,m=fit(tmp_path/"full.pt",2,False)
+    fit(tmp_path/"interrupted.pt",1,False)
+    continued,n=fit(tmp_path/"interrupted.pt",2,True)
+    assert [r["epoch"] for r in continued]==[1,2]
+    np.testing.assert_allclose([r["val_loss"] for r in full],[r["val_loss"] for r in continued])
+    for a,b in zip(m.parameters(),n.parameters()):torch.testing.assert_close(a,b)
