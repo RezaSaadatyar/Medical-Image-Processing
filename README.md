@@ -31,8 +31,8 @@ A Python research and teaching programme covering image formation, processing, m
 | 01 · DICOM and NIfTI alignment | One generated volume with 12 slices and 48 × 64 voxels per slice | After alignment, the maximum absolute intensity difference between formats was **0**. The voxel volume was 0.8 mm³ and the foreground mask occupied 4,051.2 mm³. [Geometry measurements](medical_imaging_foundations/output/03_geometry_qc.csv) |
 | 01 · Spatial filtering | Gaussian and median filters applied to the same 60 simulated acquisitions of one phantom | The Gaussian filter had lower global MSE. The mean paired difference (Gaussian minus median) was **−0.00026718**, with a 95% paired t interval of −0.00027232 to −0.00026204. [Paired estimates](medical_imaging_foundations/output/07_repeatability_intervals.csv) |
 | 02 · Tissue classification | 10,004 Validation patches and 7,180 Test patches from another centre | DenseNet-121 led 17 candidates on Validation (macro F1 **0.9921**) and achieved **0.9245** on Test. Results describe individual tissue patches. [Selection](medical_image_classification/output/05_validation_selection.csv) · [Test metrics](medical_image_classification/output/05_test_metrics.csv) |
-| 03 · Spleen segmentation | Eight reserved source volumes, clean and contrast-noise; 21 neural candidates plus Watershed | Highest observed clean Dice **0.5575** (Dice loss); all neural candidates fail all eight stressed cases at Dice < 0.6. The predefined U-Net reference remains unchanged. [Case metrics](medical_image_segmentation/output/07_test_metrics.csv) |
-| 03 · Microscopy and independent Lung arm | 134 BBBC038v1 Test fields; 13 Task06 Lung Test volumes | Watershed object F1 **0.5588**; dense microscopy Dice **0.8057**. Lung predicts empty masks in all 13 cases, detecting none of 38 annotated components. [Microscopy](medical_image_segmentation/output/06_label_budget_summary.csv) · [Lung](medical_image_segmentation/output/07_lung_native_case_metrics.csv) |
+| 03 · Spleen segmentation | Eight reserved source volumes, clean and contrast-noise; 21 neural candidates plus Watershed | Highest observed clean case-mean Dice **0.5575** (Dice loss), compared with **0.4231** for the predefined U-Net. All 21 neural candidates scored below 0.6 on every stressed volume. [Case metrics](medical_image_segmentation/output/07_test_metrics.csv) |
+| 03 · Microscopy and independent Lung arm | 134 BBBC038v1 Test fields; 13 Task06 Lung Test volumes | Watershed object F1 **0.5588**; dense microscopy Dice **0.8057**. Lung predicts empty masks in all 13 cases, detecting none of 38 annotated components. [Instance F1](medical_image_segmentation/output/06_instance_test_metrics.csv) · [Dense Dice](medical_image_segmentation/output/06_label_budget_summary.csv) · [Lung](medical_image_segmentation/output/07_lung_native_case_metrics.csv) |
 
 ## Repository structure
 
@@ -60,7 +60,7 @@ Medical-Image-Processing/
 └── LICENSE
 ```
 
-The [Foundations outputs](medical_imaging_foundations/output/) include 83 saved tables, array archives and figures. The study directories contain their own guides. The [original Keras segmentation notebooks](medical_image_segmentation/ORIGINAL_README.md) retain their separate historical methods and results. The former standalone volumetric spleen CT methods are incorporated into [Study 03](medical_image_segmentation/README.md), including optional native-grid evaluation.
+The [Foundations outputs](medical_imaging_foundations/output/) include 83 saved tables, array archives and figures. The study directories contain their own guides. The [original Keras segmentation notebooks](medical_image_segmentation/ORIGINAL_README.md) retain their separate historical methods and results. The former standalone volumetric spleen CT methods are incorporated into [Study 03](medical_image_segmentation/README.md), including the recorded working-grid and native-grid evaluations.
 
 ## Explore and reproduce the research
 
