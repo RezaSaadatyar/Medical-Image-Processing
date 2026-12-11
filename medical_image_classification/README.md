@@ -1,5 +1,7 @@
 # Medical Image Classification
 
+> **Source refactor status:** All five notebooks have been updated to use shared configurable components. They have not been executed after this refactor. Numerical values and saved figures below are historical evidence of the earlier implementation; rerun NB01–05 in order to regenerate them.
+
 How well does a model trained to recognise colorectal tissue classify patches from another centre? Five executed notebooks compare 17 candidates, from a class-frequency baseline to transfer CNNs and frozen vision encoders. DenseNet-121 led on Validation and achieved **0.9245 macro F1 on 7,180 held-out patches**. Three smaller experiments examine binary, multilabel and ordinal targets separately.
 
 ![PathMNIST study overview showing the patch-level task, model selection and held-out performance of DenseNet-121](images/study_overview.svg)
@@ -83,3 +85,52 @@ Notebooks 02–04 consume the 01 task manifest; 04 also consumes the unweighted 
 A histology patch label is not a patient diagnosis. The original publisher Test represents a particular source shift, not prospective or patient-level validation. The recorded PathMNIST Test contains exactly the 7,180 publisher Test patches. If exact-image grouping expands a Test partition in another run, report the publisher subset separately. Exact matching cannot detect all correlated or near-duplicate patches. Pretraining, architecture, input size and computational budgets differ; comparisons refer to the configured pipelines. The reduced-label experiment concerns the classification head only, not encoder pretraining or image acquisition. The hybrid reuses a Train-fitted CNN, so it is not an independent foundation-model experiment. Risk–coverage and exact-image-group bootstrap analyses are exploratory; no clinical referral rule, patient-level confidence interval or subgroup fairness claim follows.
 
 Sources: [MedMNIST](https://medmnist.com/), [MedMNIST+](https://doi.org/10.5281/zenodo.10519652), [MedMNIST v2 paper](https://doi.org/10.1038/s41597-022-01721-8), [original colorectal histology study](https://doi.org/10.1371/journal.pmed.1002730), [DINOv2](https://github.com/facebookresearch/dinov2), [Torchvision](https://pytorch.org/vision/stable/models.html). Verify each dataset and pretrained-weight licence; the repository code licence does not supersede them.
+
+
+
+## 7. Shared training and Resume Training
+
+The canonical image CNN, transfer backbones and frozen heads are in
+`python_modules/models/`; reusable training, callbacks, checkpointing, dynamic
+history and real prediction displays are in `python_modules/core/`.
+The PathMNIST adapter is `code/src/training.py`, with explicit
+`TrainingOptions` in `code/src/training_options.py`. Notebook 02–04 each expose
+editable metric names, architecture/head options, loss/optimizer factories,
+per-candidate learning settings, best checkpoint, early stopping, scheduler,
+AMP, clipping, logging, preview, and resume settings. Defaults preserve the
+recorded benchmark recipe and Validation macro-F1 selection. Changing a
+scientific parameter requires `benchmark=False`; exploratory artifacts stay
+outside the benchmark output/checkpoint directories and cannot be silently
+loaded by NB05.
+
+### Starting or resuming
+
+- Set `save_resume=True` and `resume_training=False` to start a new run. Set
+  `resume_training=True` after an interruption. Existing compatible
+  `<candidate>.latest.pt` checkpoints resume at the next completed epoch;
+  candidates without a latest file start fresh with a printed message.
+- `checkpoint_every=1` saves after each completed epoch. `checkpoint_keep`
+  controls the number of latest plus same-run archival snapshots retained.
+  `epochs` is the total target, not an additional epoch count. A restored
+  early-stopped run stays stopped.
+- Latest checkpoints include model, optimizer, AMP scaler, callbacks/scheduler,
+  best state, history, epoch/global step and RNG states (including loader
+  generators); the best `<candidate>.pt` remains the downstream evaluation
+  artifact. The resume fingerprint checks recipe, model, data manifest and CNN
+  dependency where applicable. Exact repeatability is not guaranteed across
+  devices, software versions or unsupported worker/sampling configurations.
+  Arbitrary mid-batch resume is not supported.
+- Store the cache on persistent trusted local storage. Do not load untrusted
+  PyTorch/joblib checkpoint files, and do not upload them automatically.
+- NB01 and NB05's independent batch estimators support completed-estimator
+  reuse, not epoch recovery inside a batch fit. Interrupted unfinished
+  candidates must be fitted again. NB04 frozen feature extraction is recomputed
+  when reopening the notebook; only trained heads have epoch resume.
+- NB05 alone accesses held-out Test for PathMNIST. It keeps all mandatory protocol
+  metrics and additionally displays user-selected metrics, actual samples,
+  ROC and precision–recall curves. NB01–04 use only development data for
+  selection/visualization.
+
+The offline test source includes component checks and resume continuity tests;
+they are provided for the author to run. No model, notebook or test was run
+during this source refactor.

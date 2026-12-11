@@ -1,0 +1,53 @@
+"""Externally selectable settings for the shared classification training adapter."""
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Mapping
+
+DEFAULT_METRICS = ("accuracy", "balanced_accuracy", "macro_precision", "macro_recall",
+                   "macro_f1", "macro_specificity", "macro_auroc",
+                   "macro_average_precision_present", "mcc")
+
+
+@dataclass(frozen=True)
+class TrainingOptions:
+    metrics: tuple[str, ...] = DEFAULT_METRICS
+    best_checkpoint: bool = True
+    monitor: str = "val_macro_f1"
+    monitor_mode: str = "max"
+    early_stopping: bool = False
+    patience: int = 3
+    lr_scheduler: bool = False
+    lr_factor: float = .5
+    lr_patience: int = 2
+    csv_logger: bool = True
+    preview: bool = True
+    preview_every: int = 4
+    preview_samples: int = 8
+    mixed_precision: bool = False
+    gradient_clip: float | None = None
+    save_resume: bool = True
+    resume_training: bool = False
+    checkpoint_every: int = 1
+    checkpoint_keep: int = 1
+    benchmark: bool = True
+
+    def validate(self):
+        if self.resume_training and not self.save_resume:
+            raise ValueError("Enable save_resume to resume training.")
+        if self.preview_samples < 1 or self.preview_every < 1 or self.checkpoint_every < 1 or self.checkpoint_keep < 1:
+            raise ValueError("Preview and checkpoint frequencies must be positive.")
+        if self.benchmark and (not self.best_checkpoint or self.early_stopping or
+                self.lr_scheduler or self.mixed_precision or self.gradient_clip is not None or
+                self.monitor != "val_macro_f1" or self.monitor_mode != "max" or
+                "macro_f1" not in self.metrics):
+            raise ValueError("Changed training/selection protocol requires benchmark=False.")
+
+    def directories(self, output_dir, checkpoint_dir, stage):
+        self.validate()
+        output_dir, checkpoint_dir = Path(output_dir), Path(checkpoint_dir)
+        if not self.benchmark:
+            output_dir = output_dir / f"exploratory_nb{stage:02d}"
+            checkpoint_dir = checkpoint_dir / f"exploratory_nb{stage:02d}"
+        output_dir.mkdir(parents=True, exist_ok=True)
+        checkpoint_dir.mkdir(parents=True, exist_ok=True)
+        return output_dir, checkpoint_dir

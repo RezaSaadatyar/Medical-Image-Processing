@@ -3,14 +3,21 @@
 
 import random
 from uuid import uuid4
-from time import perf_counter
+from dataclasses import asdict
+from hashlib import sha256
 import numpy as np
 import pandas as pd
 import torch
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
-from config import SEED, WEIGHT_DECAY, recipe
+from config import SEED, WEIGHT_DECAY, N_CLASSES, recipe, SETTINGS
+from training_options import TrainingOptions
+from python_modules.core.trainer import Trainer
+from python_modules.core.callbacks import (ModelCheckpoint, EarlyStopping, ReduceLROnPlateau,
+    CSVLogger, PredictionVisualizer)
+from python_modules.core.checkpoint import atomic_torch_save, experiment_signature
+from python_modules.metrics.classification import classification_metrics
 from evaluation import metrics, prediction_table
 
 # ===================== 01. Reproducibility and Inference =====================
@@ -50,64 +57,99 @@ def feature_loader(dataset, batch, shuffle=False):
 
 # ==================== 02. Validation-Selected Checkpoints ====================
 def fit_model(name, model, train_loader, val_loader, device, checkpoint,
-              *, cnn_fit_id=None):
+              *, cnn_fit_id=None, options=None, run_settings=None,
+              architecture=None, dataset_signature=None, output_dir=None,
+              preview=None, loss=None, optimizer=None):
+    """Adapt the shared Trainer to the fixed PathMNIST contract.
+
+    Custom objectives/optimizers and scientific changes must be exploratory.
+    Resume is per candidate: existing latest files are restored, not-yet-started
+    candidates start fresh; a mismatched checkpoint raises instead of restarting.
+    """
+    options = options or TrainingOptions(save_resume=False, preview=False)
+    options.validate()
     if name in ("vit_cnn_moments", "vit_cnn") and not cnn_fit_id:
         raise ValueError("The hybrid head requires the fitted CNN identity.")
     cfg = recipe(name)
+    run_settings = dict(SETTINGS[name] if run_settings is None else run_settings)
+    if options.benchmark and (run_settings != SETTINGS[name] or architecture is not None
+                              or loss is not None or optimizer is not None):
+        raise ValueError("Custom scientific settings require an exploratory run.")
     model.to(device)
-    optimiser = torch.optim.AdamW(model.parameters(), lr=cfg["lr"],
-                                  weight_decay=WEIGHT_DECAY)
     weights = None
-    if name == "small_cnn_weighted":
-        counts = np.bincount(train_loader.dataset.labels, minlength=9)
+    if name == "small_cnn_weighted" and loss is None:
+        counts = np.bincount(train_loader.dataset.labels, minlength=N_CLASSES)
         if (counts == 0).any():
             raise ValueError("Class weighting requires all training classes.")
         weights = torch.as_tensor(counts.sum() / (len(counts)*counts),
                                   dtype=torch.float32, device=device)
-    criterion = nn.CrossEntropyLoss(weight=weights)
-    best_score, best_state, history = -1.0, None, []
-    for epoch in range(1, cfg["epochs"] + 1):
-        started = perf_counter()
-        model.train()
-        if name == "resnet18_frozen":
-            model.eval()  # Preserve frozen BatchNorm statistics.
-            model.fc.train()
-        total_loss, seen = 0.0, 0
-        for x, y, _ in train_loader:
-            x, y = x.to(device), y.to(device)
-            optimiser.zero_grad(set_to_none=True)
-            loss = criterion(model(x), y)
-            if not torch.isfinite(loss):
-                raise ValueError("Non-finite training loss.")
-            loss.backward()
-            optimiser.step()
-            normaliser = float(weights[y].sum().item()) if weights is not None else len(y)
-            total_loss += loss.item() * normaliser
-            seen += normaliser
-        ids, labels, logits = predict(model, val_loader, device)
-        scores = metrics(labels, logits)
-        history.append({"model": name, "epoch": epoch,
-                        "elapsed_seconds": perf_counter() - started,
-                        "train_loss": total_loss / seen, **scores})
-        print(name, epoch, "validation macro F1:", round(scores["macro_f1"], 5))
-        if scores["macro_f1"] > best_score:
-            best_score = scores["macro_f1"]
-            best_state = {k: v.detach().cpu().clone()
-                          for k, v in model.state_dict().items()}
-            best_epoch = epoch
-    if best_state is None:
-        raise RuntimeError("No valid checkpoint selected.")
-    checkpoint.parent.mkdir(parents=True, exist_ok=True)
-    temporary = checkpoint.with_suffix(".tmp")
-    fit_id = uuid4().hex
-    torch.save({"state_dict": best_state, "recipe": cfg,
-                "best_epoch": best_epoch, "fit_id": fit_id,
-                "cnn_fit_id": cnn_fit_id}, temporary)
-    temporary.replace(checkpoint)
-    model.load_state_dict(best_state)
+    criterion = loss if loss is not None else nn.CrossEntropyLoss(weight=weights)
+    if isinstance(criterion, nn.Module):
+        criterion = criterion.to(device)
+    optimiser = optimizer if optimizer is not None else torch.optim.AdamW(
+        model.parameters(), lr=run_settings["lr"], weight_decay=WEIGHT_DECAY)
+    selected_metrics = classification_metrics(N_CLASSES, options.metrics)
+    callbacks = []
+    best = ModelCheckpoint(options.monitor, options.monitor_mode) if options.best_checkpoint else None
+    if best is not None:
+        callbacks.append(best)
+    if options.early_stopping:
+        callbacks.append(EarlyStopping(options.monitor, options.monitor_mode, patience=options.patience))
+    if options.lr_scheduler:
+        callbacks.append(ReduceLROnPlateau("val_loss", mode="min",
+                         factor=options.lr_factor, patience=options.lr_patience))
+    if options.csv_logger and output_dir is not None:
+        callbacks.append(CSVLogger(output_dir / f"{name}_epoch_log.csv"))
+    if options.preview and preview is not None:
+        callbacks.append(PredictionVisualizer(preview, options.preview_every))
+
+    def frozen_mode(net):
+        net.eval()
+        net.fc.train()
+
+    latest = checkpoint.with_name(checkpoint.stem + ".latest.pt") if options.save_resume else None
+    if latest is not None and not dataset_signature:
+        raise ValueError("Provide a dataset/split signature for resume.")
+    # Epoch budget may be extended in exploratory mode. Other settings remain fixed.
+    signature = experiment_signature({
+        "recipe": {k: v for k,v in cfg.items() if k != "epochs"},
+        "run_settings": {k: v for k,v in run_settings.items() if k != "epochs"},
+        "architecture": architecture, "dataset": dataset_signature,
+        "cnn_fit_id": cnn_fit_id, "benchmark": options.benchmark,
+        "loss": repr(criterion),
+        "optimizer_defaults": {k: str(v) for k,v in optimiser.defaults.items()},
+        "weights": None if weights is None else weights.detach().cpu().tolist(),
+        "train_count": len(train_loader.dataset), "val_count": len(val_loader.dataset),
+        "batch": train_loader.batch_size,
+    })
+    resume = options.resume_training and latest is not None and latest.is_file()
+    if options.resume_training and not resume:
+        print(f"{name}: no latest checkpoint; starting this not-yet-resumed candidate.")
+    trainer = Trainer(model=model, loss=criterion, optimizer=optimiser,
+        metrics=selected_metrics, callbacks=callbacks, device=device,
+        loss_normalizer=None if weights is None else lambda y: weights[y].sum().item(),
+        train_mode=frozen_mode if name == "resnet18_frozen" else None,
+        gradient_clip=options.gradient_clip, mixed_precision=options.mixed_precision,
+        resume_checkpoint=latest, resume_training=resume,
+        checkpoint_every=options.checkpoint_every, checkpoint_keep=options.checkpoint_keep,
+        experiment_id=signature)
+    print(f"Fitting {name} (resume={resume})")
+    history = trainer.fit(train_loader, val_loader, epochs=run_settings["epochs"])
+    history.insert(0, "model", name)
+    for metric in selected_metrics:
+        history[metric] = history[f"val_{metric}"]
+    if not options.benchmark:
+        cfg = {**cfg, "exploratory_configuration": {
+            "run_settings": run_settings, "architecture": architecture, "options": asdict(options),
+            "signature": signature}}
+    best_epoch = best.best_epoch if best is not None else int(history.epoch.iloc[-1])
+    fit_id = sha256(f"{trainer.run_id}:{best_epoch}".encode()).hexdigest()
+    atomic_torch_save({"state_dict": {k: v.detach().cpu().clone() for k,v in model.state_dict().items()},
+        "recipe": cfg, "best_epoch": best_epoch, "fit_id": fit_id,
+        "cnn_fit_id": cnn_fit_id}, checkpoint)
     ids, y, z = predict(model, val_loader, device)
-    return pd.DataFrame(history), prediction_table(name, "val", ids, y, z,
-                                                   fit_id=fit_id)
+    return history, prediction_table(name, "val", ids, y, z, fit_id=fit_id)
+
 
 def _read_checkpoint(name, checkpoint):
     if not checkpoint.is_file():
@@ -136,3 +178,5 @@ def restore_model(name, model, checkpoint, device, *, expected_fit_id=None,
         raise ValueError(f"{name}: CNN dependency changed; rerun Notebook 04.")
     model.load_state_dict(saved["state_dict"])
     return model.to(device).eval()
+
+

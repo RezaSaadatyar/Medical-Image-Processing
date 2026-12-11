@@ -4,6 +4,10 @@
 import numpy as np
 import pandas as pd
 import medmnist
+import joblib
+from pathlib import Path
+from uuid import uuid4
+from importlib.metadata import version
 from scipy.special import log_expit, softmax
 from sklearn.linear_model import SGDClassifier
 from sklearn.pipeline import make_pipeline
@@ -58,6 +62,34 @@ def fit_binary(x, y):
     return model.fit(x, y)
 
 
+def fit_nominal(x, y):
+    return make_pipeline(StandardScaler(), SGDClassifier(
+        loss="log_loss", max_iter=100, random_state=SEED)).fit(x, y)
+
+
+def completed_proxy_fit(fit, x, y, *, cache_dir=None, resume=False):
+    """Persist complete independent batch estimators keyed by their exact inputs."""
+    if cache_dir is None:
+        return fit(x, y)
+    key = joblib.hash((fit.__name__, x, y, SEED, version("scikit-learn"), "proxy-v1"))
+    path = Path(cache_dir) / f"{key}.joblib"
+    if resume and path.is_file():
+        saved = joblib.load(path)  # trusted local runtime artifacts only
+        if saved["key"] != key:
+            raise ValueError("Proxy fitted checkpoint identity differs.")
+        print(f"Restored completed proxy estimator {fit.__name__}.")
+        return saved["model"]
+    model = fit(x, y)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
+    try:
+        joblib.dump({"key": key, "model": model}, temporary)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return model
+
+
 def positive(model, x):
     return np.full(len(x), model) if isinstance(model, float) else model.predict_proba(x)[:, 1]
 
@@ -71,11 +103,12 @@ def select_threshold(y, p):
 
 
 # =================== 02. Binary and Multilabel Evaluation ====================
-def binary_or_multilabel(flag, root):
+def binary_or_multilabel(flag, root, *, cache_dir=None, resume=False):
     xt, yt, xv, yv, sources, test_rows, counts = development(flag, root)
     if yt.ndim != 2 or yv.shape[1] != yt.shape[1]:
         raise ValueError("Expected explicit binary target columns.")
-    models = [fit_binary(xt, yt[:, j]) for j in range(yt.shape[1])]
+    models = [completed_proxy_fit(fit_binary, xt, yt[:, j], cache_dir=cache_dir, resume=resume)
+              for j in range(yt.shape[1])]
     thresholds = [select_threshold(yv[:, j], positive(model, xv))
                   for j, model in enumerate(models)]
     # Test targets and predictor inputs are used after threshold selection.
@@ -148,12 +181,13 @@ def ordinal_grade_probabilities(cumulative):
     return validate_grade_probabilities(p, len(cumulative), "Ordinal")
 
 
-def ordinal_retina(root):
+def ordinal_retina(root, *, cache_dir=None, resume=False):
     xt, yt, xv, yv, sources, test_rows, counts = development("retinamnist", root)
     yt, yv = yt.ravel(), yv.ravel()
     if not (np.isin(yt, np.arange(5)).all() and np.isin(yv, np.arange(5)).all()):
         raise ValueError("Expected grades 0 to 4.")
-    models = [fit_binary(xt, (yt > k).astype(int)) for k in range(4)]
+    models = [completed_proxy_fit(fit_binary, xt, (yt > k).astype(int),
+                    cache_dir=cache_dir, resume=resume) for k in range(4)]
 
     def probabilities(x):
         cumulative = np.column_stack([positive(model, x) for model in models])
@@ -165,9 +199,7 @@ def ordinal_retina(root):
     pv = probabilities(xv)
     rule = min(("argmax", "median"),
                key=lambda r: mean_absolute_error(yv, decision(pv, r)))
-    nominal = make_pipeline(StandardScaler(), SGDClassifier(
-        loss="log_loss", max_iter=100, random_state=SEED))
-    nominal.fit(xt, yt)
+    nominal = completed_proxy_fit(fit_nominal, xt, yt, cache_dir=cache_dir, resume=resume)
     xe, ye = source_arrays(assemble_partition(sources, test_rows, "test"))
     y = ye.ravel()
     if not np.isin(y, np.arange(5)).all():
@@ -208,3 +240,4 @@ def ordinal_retina(root):
         predictions.append(pred)
     score, pred = pd.DataFrame(scores), pd.concat(predictions, ignore_index=True)
     return score, pred
+
