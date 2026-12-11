@@ -13,6 +13,7 @@ from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save
 from core.history import save_history_plot as history_plot
+from core.training_config import training_identity_options
 
 FIELD_METRICS=("rmse","relative_l2","linf","residual_rmse","bc_max_error","integral_error")
 
@@ -91,15 +92,14 @@ def fit_epochs(model, opt, options, *, train_epoch, evaluate, identity, epochs, 
         callbacks.append(PredictionVisualizer(safe_preview,cfg.get("preview_every",1)))
     path=Path(checkpoint) if checkpoint is not None else None
     signature=dict(data=fingerprint(identity),architecture=repr(model),seed=seed,device=str(device),
-        source=source_id(),torch=str(torch.__version__),options={k:v for k,v in cfg.items()
-            if k not in ("epochs","callbacks","resume_training","checkpoint_every","checkpoint_keep","verbose")})
+        source=source_id(),torch=str(torch.__version__),options=training_identity_options(cfg))
     keys={"epoch","lr","elapsed_seconds","train_loss","val_loss","train_mse","val_mse","validation_mse"}
     keys.update(prefix+n for prefix in ("train_","val_") for n in names)
     if physics:keys.update(("train_objective","scaled_physics_mse","train_scaled_physics_mse","val_scaled_physics_mse"))
     session=EpochSession(model,opt,rng,path,signature,monitor=monitor,mode=mode,log_keys=keys,
         resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
         reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",2),
-        scaler=scaler,loaders=loaders,verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=path.stem if path else None)
+        scaler=scaler,loaders=loaders,verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=path.stem if path else None, settings=cfg)
     def update(closure):
         opt.zero_grad(set_to_none=True)
         with torch.autocast(device_type=torch.device(device).type,enabled=amp):loss=closure()
@@ -140,6 +140,9 @@ def preview_field(x,forcing,reference,prediction,path,epoch):
     axes[0].plot(x,forcing);axes[0].set(xlabel="x",ylabel="Forcing",title="Fixed validation input")
     axes[1].plot(x,reference,label="Reference");axes[1].plot(x,prediction,"--",label="Prediction")
     axes[1].set(xlabel="x",ylabel="u",title=f"Epoch {epoch}");axes[1].legend()
-    fig.tight_layout();fig.savefig(path,bbox_inches="tight");plt.show();plt.close(fig)
+    fig.tight_layout()
+    if path is not None:
+        fig.savefig(path, bbox_inches="tight")
+    plt.show();plt.close(fig)
 
 

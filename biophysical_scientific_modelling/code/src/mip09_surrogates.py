@@ -170,10 +170,14 @@ def fit_operator(model,inputs,targets,train,val,*,epochs=35,batch_size=16,seed=9
         pred=model(z[idx].to(device));target=y[idx].to(device)
         return dict(loss=float(criterion(pred,target)),mse=float(nn.functional.mse_loss(pred,target)),
                     **{k:v for k,v in field_metrics(pred.cpu().numpy(),targets[idx],inputs[idx],names).items() if k!="mse"})
-    def preview(m,e):
-        i=val[0]
-        with torch.no_grad():pred=m(z[i:i+1].to(device))[0].cpu().numpy()
-        preview_field(inputs[i,:,4],inputs[i,:,0],targets[i],pred,output_dir/f"05_{tag}_preview_{e:03d}.png",e)
+    from core.training_config import preview_examples, preview_path
+    preview_selection, figure_dir = preview_examples(len(val), cfg, output_dir)
+    def preview(m, epoch):
+        for index in preview_selection:
+            figure_path = preview_path(figure_dir, f"05_{tag}", epoch, index=index if len(preview_selection)>1 else None)
+            i=val[index]
+            with torch.no_grad():pred=m(z[i:i+1].to(device))[0].cpu().numpy()
+            preview_field(inputs[i,:,4],inputs[i,:,0],targets[i],pred,figure_path,epoch)
     h,selected,seconds=fit_epochs(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[inputs[train],targets[train],inputs[val],targets[val],train,val,mean,std],
         epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview if output_dir else None,amp_safe=not isinstance(model,FNO1d),loaders=(dl,))
     return model,mean,std,h,selected,seconds
@@ -220,10 +224,14 @@ def fit_pinn(model,parameters,x,targets,train,val,*,physics_weight=.1,epochs=60,
             _,res=pinn_residual(model,p[idx],grid.expand(len(idx),-1))
         result["scaled_physics_mse"]=float((res.detach()/scale).square().mean())
         return result
-    def preview(m,e):
-        i=val[0]
-        with torch.no_grad():pred=m(p[i:i+1],grid[None])[0].cpu().numpy()
-        preview_field(x,raw[i,:,0],targets[i],pred,output_dir/f"05_{tag}_preview_{e:03d}.png",e)
+    from core.training_config import preview_examples, preview_path
+    preview_selection, figure_dir = preview_examples(len(val), cfg, output_dir)
+    def preview(m, epoch):
+        for index in preview_selection:
+            figure_path = preview_path(figure_dir, f"05_{tag}", epoch, index=index if len(preview_selection)>1 else None)
+            i=val[index]
+            with torch.no_grad():pred=m(p[i:i+1],grid[None])[0].cpu().numpy()
+            preview_field(x,raw[i,:,0],targets[i],pred,figure_path,epoch)
     return (model,*fit_epochs(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[parameters[train],targets[train],parameters[val],targets[val],x,train,val,physics_weight,collocation,scale],
         epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview if output_dir else None,amp_safe=False,physics=True))
 
