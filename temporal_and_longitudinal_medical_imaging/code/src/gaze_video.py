@@ -277,16 +277,20 @@ def fit_aux(records,mode,device,checkpoint,n_classes=3,n_tools=1,epochs=4,seed=6
         stats["tool_f1"]=float(tool_metrics(tools).f1.mean()) if not tools.empty else np.nan
         stats["pck_at_05_diagonal"]=float(points.pck_at_05_diagonal.mean()) if not points.empty else np.nan
         return np.mean(losses),stats
-    def preview(m,epoch):
-        row=next(r for r in records if r["split"]=="val");d=_get_data(row)
-        j=int(np.flatnonzero(d["valid"])[0]);x=torch.from_numpy(d["images"][None]).float().to(device)
-        v=torch.from_numpy(d["valid"][None]).to(device);m.eval()
-        with torch.no_grad():phase,_,heat,_=m(x,v)
-        ref=gaussian_heatmaps(torch.from_numpy(d["aux_xy"]).float(),torch.from_numpy(d["aux_valid"]),x.shape[-2],x.shape[-1])[j]
-        # Synthetic panels may be exported; private data only displayed, never stage-exported.
-        preview_panels([x[0,j,0].cpu(),ref.cpu(),heat[0,j].sigmoid().cpu()],["Frame","Reference auxiliary","Predicted heatmap"],
-            f"{mode} | epoch {epoch} | phase reference {d['phase'][j]}, prediction {int(phase[0,j].argmax())}",
-            output_dir/f"{Path(checkpoint).stem}_preview_{epoch:03d}.png" if output_dir is not None and "path" not in row else None)
+    from core.training_config import preview_examples, preview_path
+    preview_selection, figure_dir = preview_examples(sum(r["split"] == "val" for r in records), cfg, output_dir)
+    def preview(m, epoch):
+        for index in preview_selection:
+            figure_path = preview_path(figure_dir, Path(checkpoint).stem, epoch, index=index if len(preview_selection)>1 else None)
+            row=[r for r in records if r["split"]=="val"][index];d=_get_data(row)
+            j=int(np.flatnonzero(d["valid"])[0]);x=torch.from_numpy(d["images"][None]).float().to(device)
+            v=torch.from_numpy(d["valid"][None]).to(device);m.eval()
+            with torch.no_grad():phase,_,heat,_=m(x,v)
+            ref=gaussian_heatmaps(torch.from_numpy(d["aux_xy"]).float(),torch.from_numpy(d["aux_valid"]),x.shape[-2],x.shape[-1])[j]
+            # Synthetic panels may be exported; private data only displayed, never stage-exported.
+            preview_panels([x[0,j,0].cpu(),ref.cpu(),heat[0,j].sigmoid().cpu()],["Frame","Reference auxiliary","Predicted heatmap"],
+                f"{mode} | epoch {epoch} | phase reference {d['phase'][j]}, prediction {int(phase[0,j].argmax())}",
+                figure_path if "path" not in row else None)
     identity=[dict(procedure_id=r["procedure_id"],split=r["split"],data=file_hash(r["path"]) if "path" in r else fingerprint(r["data"])) for r in records if r["split"]!="test"]
     h=train_task(model,opt,device,checkpoint,cfg,epochs=epochs,seed=seed,
         identity=dict(records=identity,mode=mode,n_classes=n_classes,n_tools=n_tools),

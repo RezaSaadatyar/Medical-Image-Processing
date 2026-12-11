@@ -54,11 +54,15 @@ def fit_and_compare(device,checkpoint,epochs=5,*,options=None,output_dir=None):
             estimate=model(x)[0].cpu().numpy().transpose(1,2,0)
             vals.append(field_metrics(estimate,ref,valid));losses.append(float(loss(row)))
         return np.mean(losses),dict(pd.DataFrame(vals).mean().to_dict(),objective_epe=float(np.mean(losses)))
-    def preview(m,epoch):
-        _,_,a,b,ref,valid=val[0];x,_,_=tensors(val[0]);m.eval()
-        with torch.no_grad():pred=m(x)[0].cpu().numpy().transpose(1,2,0)
-        preview_panels([a,b,np.linalg.norm(ref,axis=-1),np.linalg.norm(pred,axis=-1)],["First","Second","Reference flow magnitude","Predicted flow magnitude"],
-            f"Motion | epoch {epoch}",output_dir/f"02_motion_preview_{epoch:03d}.png" if output_dir is not None else None)
+    from core.training_config import preview_examples, preview_path
+    preview_selection, figure_dir = preview_examples(len(val), cfg, output_dir)
+    def preview(m, epoch):
+        for index in preview_selection:
+            figure_path = preview_path(figure_dir, "02_motion", epoch, index=index if len(preview_selection)>1 else None)
+            _,_,a,b,ref,valid=val[index];x,_,_=tensors(val[index]);m.eval()
+            with torch.no_grad():pred=m(x)[0].cpu().numpy().transpose(1,2,0)
+            preview_panels([a,b,np.linalg.norm(ref,axis=-1),np.linalg.norm(pred,axis=-1)],["First","Second","Reference flow magnitude","Predicted flow magnitude"],
+                f"Motion | epoch {epoch}",figure_path)
     hist=train_task(model,opt,device,checkpoint,cfg,epochs=epochs,seed=seed,identity=fingerprint([train,val]),
         names=names,monitor="objective_epe",mode="min",train_epoch=train_epoch,evaluate=evaluate,preview=preview,
         best_metadata=dict(model_kwargs=cfg.get("model_kwargs",{})))

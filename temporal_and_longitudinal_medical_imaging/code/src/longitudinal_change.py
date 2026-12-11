@@ -194,11 +194,15 @@ def fit_change(rows,device,checkpoint,epochs=5,seed=66,*,options=None,output_dir
             z=model(a,b);losses.append(float(masked_change_loss(z,y,v,cfg.get("bce_weight",1.),cfg.get("dice_weight",1.))))
             scores.append(change_metrics(z.sigmoid()[0,0].cpu().numpy()>=.5,row["reference_change"],v[0,0].cpu().numpy()))
         return np.mean(losses),pd.DataFrame(scores).mean(numeric_only=True).to_dict()
-    def preview(m,epoch):
-        a,b,y,v=pair_tensors(val[:1],device);m.eval()
-        with torch.no_grad():z=m(a,b).sigmoid()
-        preview_panels([q[0,0].cpu() for q in (a,b,y,z)],["Baseline","Aligned follow-up","Reference change","Prediction"],
-            f"Change | epoch {epoch}",output_dir/f"{Path(checkpoint).stem}_preview_{epoch:03d}.png" if output_dir is not None else None)
+    from core.training_config import preview_examples, preview_path
+    preview_selection, figure_dir = preview_examples(len(val), cfg, output_dir)
+    def preview(m, epoch):
+        for index in preview_selection:
+            figure_path = preview_path(figure_dir, Path(checkpoint).stem, epoch, index=index if len(preview_selection)>1 else None)
+            a,b,y,v=pair_tensors(val[index:index+1],device);m.eval()
+            with torch.no_grad():z=m(a,b).sigmoid()
+            preview_panels([q[0,0].cpu() for q in (a,b,y,z)],["Baseline","Aligned follow-up","Reference change","Prediction"],
+                f"Change | epoch {epoch}",figure_path)
     h=train_task(model,opt,device,checkpoint,cfg,epochs=epochs,seed=seed,identity=fingerprint([train,val]),
         names=names,monitor="dice",mode="max",train_epoch=train_epoch,evaluate=evaluate,preview=preview,
         best_metadata=dict(dim=dim,model_kwargs=cfg.get("model_kwargs",{})))

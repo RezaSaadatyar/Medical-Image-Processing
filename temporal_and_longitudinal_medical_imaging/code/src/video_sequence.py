@@ -277,15 +277,19 @@ def fit_phase(data,kind,causal,device,checkpoint,epochs=4,n_classes=3,seed=63,*,
             total+=float(objective(x,v,t,y))*n;seen+=n
         scores=procedure_metrics(predict_frames(model,data,split,device),n_classes)
         return total/seen,{n:float(scores[n].mean()) for n in names}
-    def preview(m,epoch):
-        i=int(np.flatnonzero(data["split"]=="val")[0]);j=int(np.flatnonzero(data["valid"][i])[0])
-        x=torch.from_numpy(data["images"][i:i+1]).float().to(device)
-        v=torch.from_numpy(data["valid"][i:i+1]).to(device)
-        t=torch.from_numpy(np.nan_to_num(data["time_s"][i:i+1])).float().to(device)
-        m.eval()
-        with torch.no_grad():p=int(m(x,v,t)[0][0,j].argmax())
-        preview_panels([x[0,j,0].cpu()],["Validation frame"],f"{kind} | epoch {epoch} | reference {data['phase'][i,j]}, prediction {p}",
-            output_dir/f"{Path(checkpoint).stem}_preview_{epoch:03d}.png" if output_dir is not None else None)
+    from core.training_config import preview_examples, preview_path
+    preview_selection, figure_dir = preview_examples(int(np.count_nonzero(data["split"] == "val")), cfg, output_dir)
+    def preview(m, epoch):
+        for index in preview_selection:
+            figure_path = preview_path(figure_dir, Path(checkpoint).stem, epoch, index=index if len(preview_selection)>1 else None)
+            i=int(np.flatnonzero(data["split"]=="val")[index]);j=int(np.flatnonzero(data["valid"][i])[0])
+            x=torch.from_numpy(data["images"][i:i+1]).float().to(device)
+            v=torch.from_numpy(data["valid"][i:i+1]).to(device)
+            t=torch.from_numpy(np.nan_to_num(data["time_s"][i:i+1])).float().to(device)
+            m.eval()
+            with torch.no_grad():p=int(m(x,v,t)[0][0,j].argmax())
+            preview_panels([x[0,j,0].cpu()],["Validation frame"],f"{kind} | epoch {epoch} | reference {data['phase'][i,j]}, prediction {p}",
+                figure_path)
     # Only development arrays enter the checkpoint identity.
     keep=data["split"]!="test"
     identity={k:fingerprint(v[keep]) for k,v in data.items() if isinstance(v,np.ndarray) and v.ndim and len(v)==len(keep)}

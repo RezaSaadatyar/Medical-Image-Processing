@@ -12,6 +12,7 @@ from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save
 from core.history import save_history_plot as report_history
+from core.training_config import training_identity_options
 
 def seed_all(seed):
     random.seed(seed);np.random.seed(seed);torch.manual_seed(seed)
@@ -53,12 +54,12 @@ def train_task(model,opt,device,checkpoint,cfg,*,epochs,seed,identity,names,moni
     if preview and cfg.get("preview_every",1):
         callbacks.append(PredictionVisualizer(preview,cfg.get("preview_every",1)))
     config=dict(identity=identity,seed=seed,metrics=names,device=str(device),torch=str(torch.__version__),
-        options={k:v for k,v in cfg.items() if k not in {"epochs","resume_training","callbacks","checkpoint_keep","checkpoint_every","verbose"}})
+        options=training_identity_options(cfg))
     session=EpochSession(model,opt,rng,checkpoint.with_suffix(".latest.pt"),config,
         monitor="val_"+monitor,mode=mode,log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
         resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
         reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",1),
-        scaler=scaler,verbose=cfg.get("verbose",True),loaders=loaders, csv_logger=cfg.get("csv_logger", True), experiment_name=checkpoint.stem)
+        scaler=scaler,verbose=cfg.get("verbose",True),loaders=loaders, csv_logger=cfg.get("csv_logger", True), experiment_name=checkpoint.stem, settings=cfg)
     def update(closure):
         opt.zero_grad(set_to_none=True)
         with torch.autocast(device_type=torch.device(device).type,enabled=amp):
