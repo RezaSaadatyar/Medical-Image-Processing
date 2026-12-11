@@ -71,8 +71,8 @@ def train_loop(model,images,labels,device,loss_fn=None,epochs=3,batch=32,lr=.001
     if task=="segmentation" and not 0<cfg.get("threshold",.5)<1:raise ValueError("Invalid threshold.")
     if task=="distillation" and not 0<=cfg.get("ema_momentum",.99)<1:raise ValueError("Invalid EMA momentum.")
     device=torch.device(device);model.to(device);params=[p for p in model.parameters() if p.requires_grad]
-    opt_cls={"adamw":torch.optim.AdamW,"adam":torch.optim.Adam,"sgd":torch.optim.SGD}[cfg.get("optimizer","adamw")]
-    opt=opt_cls(params,lr=lr,**cfg.get("optimizer_kwargs",{}))
+    from core.training_config import make_optimizer
+    opt = make_optimizer(params, name=cfg.get("optimizer", "adamw"), lr=lr, kwargs=cfg.get("optimizer_kwargs"))
     amp=bool(cfg.get("mixed_precision",False) and device.type=="cuda")
     scaler=torch.amp.GradScaler("cuda",enabled=amp);rng=np.random.default_rng(cfg.get("seed",42))
     prepare=prepare or (lambda a,y:(tensor(a,device),torch.as_tensor(y,device=device)))
@@ -114,7 +114,6 @@ def train_loop(model,images,labels,device,loss_fn=None,epochs=3,batch=32,lr=.001
         return dict(loss=total/count,**result)
     path=Path(checkpoint) if checkpoint else None
     if cfg.get("resume_training",False) and (path is None or not path.is_file()):raise FileNotFoundError("Resume requires its latest checkpoint.")
-    if path and path.exists() and not cfg.get("resume_training",False):path.replace(path.with_suffix(".previous.pt"))
     if output and not cfg.get("resume_training",False):
         for old in Path(output).glob(f"{tag}_preview_*.png"):old.unlink()
     if preview is None and output:
@@ -167,7 +166,7 @@ def train_loop(model,images,labels,device,loss_fn=None,epochs=3,batch=32,lr=.001
     session=EpochSession(model,opt,rng,path,ident,monitor=cfg.get("monitor","val_loss"),mode=cfg.get("monitor_mode","min"),
         log_keys=keys,resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
         reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",2),
-        scaler=scaler,verbose=cfg.get("verbose",True))
+        scaler=scaler,verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=tag)
     if device.type=="cuda":torch.cuda.reset_peak_memory_stats(device)
     for epoch in session.epochs(epochs):
         start=perf_counter();model.train();total=0.;count=0
@@ -185,7 +184,6 @@ def train_loop(model,images,labels,device,loss_fn=None,epochs=3,batch=32,lr=.001
         tr=evaluate(images,labels);v=evaluate(va,vy)
         row=dict(epoch=epoch,lr=float(opt.param_groups[0]["lr"]),elapsed_seconds=perf_counter()-start,
                  train_loss=total/count,val_loss=v["loss"],**{"train_"+k:tr[k] for k in names},**{"val_"+k:v[k] for k in names})
-        if cfg.get("verbose",True):print(tag,end=" | ")
         session.record(row,epochs)
         if session.stop_training:break
     selected=session.finish();model.eval()

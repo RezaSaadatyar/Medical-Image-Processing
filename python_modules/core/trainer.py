@@ -6,7 +6,7 @@ import pandas as pd
 import torch
 from uuid import uuid4
 from pathlib import Path
-from .checkpoint import (atomic_torch_save, capture_rng, restore_rng,
+from .checkpoint import (archive_previous_latest, atomic_torch_save, capture_rng, restore_rng,
                          experiment_signature, read_training_state)
 
 
@@ -156,8 +156,7 @@ class Trainer:
         if not self.resume_training and self.resume_checkpoint is not None and self.resume_checkpoint.is_file():
             # A fresh run must never accidentally resume a prior candidate
             # if interrupted before its first complete epoch.
-            previous = self.resume_checkpoint.with_name(self.resume_checkpoint.name + ".previous")
-            self.resume_checkpoint.replace(previous)
+            archive_previous_latest(self.resume_checkpoint)
         for callback in self.callbacks:
             callback.on_fit_ready(self)
         for epoch in range(start, epochs + 1):

@@ -1,8 +1,9 @@
 """Shared training lifecycle and trusted completed-case persistence for MIP09."""
+from core.training_config import make_optimizer
 from pathlib import Path
+from core.classical_resume import completed_estimator
 from hashlib import sha256
 from time import perf_counter
-from uuid import uuid4
 import numpy as np
 import pandas as pd
 import torch
@@ -11,7 +12,7 @@ from scipy.integrate import trapezoid
 from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save
-from core.history import plot_history
+from core.history import save_history_plot as history_plot
 
 FIELD_METRICS=("rmse","relative_l2","linf","residual_rmse","bc_max_error","integral_error")
 
@@ -63,16 +64,7 @@ def completed_fit(path, config, inputs, fit, *, resume=False):
     import joblib, scipy, sklearn
     path=Path(path)
     sig=joblib.hash((config,inputs,source_id(),np.__version__,scipy.__version__,sklearn.__version__))
-    if resume and path.is_file():
-        payload=joblib.load(path)
-        if payload["signature"]!=sig:raise ValueError(f"Changed completed-fit identity: {path.name}")
-        print(f"Restored {path.name}");return payload["value"]
-    if not resume and path.exists():path.replace(path.with_suffix(path.suffix+".previous"))
-    value=fit();path.parent.mkdir(parents=True,exist_ok=True)
-    tmp=path.with_name(f".{path.name}.{uuid4().hex}.tmp")
-    try:joblib.dump({"signature":sig,"value":value},tmp);tmp.replace(path)
-    finally:tmp.unlink(missing_ok=True)
-    return value
+    return completed_estimator(path, sig, fit, resume=resume)
 
 
 def fit_epochs(model, opt, options, *, train_epoch, evaluate, identity, epochs, seed, device,
@@ -98,7 +90,6 @@ def fit_epochs(model, opt, options, *, train_epoch, evaluate, identity, epochs, 
             finally:m.train(was)
         callbacks.append(PredictionVisualizer(safe_preview,cfg.get("preview_every",1)))
     path=Path(checkpoint) if checkpoint is not None else None
-    if path and not cfg.get("resume_training",False) and path.exists():path.replace(path.with_suffix(path.suffix+".previous"))
     signature=dict(data=fingerprint(identity),architecture=repr(model),seed=seed,device=str(device),
         source=source_id(),torch=str(torch.__version__),options={k:v for k,v in cfg.items()
             if k not in ("epochs","callbacks","resume_training","checkpoint_every","checkpoint_keep","verbose")})
@@ -108,7 +99,7 @@ def fit_epochs(model, opt, options, *, train_epoch, evaluate, identity, epochs, 
     session=EpochSession(model,opt,rng,path,signature,monitor=monitor,mode=mode,log_keys=keys,
         resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
         reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",2),
-        scaler=scaler,loaders=loaders,verbose=cfg.get("verbose",True))
+        scaler=scaler,loaders=loaders,verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=path.stem if path else None)
     def update(closure):
         opt.zero_grad(set_to_none=True)
         with torch.autocast(device_type=torch.device(device).type,enabled=amp):loss=closure()
@@ -135,8 +126,8 @@ def fit_epochs(model, opt, options, *, train_epoch, evaluate, identity, epochs, 
 
 
 def optimizer_for(model,cfg,lr):
-    cls={"adam":torch.optim.Adam,"adamw":torch.optim.AdamW,"sgd":torch.optim.SGD}[cfg.get("optimizer","adam")]
-    return cls(model.parameters(),lr=cfg.get("lr",lr),**cfg.get("optimizer_kwargs",{}))
+    return make_optimizer(model.parameters(), name=cfg.get("optimizer", "adam"),
+                          lr=cfg.get("lr", lr), kwargs=cfg.get("optimizer_kwargs"))
 
 
 def loss_for(cfg):
@@ -152,7 +143,3 @@ def preview_field(x,forcing,reference,prediction,path,epoch):
     fig.tight_layout();fig.savefig(path,bbox_inches="tight");plt.show();plt.close(fig)
 
 
-def history_plot(history,path,title):
-    import matplotlib.pyplot as plt
-    frame=pd.DataFrame(history).replace([np.inf,-np.inf],np.nan)
-    fig=plot_history(frame,title=title);fig.savefig(path,bbox_inches="tight");plt.show();plt.close(fig)

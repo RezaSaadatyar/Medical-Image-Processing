@@ -1,8 +1,8 @@
 """Reusable ERM, Group DRO and IRMv1 trainer; stateful group weights are resumable."""
 from pathlib import Path
+from core.classical_resume import completed_estimator
 from hashlib import sha256
 from time import perf_counter
-from uuid import uuid4
 import numpy as np
 import torch
 from torch import nn
@@ -59,15 +59,7 @@ def completed_fit(path,config,inputs,fit,*,resume=False):
     path=Path(path)
     signature=joblib.hash((config,inputs,sklearn.__version__,np.__version__,
                            {p.name:sha256(p.read_bytes()).hexdigest() for p in Path(__file__).parent.glob("*.py")}))
-    if resume and path.is_file():
-        saved=joblib.load(path)
-        if saved["signature"]!=signature:raise ValueError(f"Changed batch-estimator identity: {path}")
-        print(f"Restored completed estimator: {path.name}");return saved["value"]
-    value=fit();path.parent.mkdir(parents=True,exist_ok=True)
-    tmp=path.with_name(f".{path.name}.{uuid4().hex}.tmp")
-    try:joblib.dump(dict(signature=signature,value=value),tmp);tmp.replace(path)
-    finally:tmp.unlink(missing_ok=True)
-    return value
+    return completed_estimator(path, signature, fit, resume=resume)
 
 
 def train_model(x,y,device="cpu",seed=731,epochs=5,environment=None,method="erm",batch_size=64,
@@ -113,7 +105,6 @@ def train_model(x,y,device="cpu",seed=731,epochs=5,environment=None,method="erm"
         return dict(loss=total/len(b),**selected_metrics(np.concatenate(parts),b.cpu().numpy(),names))
     path=Path(checkpoint) if checkpoint else None
     if cfg.get("resume_training",False) and (path is None or not path.is_file()):raise FileNotFoundError("Compatible latest checkpoint required.")
-    if path and path.is_file() and not cfg.get("resume_training",False):path.replace(path.with_suffix(".previous.pt"))
     callbacks=list(cfg.get("callbacks",[]))
     if output_dir and not cfg.get("resume_training",False):
         for old in Path(output_dir).glob(f"{tag}_preview_*.png"):old.unlink()
@@ -138,7 +129,7 @@ def train_model(x,y,device="cpu",seed=731,epochs=5,environment=None,method="erm"
     session=EpochSession(model,opt,rng,path,config,monitor=cfg.get("monitor","val_loss"),mode=cfg.get("monitor_mode","min"),
         log_keys=keys,resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
         reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",2),
-        scaler=scaler,extra={"groups":state},verbose=cfg.get("verbose",True))
+        scaler=scaler,extra={"groups":state},verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=tag)
     # Original scientific protocol compares fixed final budgets; best weights remain separately saved.
     session.best.restore_best=cfg.get("restore_best",False)
     for epoch in session.epochs(epochs):
@@ -172,7 +163,6 @@ def train_model(x,y,device="cpu",seed=731,epochs=5,environment=None,method="erm"
         row=dict(epoch=epoch,lr=float(opt.param_groups[0]["lr"]),elapsed_seconds=perf_counter()-tick,
                  objective=float(np.mean(values)),steps=len(values),train_loss=tr["loss"],val_loss=va["loss"],
                  **{"train_"+k:tr[k] for k in names},**{"val_"+k:va[k] for k in names})
-        if cfg.get("verbose",True):print(tag,end=" | ")
         session.record(row,epochs)
         if session.stop_training:break
     best=session.finish();model.eval()

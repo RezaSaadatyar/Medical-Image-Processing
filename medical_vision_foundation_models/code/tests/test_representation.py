@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 import numpy as np
 import torch
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "python_modules"))
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"src"))
 from probe_protocol import nested_draws, retrieval
 from representation_models import (patchify,unpatchify,TinyMAE,masked_loss,nt_xent,

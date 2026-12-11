@@ -3,6 +3,7 @@ import sys
 import unittest
 from pathlib import Path
 import numpy as np
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "python_modules"))
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
 from probe_protocol import subset, probe
 
@@ -19,3 +20,4 @@ class TestProbes(unittest.TestCase):
         clf=probe(x,np.array([0,0,1,1]))
         clf.predict(np.array([[1e5]]))
         np.testing.assert_array_equal(clf.steps[0][1].mean_,[3.])
+

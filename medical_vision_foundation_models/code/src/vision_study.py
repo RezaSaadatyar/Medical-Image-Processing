@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 import torch
 from torch import nn
+from models.cnn import conv_feature_layers
 from PIL import Image
 from probe_protocol import metrics, probe, subset
 
@@ -108,20 +109,16 @@ class TinyCNN(nn.Module):
     """Configurable small RGB teaching encoder; default state layout retained."""
     def __init__(self, widths=(16,32), dim=48, normalization="none", dropout=0., kernel=3):
         super().__init__()
-        if not widths or min(*widths,dim,kernel)<1 or kernel%2!=1 or not 0<=dropout<1:
-            raise ValueError("Invalid CNN architecture.")
-        if normalization not in ("none","batch","group"):raise ValueError("Unknown normalization.")
-        self.dim=dim
-        layers=[];cin=3
-        for i,w in enumerate(widths):
-            layers.append(nn.Conv2d(cin,w,kernel,padding=kernel//2))
-            if normalization=="batch":layers.append(nn.BatchNorm2d(w))
-            elif normalization=="group":layers.append(nn.GroupNorm(1,w))
-            layers.append(nn.GELU())
-            if dropout:layers.append(nn.Dropout2d(dropout))
-            if i==0 and len(widths)>1:layers.append(nn.MaxPool2d(2))
-            cin=w
-        self.body=nn.Sequential(*layers,nn.AdaptiveAvgPool2d((2,2)),nn.Flatten(),nn.Linear(4*cin,dim))
+        if dim < 1 or kernel % 2 != 1 or normalization not in ("none", "batch", "group"):
+            raise ValueError("Invalid encoder architecture.")
+        self.dim = dim
+        layers = conv_feature_layers(
+            3, widths, kernel_size=kernel, normalization=normalization,
+            activation="gelu", dropout=dropout, pool_after=(0,) if len(widths) > 1 else (),
+        )
+        self.body = nn.Sequential(*layers, nn.AdaptiveAvgPool2d((2, 2)), nn.Flatten(),
+                                  nn.Linear(4 * widths[-1], dim))
+
     def forward(self,x):
         return self.body(x)
 

@@ -107,8 +107,8 @@ loaded by NB05.
 
 - Set `save_resume=True` and `resume_training=False` to start a new run. Set
   `resume_training=True` after an interruption. Existing compatible
-  `<candidate>.latest.pt` checkpoints resume at the next completed epoch;
-  candidates without a latest file start fresh with a printed message.
+  `<candidate>.latest.pt` checkpoints resume at the next epoch. A missing
+  latest file raises an error. Use `resume_training=False` for a fresh run.
 - `checkpoint_every=1` saves after each completed epoch. `checkpoint_keep`
   controls the number of latest plus same-run archival snapshots retained.
   `epochs` is the total target, not an additional epoch count. A restored

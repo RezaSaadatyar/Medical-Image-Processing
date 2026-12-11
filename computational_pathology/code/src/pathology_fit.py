@@ -1,15 +1,16 @@
 """Reusable pathology training, metric selection and trusted local resume."""
+from core.training_config import make_optimizer
 from pathlib import Path
+from core.classical_resume import completed_estimator
 from hashlib import sha256
 from time import perf_counter
-from uuid import uuid4
 import numpy as np
 import torch
 from torch import nn
 from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save
-from core.history import plot_history
+from core.history import save_history_plot
 from pathology_metrics import metrics as binary_metrics
 
 BINARY_METRICS=("accuracy","ap","auroc","balanced_accuracy","f1","sensitivity","specificity","precision","brier")
@@ -42,22 +43,14 @@ def completed_fit(path,config,inputs,fit,*,resume=False):
     """Atomic completed classical estimator reuse; no artificial epochs."""
     import joblib,sklearn
     path=Path(path);signature=joblib.hash((config,inputs,source_identity(),sklearn.__version__,np.__version__))
-    if resume and path.is_file():
-        saved=joblib.load(path)
-        if saved["signature"]!=signature:raise ValueError(f"Changed estimator identity: {path.name}")
-        print(f"Restored completed estimator: {path.name}");return saved["value"]
-    if not resume and path.exists():path.replace(path.with_suffix(path.suffix+".previous"))
-    value=fit();path.parent.mkdir(parents=True,exist_ok=True)
-    tmp=path.with_name(f".{path.name}.{uuid4().hex}.tmp")
-    try:joblib.dump({"signature":signature,"value":value},tmp);tmp.replace(path)
-    finally:tmp.unlink(missing_ok=True)
-    return value
+    return completed_estimator(path, signature, fit, resume=resume)
 
 
 def optimizer_for(model,cfg,default_weight_decay=.01):
-    cls={"adamw":torch.optim.AdamW,"adam":torch.optim.Adam,"sgd":torch.optim.SGD}[cfg.get("optimizer","adamw")]
-    kwargs=dict(cfg.get("optimizer_kwargs",{}));kwargs.setdefault("weight_decay",default_weight_decay)
-    return cls([p for p in model.parameters() if p.requires_grad],lr=cfg.get("lr",.001),**kwargs)
+    parameters = (p for p in model.parameters() if p.requires_grad)
+    return make_optimizer(parameters, name=cfg.get("optimizer", "adamw"),
+                          lr=cfg.get("lr", .001), weight_decay=default_weight_decay,
+                          kwargs=cfg.get("optimizer_kwargs"))
 
 
 def binary_objective(cfg,device):
@@ -89,7 +82,6 @@ def run_epochs(model,opt,cfg,*,train_epoch,evaluate,identity,names,device,epochs
             finally:m.train(was)
         callbacks.append(PredictionVisualizer(safe_preview,cfg.get("preview_every",1)))
     path=Path(checkpoint) if checkpoint else None
-    if path and not cfg.get("resume_training",False) and path.exists():path.replace(path.with_suffix(path.suffix+".previous"))
     ident=dict(data=fingerprint(identity),architecture=repr(model),source=source_identity(),device=str(device),
         torch=str(torch.__version__),metrics=names,options={k:v for k,v in cfg.items()
         if k not in ("epochs","callbacks","resume_training","checkpoint_keep","checkpoint_every","verbose")})
@@ -98,7 +90,7 @@ def run_epochs(model,opt,cfg,*,train_epoch,evaluate,identity,names,device,epochs
     session=EpochSession(model,opt,rng,path,ident,monitor=monitor,mode=mode,log_keys=keys,
         resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
         reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",2),
-        scaler=scaler,loaders=loaders,verbose=cfg.get("verbose",True))
+        scaler=scaler,loaders=loaders,verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=tag)
     def update(closure):
         opt.zero_grad(set_to_none=True)
         with torch.autocast(device_type=torch.device(device).type,enabled=amp):loss=closure()
@@ -118,7 +110,6 @@ def run_epochs(model,opt,cfg,*,train_epoch,evaluate,identity,names,device,epochs
         row=dict(epoch=e,lr=float(opt.param_groups[0]["lr"]),elapsed_seconds=perf_counter()-tick,
                  train_loss=float(loss),val_loss=va["loss"],training_loss=float(loss),validation_loss=va["loss"],
                  **{"train_"+n:tr[n] for n in names},**{"val_"+n:va[n] for n in names})
-        if cfg.get("verbose",True):print(tag, end=" | ")
         session.record(row,total)
         if session.stop_training:break
     selected=session.finish();model.eval()
@@ -126,11 +117,8 @@ def run_epochs(model,opt,cfg,*,train_epoch,evaluate,identity,names,device,epochs
     return session.history,selected
 
 
-def history_plot(history,output_dir,tag):
-    import pandas as pd
-    import matplotlib.pyplot as plt
-    fig=plot_history(pd.DataFrame(history),title=tag)
-    fig.savefig(Path(output_dir)/f"{tag}_history.png",bbox_inches="tight");plt.show();plt.close(fig)
+def history_plot(history, output_dir, tag):
+    save_history_plot(history, Path(output_dir) / f"{tag}_history.png", tag)
 
 
 def binary_preview(model,forward,batch,device,path,epoch):

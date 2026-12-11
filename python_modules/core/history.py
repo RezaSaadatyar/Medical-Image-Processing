@@ -29,3 +29,16 @@ def plot_history(history, *, columns=2, figsize_per_axis=(5, 3), title=None):
         fig.suptitle(title)
     fig.tight_layout()
     return fig
+
+
+
+def save_history_plot(history, path, title=None, *, show=True, **plot_options):
+    """Save the shared plot and release the figure even if rendering fails."""
+    table = pd.DataFrame(history).replace([float("inf"), float("-inf")], float("nan"))
+    figure = plot_history(table, title=title, **plot_options)
+    try:
+        figure.savefig(path, bbox_inches="tight")
+        if show:
+            plt.show()
+    finally:
+        plt.close(figure)

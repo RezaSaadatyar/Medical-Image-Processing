@@ -1,6 +1,7 @@
 # ==================== Presented by: Reza Saadatyar (2026) ====================
 """Shared case-sampled training, sliding-window inference and validation selection."""
 
+from core.training_config import make_optimizer as build_optimizer, preview_indices
 from pathlib import Path
 import random
 import time
@@ -15,7 +16,7 @@ from seg_metrics import binary_metrics
 from seg_models import make_model,final_logits
 from seg_losses import loss_value
 from core.epoch_session import EpochSession
-from core.checkpoint import atomic_torch_save
+from core.checkpoint import array_identity, atomic_torch_save
 from core.callbacks import PredictionVisualizer
 from core.history import plot_history
 from seg_reporting import metric_names, average_metrics, preview_mask, evaluate_epoch
@@ -112,21 +113,36 @@ def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, outp
     path=checkpoint_path(root,protocol,stage,spec["tag"])
     callbacks=list(options.get("callbacks", ()))
     if options.get("preview_every", 0):
-        case,x,y,_=validation[0]
+        selected = preview_indices(len(validation), count=options.get("preview_count", 1),
+                                   seed=options.get("preview_seed"))
+        preview_dir = options.get("preview_dir", output_dir)
+        if preview_dir is not None:
+            preview_dir = Path(preview_dir)
+            preview_dir.mkdir(parents=True, exist_ok=True)
+
         def preview(candidate, epoch):
-            p=predict_volume(candidate,x,spec,device)
-            preview_mask(x,y,p,.5,title=f"{spec['tag']} | {case} | epoch {epoch}",
-                         path=None if output_dir is None else output_dir/f"{stage:02d}_{spec['tag']}_preview_{epoch:03d}.png")
+            for index in selected:
+                case, x, y, _ = validation[index]
+                probability = predict_volume(candidate, x, spec, device)
+                suffix = "" if len(selected) == 1 else f"_{index:03d}"
+                name = f"{stage:02d}_{spec['tag']}_preview_{epoch:03d}{suffix}.png"
+                preview_mask(x, y, probability, .5, title=f"{spec['tag']} | {case} | epoch {epoch}",
+                             path=None if preview_dir is None else preview_dir / name)
         callbacks.append(PredictionVisualizer(preview,options["preview_every"]))
     session=EpochSession(model,opt,rng,path.with_suffix(".latest.pt"),
         {"spec":{k:v for k,v in spec.items() if k not in {"epochs","resume_training"}},"protocol":protocol,
-         "cases":manifest[["case_id","split"]].sort_values("case_id").to_dict("records"),"metrics":names,"optimizer":spec.get("optimizer","adamw"),
+         "development_cases": {
+             role: [(case, array_identity(image), array_identity(mask), array_identity(affine))
+                    for case, image, mask, affine in observations]
+             for role, observations in (("train", training), ("validation", validation))
+         }, "metrics":names, "optimizer":spec.get("optimizer","adamw"),
+         "preview": (options.get("preview_count", 1), options.get("preview_seed")),
          "device":str(device),"torch":str(torch.__version__)},
         monitor="val_dice",log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
         resume=spec.get("resume_training",options.get("resume_training",False)),callbacks=callbacks,
         early_stopping=options.get("early_stopping"),reduce_lr=options.get("reduce_lr"),
         save_every=options.get("checkpoint_every",1),keep=options.get("checkpoint_keep",1),scaler=scaler,
-        verbose=options.get("verbose",True))
+        verbose=options.get("verbose",True), csv_logger=options.get("csv_logger", True), experiment_name=spec["tag"])
     if device.type=="cuda": torch.cuda.reset_peak_memory_stats(device)
     start=time.perf_counter()
     for epoch in session.epochs(spec["epochs"]):
@@ -222,10 +238,8 @@ def fit_programme(root,manifest,protocol,specs,device,stage,output_dir,*,options
     return records,pd.concat(histories,ignore_index=True),result
 
 def make_optimizer(model,spec):
-    classes={"adamw":torch.optim.AdamW,"adam":torch.optim.Adam,"sgd":torch.optim.SGD}
-    name=spec.get("optimizer","adamw").lower()
-    if name not in classes: raise ValueError(f"Unknown optimizer: {name}")
-    return classes[name](model.parameters(),lr=spec["lr"],**spec.get("optimizer_kwargs",{}))
+    return build_optimizer(model.parameters(), name=spec.get("optimizer", "adamw"),
+                           lr=spec["lr"], kwargs=spec.get("optimizer_kwargs"))
 
 def load_candidate(root,manifest,protocol,record,device):
     expected=manifest[["case_id","split"]].sort_values("case_id").to_dict("records")

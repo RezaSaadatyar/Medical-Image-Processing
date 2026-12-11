@@ -226,7 +226,7 @@ def fit_model(name,cache,train_rows,val_rows,device,*,options=None,output_dir=No
         monitor="val_dice",log_keys={p+k for p in ("train_","val_") for k in keys+names},
         resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
         reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),
-        keep=cfg.get("checkpoint_keep",1),scaler=scaler,verbose=cfg.get("verbose",True))
+        keep=cfg.get("checkpoint_keep",1),scaler=scaler,verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=name)
     def evaluate(rows):
         model.eval();losses=[];metrics=[]
         with torch.no_grad():

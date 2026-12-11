@@ -1,4 +1,5 @@
 """Shared reconstruction training, task-specific metrics and trusted resume."""
+from core.training_config import make_optimizer
 from pathlib import Path
 from hashlib import sha256
 import random
@@ -9,7 +10,7 @@ from torch import nn
 from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save, capture_rng, restore_rng
-from core.history import plot_history
+from core.history import save_history_plot as report_history
 from mip07_common import fidelity,show_images
 import matplotlib.pyplot as plt
 
@@ -37,8 +38,8 @@ def average(rows):
     return pd.DataFrame(rows).mean(numeric_only=True).to_dict()
 
 def optimizer_for(parameters,cfg,lr=.001):
-    choices={"adam":torch.optim.Adam,"adamw":torch.optim.AdamW,"sgd":torch.optim.SGD}
-    return choices[cfg.get("optimizer","adam").lower()](parameters,lr=cfg.get("lr",lr),**cfg.get("optimizer_kwargs",{}))
+    return make_optimizer(parameters, name=cfg.get("optimizer", "adam"),
+                          lr=cfg.get("lr", lr), kwargs=cfg.get("optimizer_kwargs"))
 
 def norm(width,dim,kind):
     from math import gcd
@@ -81,7 +82,7 @@ def fit_task(model,opt,cfg,*,train_epoch,evaluate,identity,names,epochs,seed,dev
         monitor="val_"+monitor,mode=mode,log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
         resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
         reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",1),
-        scaler=scaler,extra=extra,verbose=cfg.get("verbose",True))
+        scaler=scaler,extra=extra,verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=path.stem if path else None)
     # GAN and original exact equilibrium use final budget, not a Validation-selected epoch.
     if fixed_budget:session.best.restore_best=False
     def update(closure):
@@ -122,8 +123,3 @@ def preview_image(arrays,labels,path):
         for ax,a,label in zip(axes.flat,arrays,labels):ax.imshow(a,cmap="gray");ax.set_title(label);ax.axis("off")
         plt.show();plt.close(fig)
 
-def report_history(history,path,title):
-    table=pd.DataFrame(history)
-    # Infinite PSNR is a valid exact case but not a finite chart coordinate.
-    table=table.replace([np.inf,-np.inf],np.nan)
-    fig=plot_history(table,title=title);fig.savefig(path,bbox_inches="tight");plt.show();plt.close(fig)

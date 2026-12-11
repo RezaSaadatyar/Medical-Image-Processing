@@ -295,7 +295,7 @@ def fit_spatial(model, train_x, train_y, val_x, val_y, loss, device,
         log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
         resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
         reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",1),
-        scaler=scaler,verbose=cfg.get("verbose",True),loaders=(loader,train_eval,val))
+        scaler=scaler,verbose=cfg.get("verbose",True),loaders=(loader,train_eval,val), csv_logger=cfg.get("csv_logger", True), experiment_name=tag)
     def evaluate(items):
         model.eval(); totals={n:0. for n in names};total=seen=0
         with torch.no_grad():

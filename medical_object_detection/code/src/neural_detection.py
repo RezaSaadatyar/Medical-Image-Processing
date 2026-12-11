@@ -225,7 +225,7 @@ def fit_detector(name, cache, train_rows, val_rows, device, *, options=None, out
         resume=cfg.get("resume_training",False),callbacks=callbacks,
         early_stopping=cfg.get("early_stopping"),reduce_lr=cfg.get("reduce_lr"),
         save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",1),scaler=scaler,
-        verbose=cfg.get("verbose",True),loaders=(train_loader,train_eval,val_loader))
+        verbose=cfg.get("verbose",True),loaders=(train_loader,train_eval,val_loader), csv_logger=cfg.get("csv_logger", True), experiment_name=name)
     for epoch in session.epochs(epochs):
         model.train();started=perf_counter();loss_sum=0.;seen=0
         for images,targets in train_loader:

@@ -80,3 +80,26 @@ def read_training_state(path, signature):
         return saved
     except Exception as exc:
         raise ValueError(f"Cannot resume trusted checkpoint {path}: {exc}") from exc
+
+
+
+def archive_previous_latest(path):
+    """Keep the prior completed state when starting a new training run."""
+    path = Path(path)
+    if path.is_file():
+        previous = path.with_name(path.name + ".previous")
+        if previous.exists():
+            previous = path.with_name(f"{path.name}.{uuid4().hex}.previous")
+        path.replace(previous)
+
+
+def array_identity(array):
+    """Identify numeric or string arrays by shape, dtype, and ordered content."""
+    value = np.ascontiguousarray(array)
+    if value.dtype.hasobject:
+        raise ValueError("Checkpoint identity requires typed arrays.")
+    return {
+        "shape": list(value.shape),
+        "dtype": str(value.dtype),
+        "sha256": hashlib.sha256(memoryview(value).cast("B") if value.size else b"").hexdigest(),
+    }

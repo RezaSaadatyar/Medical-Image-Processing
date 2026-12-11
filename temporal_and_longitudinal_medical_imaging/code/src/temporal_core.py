@@ -1,4 +1,5 @@
 """Shared configurable temporal training; epoch-boundary reuse and reporting."""
+from core.training_config import make_optimizer
 from pathlib import Path
 from hashlib import sha256
 import random
@@ -10,7 +11,7 @@ import matplotlib.pyplot as plt
 from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save
-from core.history import plot_history
+from core.history import save_history_plot as report_history
 
 def seed_all(seed):
     random.seed(seed);np.random.seed(seed);torch.manual_seed(seed)
@@ -38,9 +39,9 @@ def select_metrics(cfg,allowed,required):
     return list(dict.fromkeys([required,*names]))
 
 def optimizer_for(model,cfg,lr,weight_decay=.01):
-    choices={"adamw":torch.optim.AdamW,"adam":torch.optim.Adam,"sgd":torch.optim.SGD}
-    return choices[cfg.get("optimizer","adamw").lower()](model.parameters(),lr=cfg.get("lr",lr),
-        weight_decay=cfg.get("weight_decay",weight_decay),**cfg.get("optimizer_kwargs",{}))
+    return make_optimizer(model.parameters(), name=cfg.get("optimizer", "adamw"),
+                          lr=cfg.get("lr", lr), weight_decay=cfg.get("weight_decay", weight_decay),
+                          kwargs=cfg.get("optimizer_kwargs"))
 
 def train_task(model,opt,device,checkpoint,cfg,*,epochs,seed,identity,names,monitor,mode,
                train_epoch,evaluate,preview=None,best_metadata=None,loaders=()):
@@ -57,7 +58,7 @@ def train_task(model,opt,device,checkpoint,cfg,*,epochs,seed,identity,names,moni
         monitor="val_"+monitor,mode=mode,log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
         resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
         reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",1),
-        scaler=scaler,verbose=cfg.get("verbose",True),loaders=loaders)
+        scaler=scaler,verbose=cfg.get("verbose",True),loaders=loaders, csv_logger=cfg.get("csv_logger", True), experiment_name=checkpoint.stem)
     def update(closure):
         opt.zero_grad(set_to_none=True)
         with torch.autocast(device_type=torch.device(device).type,enabled=amp):
@@ -82,8 +83,6 @@ def train_task(model,opt,device,checkpoint,cfg,*,epochs,seed,identity,names,moni
     atomic_torch_save(dict(best_metadata or {},epoch=selected,state_dict=session.best.state),checkpoint)
     return pd.DataFrame(session.history)
 
-def report_history(history,path,title):
-    fig=plot_history(history,title=title);fig.savefig(path,bbox_inches="tight");plt.show();plt.close(fig)
 
 def preview_panels(arrays,labels,title,path=None):
     fig,axes=plt.subplots(1,len(arrays),figsize=(3.3*len(arrays),3.7),squeeze=False,layout="constrained")

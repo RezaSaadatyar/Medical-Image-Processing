@@ -181,7 +181,7 @@ def lesion_component_metrics(reference,prediction,spacing,threshold=.1):
     return row,lesions
 
 
-def run_lung_benchmark(root,output_dir,device,*,options=None):
+def run_lung_benchmark(root,output_dir,device,*,options=None,model_overrides=None):
     """Train a separate 3D U-Net on MSD Lung and evaluate native tumour masks."""
     import json
     from pathlib import Path
@@ -191,10 +191,14 @@ def run_lung_benchmark(root,output_dir,device,*,options=None):
     manifest.to_csv(output_dir/"07_lung_case_manifest.csv",index=False)
     (output_dir/"07_lung_protocol.json").write_text(json.dumps(protocol,indent=2))
     spec=specification("unet",mode="3d",width=8,tag="lung_unet_3d")
-    spec.update(epochs=12,steps=80,batch=1)
+    spec.update({"epochs":12, "steps":80, "batch":1, **(model_overrides or {})})
+    if spec["tag"] != "lung_unet_3d":
+        raise ValueError("The independent Lung experiment has a reserved tag.")
     record,history,val=fit_candidate(root,manifest,protocol,spec,device,7,options=options,output_dir=output_dir)
     (output_dir/"07_lung_model_config.json").write_text(json.dumps(record,indent=2))
     history.to_csv(output_dir/"07_lung_training_history.csv",index=False)
+    from core.history import save_history_plot
+    save_history_plot(history, output_dir / "07_lung_training_curves.png", "Independent Lung benchmark")
     val.to_csv(output_dir/"07_lung_validation_metrics.csv",index=False)
     model=load_candidate(root,manifest,protocol,record,device)
     raw=Path(root)/"data"/"raw"/"msd"/protocol["task"]

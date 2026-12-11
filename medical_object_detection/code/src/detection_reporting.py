@@ -1,12 +1,13 @@
 # ==================== Presented by: Reza Saadatyar (2026) ====================
 """Common detection metrics, monitoring and actual prediction panels."""
+from core.training_config import make_optimizer
 from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
-from core.history import plot_history
+from core.history import save_history_plot as report_history
 from detection_evaluation import coco_metrics, froc_curve
 from detection_data import read_image
 
@@ -31,10 +32,8 @@ def detection_metrics(rows, predictions, names=None, threshold=.5):
     return {n:float(out[n]) for n in names}
 
 def optimizer_for(model, *, name="adamw", lr, weight_decay=1e-4, kwargs=None):
-    choices={"adamw":torch.optim.AdamW,"adam":torch.optim.Adam,"sgd":torch.optim.SGD}
-    if name.lower() not in choices: raise ValueError("Unsupported optimizer.")
-    return choices[name.lower()]((p for p in model.parameters() if p.requires_grad),
-        lr=lr,weight_decay=weight_decay,**(kwargs or {}))
+    return make_optimizer(model.parameters(), name=name, lr=lr,
+                          weight_decay=weight_decay, kwargs=kwargs)
 
 def preview_boxes(cache, row, pred, *, threshold=.5, title=None, path=None):
     image=read_image(cache,row)
@@ -53,10 +52,6 @@ def preview_boxes(cache, row, pred, *, threshold=.5, title=None, path=None):
     if path: fig.savefig(path,bbox_inches="tight")
     plt.show();plt.close(fig)
 
-def report_history(history, path, title):
-    fig=plot_history(history,title=title)
-    fig.savefig(Path(path),bbox_inches="tight")
-    plt.show();plt.close(fig)
 
 def report_native_yolo(history,path):
     """Native columns vary by Ultralytics version; plot recorded channels only."""

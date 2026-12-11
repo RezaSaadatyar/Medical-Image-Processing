@@ -63,8 +63,7 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint,
     """Adapt the shared Trainer to the fixed PathMNIST contract.
 
     Custom objectives/optimizers and scientific changes must be exploratory.
-    Resume is per candidate: existing latest files are restored, not-yet-started
-    candidates start fresh; a mismatched checkpoint raises instead of restarting.
+    Resume requires an existing compatible latest file for the selected candidate.
     """
     options = options or TrainingOptions(save_resume=False, preview=False)
     options.validate()
@@ -122,9 +121,7 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint,
         "train_count": len(train_loader.dataset), "val_count": len(val_loader.dataset),
         "batch": train_loader.batch_size,
     })
-    resume = options.resume_training and latest is not None and latest.is_file()
-    if options.resume_training and not resume:
-        print(f"{name}: no latest checkpoint; starting this not-yet-resumed candidate.")
+    resume = options.resume_training
     trainer = Trainer(model=model, loss=criterion, optimizer=optimiser,
         metrics=selected_metrics, callbacks=callbacks, device=device,
         loss_normalizer=None if weights is None else lambda y: weights[y].sum().item(),

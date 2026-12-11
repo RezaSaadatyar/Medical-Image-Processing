@@ -6,7 +6,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from registration_geometry import (warp,dice,ncc,mutual_information,surface_distances,
     jacobian_determinant,sampling_grid,physical_smoothness)
-from core.history import plot_history
+from core.history import save_history_plot as report_history
 
 DEFAULT_METRICS=("dice","iou","ncc","mi_nats","asd_mm","hd95_mm",
                  "nonpositive_jacobian_fraction","out_of_bounds_fraction")
@@ -68,6 +68,3 @@ def preview_registration(case,field,*,title=None,path=None):
     if path:fig.savefig(path,bbox_inches="tight")
     plt.show();plt.close(fig)
 
-def report_history(history,path,title):
-    fig=plot_history(history,title=title)
-    fig.savefig(path,bbox_inches="tight");plt.show();plt.close(fig)

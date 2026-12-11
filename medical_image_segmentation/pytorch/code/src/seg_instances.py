@@ -137,9 +137,12 @@ def radial_targets(labels,rays=16,max_radius=64):
 
 class RadialNet(nn.Module):
     """PyTorch educational StarDist-inspired objectness/ray head."""
-    def __init__(self,rays=16):
+    def __init__(self, rays=16, *, model_kwargs=None):
         super().__init__()
-        self.net=UNet(width=12,cout=rays+1)
+        if rays < 3:
+            raise ValueError("At least three radial rays are required.")
+        architecture = {"width": 12, **(model_kwargs or {})}
+        self.net = UNet(cout=rays + 1, **architecture)
     def forward(self,x):
         z=self.net(x)
         return z[:,:1],F.softplus(z[:,1:])
@@ -220,18 +223,20 @@ def _field_session(model,opt,rng,train,val,config,options,tag,monitor,names,prev
         resume=options.get("resume_training",False),callbacks=callbacks,
         early_stopping=options.get("early_stopping"),reduce_lr=options.get("reduce_lr"),
         save_every=options.get("checkpoint_every",1),keep=options.get("checkpoint_keep",1),extra=extra,
-        verbose=options.get("verbose",True))
+        verbose=options.get("verbose",True), csv_logger=options.get("csv_logger", True), experiment_name=tag)
 
-def train_radial(train,val,device,epochs=5,seed=2026,*,options=None,lr=.001,rays=16):
+def train_radial(train,val,device,epochs=5,seed=2026,*,options=None,lr=.001,rays=16,model_kwargs=None,ray_weight=.1):
     seed_all(seed)
     rng=np.random.default_rng(seed)
-    model=RadialNet(rays=rays).to(device)
+    if not np.isfinite(ray_weight) or ray_weight < 0:
+        raise ValueError("ray_weight must be finite and nonnegative.")
+    model=RadialNet(rays=rays, model_kwargs=model_kwargs).to(device)
     options=dict(options or {})
     opt=make_optimizer(model,{"lr":lr,"optimizer":options.get("optimizer","adamw"),
                               "optimizer_kwargs":options.get("optimizer_kwargs",{})})
     names=list(dict.fromkeys(["object_f1",*options.get("instance_metrics",("panoptic_quality",))]))
     _,vx,vy=val[0]
-    session=_field_session(model,opt,rng,train,val,{"seed":seed,"rays":rays,"lr":lr,
+    session=_field_session(model,opt,rng,train,val,{"seed":seed,"rays":rays,"lr":lr,"model":model_kwargs or {}, "ray_weight":ray_weight,
         "optimizer":options.get("optimizer","adamw"),"optimizer_kwargs":options.get("optimizer_kwargs",{})},
         options,"radial","val_object_f1",names,
         lambda m,e:preview_mask(vx,vy,radial_predict(m,vx,device),title=f"Radial | epoch {e}",instance=True))
@@ -247,7 +252,7 @@ def train_radial(train,val,device,epochs=5,seed=2026,*,options=None,lr=.001,rays
             p,r=model(image)
             foreground=torch.tensor(valid[None,None],device=device)
             ray_error=(r-distance).abs()*foreground
-            loss=F.binary_cross_entropy_with_logits(p,target)+.1*ray_error.sum()/foreground.sum().clamp_min(1)/r.shape[1]
+            loss=F.binary_cross_entropy_with_logits(p,target)+ray_weight*ray_error.sum()/foreground.sum().clamp_min(1)/r.shape[1]
             opt.zero_grad();loss.backward();opt.step();losses.append(float(loss.detach()))
         tr=average_metrics([instance_metrics(y,radial_predict(model,x,device)) for _,x,y in train],names)
         va=average_metrics([instance_metrics(y,radial_predict(model,x,device)) for _,x,y in val],names)

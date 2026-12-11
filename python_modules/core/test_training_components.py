@@ -117,5 +117,42 @@ class ResumeTests(unittest.TestCase):
                 build(root/"missing.pt",resume=True)
 
 
+class AuditRegressionTests(unittest.TestCase):
+    def test_order_and_content_affect_data_identity(self):
+        from python_modules.core.checkpoint import array_identity
+
+        values = np.array([1, 2, 3], dtype=np.int32)
+        self.assertEqual(array_identity(values), array_identity(values.copy()))
+        self.assertNotEqual(array_identity(values), array_identity(values[::-1]))
+        self.assertNotEqual(array_identity(values), array_identity(values.astype(np.float32)))
+
+    def test_fresh_run_archives_latest_without_replacing_previous(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from python_modules.core.checkpoint import archive_previous_latest
+
+        with TemporaryDirectory() as directory:
+            latest = Path(directory) / "model.latest.pt"
+            for contents in ("first", "second"):
+                latest.write_text(contents)
+                archive_previous_latest(latest)
+                self.assertFalse(latest.exists())
+            self.assertEqual(
+                sorted(path.read_text() for path in latest.parent.glob("*.previous")),
+                ["first", "second"],
+            )
+
+    def test_override_precedence(self):
+        from python_modules.core.training_config import experiment_options
+
+        defaults = {"epochs": 4, "batch_size": 8}
+        overrides = {"radial": {"epochs": 12}}
+        self.assertEqual(
+            experiment_options(defaults, overrides, "radial", epochs=5),
+            {"epochs": 12, "batch_size": 8},
+        )
+        self.assertEqual(defaults["epochs"], 4)
+
+
 if __name__ == "__main__":
     unittest.main()

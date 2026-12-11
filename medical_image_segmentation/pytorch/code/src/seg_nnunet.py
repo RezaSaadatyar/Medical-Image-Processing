@@ -6,6 +6,9 @@ import json
 import os
 import shutil
 import subprocess
+from importlib.metadata import version
+
+from core.checkpoint import array_identity, experiment_signature
 
 from seg_data import cases, cache_root, spacing_zyx, native_mask_metrics
 
@@ -45,18 +48,65 @@ def export_nnunet(root,manifest,protocol):
     return env,split
 
 # ============= 02. Optional full official planning and training ==============
-def run_nnunet(root,manifest,protocol):
-    """Run only on explicit request in a compatible installed environment."""
-    for command in ("nnUNetv2_plan_and_preprocess","nnUNetv2_train"):
-        if shutil.which(command) is None:
-            raise RuntimeError("Install nnU-Net v2 in a compatible dedicated environment first.")
-    env,split=export_nnunet(root,manifest,protocol)
-    subprocess.run(["nnUNetv2_plan_and_preprocess","-d","903","--verify_dataset_integrity"],
-                   env=env,check=True)
-    path=Path(env["nnUNet_preprocessed"])/"Dataset903_MIP03"/"splits_final.json"
-    path.write_text(json.dumps([split],indent=2))
-    subprocess.run(["nnUNetv2_train","903","3d_fullres","0"],env=env,check=True)
+def _native_identity(root, manifest, protocol, split, plans_dir):
+    return experiment_signature({
+        "version": version("nnunetv2"),
+        "protocol": protocol,
+        "split": split,
+        "plans": json.loads((plans_dir / "nnUNetPlans.json").read_text()),
+        "dataset": [
+            (role, case, array_identity(x), array_identity(y), array_identity(affine))
+            for role in ("train", "validation")
+            for case, x, y, affine in cases(root, manifest, protocol, role)
+        ],
+    })
+
+
+def run_nnunet(root, manifest, protocol, *, resume_training=False):
+    """Train the declared fold or explicitly continue its native checkpoint."""
+    if shutil.which("nnUNetv2_train") is None:
+        raise RuntimeError("Install nnU-Net v2 in a compatible dedicated environment first.")
+    base = cache_root(root, protocol["profile"]) / "nnunet"
+    dataset = "Dataset903_MIP03"
+    plans_dir = base / "preprocessed" / dataset
+    fold = base / "results" / dataset / "nnUNetTrainer__nnUNetPlans__3d_fullres" / "fold_0"
+    identity_path = base / "development_identity.json"
+    args = ["nnUNetv2_train", "903", "3d_fullres", "0"]
+    saved_checkpoints = {item.stem for item in fold.glob("checkpoint_*")
+                         if item.suffix in (".pth", ".safetensors")}
+    if resume_training:
+        if "checkpoint_final" in saved_checkpoints:
+            raise ValueError("This nnU-Net fold has already completed.")
+        if not saved_checkpoints.intersection({"checkpoint_latest", "checkpoint_best"}):
+            raise FileNotFoundError("No interrupted nnU-Net checkpoint for fold 0.")
+        if not identity_path.is_file():
+            raise ValueError("Existing nnU-Net checkpoint has no recorded development identity.")
+        split = {key: manifest.loc[manifest.split == role, "case_id"].tolist()
+                 for key, role in (("train", "train"), ("val", "validation"))}
+        if json.loads((plans_dir / "splits_final.json").read_text()) != [split]:
+            raise ValueError("The saved nnU-Net fold differs from the current development split.")
+        identity = _native_identity(root, manifest, protocol, split, plans_dir)
+        if json.loads(identity_path.read_text())["signature"] != identity:
+            raise ValueError("nnU-Net version, plans, or development data changed.")
+        env = dict(os.environ, nnUNet_raw=str(base / "raw"),
+                   nnUNet_preprocessed=str(base / "preprocessed"), nnUNet_results=str(base / "results"))
+        args.append("--c")
+    else:
+        if saved_checkpoints:
+            raise FileExistsError("The fold already has checkpoints. Resume an unfinished fold or use a fresh cache.")
+        if shutil.which("nnUNetv2_plan_and_preprocess") is None:
+            raise RuntimeError("Install the nnU-Net planning and preprocessing command.")
+        env, split = export_nnunet(root, manifest, protocol)
+        subprocess.run(["nnUNetv2_plan_and_preprocess", "-d", "903", "--verify_dataset_integrity"],
+                       env=env, check=True)
+        (plans_dir / "splits_final.json").write_text(json.dumps([split], indent=2))
+        identity = _native_identity(root, manifest, protocol, split, plans_dir)
+        temporary = identity_path.with_suffix(".tmp")
+        temporary.write_text(json.dumps({"signature": identity}))
+        temporary.replace(identity_path)
+    subprocess.run(args, env=env, check=True)
     return env
+
 
 # ================ 03. Frozen predictions and case evaluation =================
 def evaluate_nnunet(root,manifest,protocol,output_dir):
@@ -68,8 +118,16 @@ def evaluate_nnunet(root,manifest,protocol,output_dir):
     from importlib.metadata import version
     if shutil.which("nnUNetv2_predict") is None:
         raise RuntimeError("Install the compatible nnU-Net v2 environment first.")
+    base = cache_root(root, protocol["profile"]) / "nnunet"
+    pre = base / "preprocessed" / "Dataset903_MIP03"
+    identity_path = base / "development_identity.json"
+    if identity_path.is_file():
+        expected_split = {key: manifest.loc[manifest.split == role, "case_id"].tolist()
+                          for key, role in (("train", "train"), ("val", "validation"))}
+        signature = _native_identity(root, manifest, protocol, expected_split, pre)
+        if json.loads(identity_path.read_text())["signature"] != signature:
+            raise ValueError("The frozen nnU-Net checkpoint belongs to another development identity.")
     env,split=export_nnunet(root,manifest,protocol)
-    pre=Path(env["nnUNet_preprocessed"])/"Dataset903_MIP03"
     saved=json.loads((pre/"splits_final.json").read_text())
     if len(saved)!=1 or any(set(saved[0][key])!=set(split[key]) for key in ("train","val")):
         raise ValueError("nnU-Net fold differs from the current development split.")

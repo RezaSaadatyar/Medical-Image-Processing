@@ -31,3 +31,24 @@ def fit_or_restore_estimator(*, checkpoint, signature, fit, restore, resume=Fals
     finally:
         temp.unlink(missing_ok=True)
     return model
+
+
+def completed_estimator(checkpoint, signature, fit, *, resume=False,
+                        identity_key="signature", value_key="value"):
+    """Reuse a trusted completed fit with the exact declared input identity."""
+    path = Path(checkpoint)
+    if resume and path.is_file():
+        saved = joblib.load(path)
+        if not isinstance(saved, dict) or saved.get(identity_key) != signature or value_key not in saved:
+            raise ValueError(f"Completed estimator identity or format differs: {path}")
+        print(f"Restored completed estimator: {path.name}")
+        return saved[value_key]
+    estimator = fit()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
+    try:
+        joblib.dump({identity_key: signature, value_key: estimator}, temporary)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return estimator

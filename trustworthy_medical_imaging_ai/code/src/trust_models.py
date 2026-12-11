@@ -6,6 +6,7 @@ from math import factorial
 import numpy as np
 import torch
 from torch import nn
+from models.cnn import conv_feature_layers
 from torch.nn import functional as F
 
 
@@ -15,21 +16,15 @@ class TinyCNN(nn.Module):
     def __init__(self, dropout=.2, widths=(8,12), kernel=3, normalization="first_batch",
                  pool_size=4, activation="relu"):
         super().__init__()
-        if not widths or min(*widths,kernel,pool_size)<1 or kernel%2!=1 or not 0<=dropout<1:
+        if pool_size < 1 or kernel % 2 != 1 or not 0 <= dropout < 1:
             raise ValueError("Invalid CNN architecture.")
-        if normalization not in ("none","first_batch","batch","group"):raise ValueError("Unknown normalization.")
-        act={"relu":nn.ReLU,"gelu":nn.GELU,"silu":nn.SiLU}[activation]
-        layers=[];cin=1
-        for i,w in enumerate(widths):
-            layers.append(nn.Conv2d(cin,w,kernel,padding=kernel//2))
-            if normalization=="batch" or normalization=="first_batch" and i==0:layers.append(nn.BatchNorm2d(w))
-            elif normalization=="group":layers.append(nn.GroupNorm(1,w))
-            layers.append(act())
-            if i==0 and len(widths)>1:layers.append(nn.MaxPool2d(2))
-            cin=w
-        self.conv=nn.Sequential(*layers)
-        self.head=nn.Sequential(nn.AdaptiveAvgPool2d((pool_size,pool_size)),nn.Flatten(),
-                                nn.Dropout(dropout),nn.Linear(cin*pool_size**2,2))
+        layers = conv_feature_layers(
+            1, widths, kernel_size=kernel, normalization=normalization,
+            activation=activation, pool_after=(0,) if len(widths) > 1 else (),
+        )
+        self.conv = nn.Sequential(*layers)
+        self.head = nn.Sequential(nn.AdaptiveAvgPool2d((pool_size, pool_size)), nn.Flatten(),
+                                  nn.Dropout(dropout), nn.Linear(widths[-1] * pool_size ** 2, 2))
 
     def forward(self,x):
         return self.head(self.conv(x))

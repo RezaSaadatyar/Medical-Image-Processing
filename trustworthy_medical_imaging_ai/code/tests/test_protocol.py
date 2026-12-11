@@ -10,6 +10,7 @@ from scipy.special import softmax
 import torch
 from torch import nn
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "python_modules"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from trust_study import (bins, policy, scores, temperature, classification_metrics,
                          dice_iou, surface_distance, lesion_audit, paired_bootstrap,
@@ -219,3 +220,4 @@ class TestFidelityAndEvidence(unittest.TestCase):
 
 
 if __name__=='__main__': unittest.main()
+

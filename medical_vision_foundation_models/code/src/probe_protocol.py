@@ -40,18 +40,9 @@ def probe(X, y, C=1., max_iter=1000, *, checkpoint=None, resume=False):
     def fit():return make_pipeline(StandardScaler(), LogisticRegression(C=C,max_iter=max_iter)).fit(X,y)
     if checkpoint is None:return fit()
     import joblib,sklearn
-    from pathlib import Path
-    from uuid import uuid4
-    path=Path(checkpoint);sig=joblib.hash((X,y,C,max_iter,sklearn.__version__))
-    if resume and path.is_file():
-        saved=joblib.load(path)
-        if saved["signature"]!=sig:raise ValueError("Probe identity changed.")
-        return saved["model"]
-    model=fit();path.parent.mkdir(parents=True,exist_ok=True)
-    tmp=path.with_name(f".{path.name}.{uuid4().hex}.tmp")
-    try:joblib.dump({"signature":sig,"model":model},tmp);tmp.replace(path)
-    finally:tmp.unlink(missing_ok=True)
-    return model
+    from core.classical_resume import completed_estimator
+    signature = joblib.hash((X, y, C, max_iter, sklearn.__version__))
+    return completed_estimator(checkpoint, signature, fit, resume=resume, value_key="model")
 
 
 def prototype(X, y, Q):
