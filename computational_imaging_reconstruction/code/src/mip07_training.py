@@ -13,6 +13,7 @@ from core.checkpoint import atomic_torch_save, capture_rng, restore_rng
 from core.history import save_history_plot as report_history
 from mip07_common import fidelity,show_images
 import matplotlib.pyplot as plt
+from core.training_config import training_identity_options
 
 def fingerprint(value):
     if isinstance(value,torch.Tensor):value=value.detach().cpu().numpy()
@@ -77,12 +78,12 @@ def fit_task(model,opt,cfg,*,train_epoch,evaluate,identity,names,epochs,seed,dev
     scaler=torch.amp.GradScaler("cuda",enabled=amp)
     path=Path(checkpoint) if checkpoint is not None else None
     config=dict(identity=fingerprint(identity),architecture=repr(model),seed=seed,device=str(device),torch=str(torch.__version__),
-        metrics=names,fixed_budget=fixed_budget,options={k:v for k,v in cfg.items() if k not in {"epochs","resume_training","callbacks","checkpoint_every","checkpoint_keep","verbose"}})
+        metrics=names,fixed_budget=fixed_budget,options=training_identity_options(cfg))
     session=EpochSession(model,opt,rng,path.with_suffix(".latest.pt") if path else None,config,
         monitor="val_"+monitor,mode=mode,log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
         resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
         reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",1),
-        scaler=scaler,extra=extra,verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=path.stem if path else None)
+        scaler=scaler,extra=extra,verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=path.stem if path else None, settings=cfg)
     # GAN and original exact equilibrium use final budget, not a Validation-selected epoch.
     if fixed_budget:session.best.restore_best=False
     def update(closure):

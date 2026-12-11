@@ -129,12 +129,16 @@ def fit_unrolled(model,train,val,epochs=5,device="cpu",seed=2026,self_supervised
             row={"heldout_mse":float(loss)} if self_supervised else image_metrics(target.cpu().numpy(),x.cpu().numpy())
             logs.append(dict(row,measurement_residual=float(res)))
         return np.mean(losses),average(logs)
-    def preview(m,epoch):
-        m.eval();item=val[0];y,s,mask,target,*_=[t.to(device) for t in item]
-        with torch.no_grad():_,x=evaluate_item(item);base=adjoint(y[None],s[None],mask[None])[0]
-        panels=[base.cpu().numpy(),x.cpu().numpy()];labels=["Acquired adjoint","Prediction"]
-        if not self_supervised:panels.insert(1,target.cpu().numpy());labels.insert(1,"Reference")
-        preview_image(panels,labels,output_dir/f"{tag}_preview_{epoch:03d}.png" if output_dir else None)
+    from core.training_config import preview_examples, preview_path
+    preview_selection, figure_dir = preview_examples(len(val), cfg, output_dir)
+    def preview(m, epoch):
+        for index in preview_selection:
+            figure_path = preview_path(figure_dir, tag, epoch, index=index if len(preview_selection)>1 else None)
+            m.eval();item=val[index];y,s,mask,target,*_=[t.to(device) for t in item]
+            with torch.no_grad():_,x=evaluate_item(item);base=adjoint(y[None],s[None],mask[None])[0]
+            panels=[base.cpu().numpy(),x.cpu().numpy()];labels=["Acquired adjoint","Prediction"]
+            if not self_supervised:panels.insert(1,target.cpu().numpy());labels.insert(1,"Reference")
+            preview_image(panels,labels,figure_path)
     return fit_task(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[[[t for j,t in enumerate(item) if j!=3] for item in group] for group in (train,val)] if self_supervised else [train,val],names=names,epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview,amp_safe=False)
 
 def fit_equilibrium(model,train,val,device="cpu",epochs=15,seed=2026,*,options=None,checkpoint=None,output_dir=None):
@@ -146,10 +150,14 @@ def fit_equilibrium(model,train,val,device="cpu",epochs=15,seed=2026,*,options=N
     def evaluate(split):
         items=train if split=="train" else val
         return float(objective(items)),average([image_metrics(t.cpu().numpy(),model(b.to(device)).cpu().numpy()) for b,t in items])
-    def preview(m,epoch):
-        b,t=val[0];m.eval()
-        with torch.no_grad():p=m(b.to(device)).cpu().numpy()
-        preview_image([b.cpu().numpy(),t.cpu().numpy(),p],["Adjoint","Reference","Equilibrium"],output_dir/f"05_equilibrium_preview_{epoch:03d}.png" if output_dir else None)
+    from core.training_config import preview_examples, preview_path
+    preview_selection, figure_dir = preview_examples(len(val), cfg, output_dir)
+    def preview(m, epoch):
+        for index in preview_selection:
+            figure_path = preview_path(figure_dir, "05_equilibrium", epoch, index=index if len(preview_selection)>1 else None)
+            b,t=val[index];m.eval()
+            with torch.no_grad():p=m(b.to(device)).cpu().numpy()
+            preview_image([b.cpu().numpy(),t.cpu().numpy(),p],["Adjoint","Reference","Equilibrium"],figure_path)
     return fit_task(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[train,val],names=names,epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview,fixed_budget=True,amp_safe=False)
 
 # ======================== 13. Implicitmriequilibrium =========================

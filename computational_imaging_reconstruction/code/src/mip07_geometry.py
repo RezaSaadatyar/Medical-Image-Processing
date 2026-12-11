@@ -152,8 +152,12 @@ def fit_completion(model,train,val,tensors,device,*,options=None,epochs=4,seed=2
                 unobserved_error=float((a[unknown]!=b[unknown]).float().mean()),
                 unknown_brier=float((prob[unknown]-d[unknown]).square().mean())))
         return np.mean(losses),average(rows)
-    def preview(m,epoch):
-        with torch.no_grad():s,o,d,prob=prediction(val[0])
-        k=s.shape[-3]//2
-        preview_image([a[0,0,k].cpu().numpy() for a in (s,d,prob)],["Sparse","Reference","Prediction"],output_dir/f"{tag}_preview_{epoch:03d}.png" if output_dir else None)
+    from core.training_config import preview_examples, preview_path
+    preview_selection, figure_dir = preview_examples(len(val), cfg, output_dir)
+    def preview(m, epoch):
+        for index in preview_selection:
+            figure_path = preview_path(figure_dir, tag, epoch, index=index if len(preview_selection)>1 else None)
+            with torch.no_grad():s,o,d,prob=prediction(val[index])
+            k=s.shape[-3]//2
+            preview_image([a[0,0,k].cpu().numpy() for a in (s,d,prob)],["Sparse","Reference","Prediction"],figure_path)
     return fit_task(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[train,val],names=names,epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview)

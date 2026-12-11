@@ -74,9 +74,13 @@ def fit_regressor(model,train,val,epochs=5,batch=8,seed=2026,device="cpu",*,opti
         x,y=train if split=="train" else val
         pred=model(x.to(device));loss=float(criterion(pred,y.to(device)))
         return loss,average([image_metrics(r[0],p[0]) for r,p in zip(y.cpu().numpy(),pred.cpu().numpy())])
-    def preview(m,epoch):
-        x,y=val;m.eval()
-        with torch.no_grad():p=m(x[:1].to(device))[0,0].cpu().numpy()
-        preview_image([x[0,0].numpy(),y[0,0].numpy(),p],["Input","Reference","Prediction"],output_dir/f"{tag}_preview_{epoch:03d}.png" if output_dir else None)
+    from core.training_config import preview_examples, preview_path
+    preview_selection, figure_dir = preview_examples(len(val[0]), cfg, output_dir)
+    def preview(m, epoch):
+        for index in preview_selection:
+            figure_path = preview_path(figure_dir, tag, epoch, index=index if len(preview_selection)>1 else None)
+            x,y=val;m.eval()
+            with torch.no_grad():p=m(x[index:index+1].to(device))[0,0].cpu().numpy()
+            preview_image([x[index,0].numpy(),y[index,0].numpy(),p],["Input","Reference","Prediction"],figure_path)
     hist=fit_task(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[train,val],names=names,epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview)
     return [dict(r,train_mse=r["train_loss"],validation_mse=r["val_loss"]) for r in hist] if cfg.get("loss","mse")=="mse" else hist
