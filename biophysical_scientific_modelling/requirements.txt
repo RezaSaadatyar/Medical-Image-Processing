@@ -12,3 +12,5 @@ pytest
 # Optional permitted local-image and DICOM-RT readers (not needed for synthetic paths).
 nibabel
 pydicom
+
+joblib

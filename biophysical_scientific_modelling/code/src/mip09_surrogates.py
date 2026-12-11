@@ -35,17 +35,45 @@ def validate_family(family):
 
 
 # ============================= 02. Neural Models =============================
+def activation_for(name):
+    return {"gelu":nn.GELU,"relu":nn.ReLU,"tanh":nn.Tanh,"silu":nn.SiLU}[name]
+
+
+def dense_layers(cin,cout,width,depth,activation,normalization,dropout):
+    if depth<1 or width<1 or not 0<=dropout<1 or normalization not in ("none","layer"):
+        raise ValueError("Invalid pointwise architecture.")
+    layers=[]
+    for _ in range(depth):
+        layers.append(nn.Linear(cin,width))
+        if normalization=="layer":layers.append(nn.LayerNorm(width))
+        layers.append(activation_for(activation)())
+        if dropout:layers.append(nn.Dropout(dropout))
+        cin=width
+    return nn.Sequential(*layers,nn.Linear(cin,cout))
+
+
 class PointMLP(nn.Module):
-    """Local feature baseline, including the analytic forcing and coordinates."""
-    def __init__(self,width=48):
-        super().__init__(); self.net=nn.Sequential(nn.Linear(5,width),nn.GELU(),nn.Linear(width,width),nn.GELU(),nn.Linear(width,1))
-    def forward(self,a): return self.net(a).squeeze(-1)
+    """Local feature baseline, including analytic forcing and coordinates."""
+    def __init__(self,width=48,depth=2,activation="gelu",normalization="none",dropout=0.):
+        super().__init__();self.net=dense_layers(5,1,width,depth,activation,normalization,dropout)
+    def forward(self,a):return self.net(a).squeeze(-1)
 
 
 class ConvBaseline(nn.Module):
-    def __init__(self,width=32):
-        super().__init__(); self.net=nn.Sequential(nn.Conv1d(5,width,5,padding=2),nn.GELU(),nn.Conv1d(width,width,5,padding=2),nn.GELU(),nn.Conv1d(width,1,1))
-    def forward(self,a): return self.net(a.transpose(1,2)).squeeze(1)
+    def __init__(self,width=32,depth=2,kernel_size=5,activation="gelu",normalization="none",dropout=0.):
+        super().__init__()
+        if depth<1 or width<1 or kernel_size<1 or kernel_size%2==0 or not 0<=dropout<1 or normalization not in ("none","batch","group"):
+            raise ValueError("Invalid convolutional architecture.")
+        layers=[];cin=5
+        for _ in range(depth):
+            layers.append(nn.Conv1d(cin,width,kernel_size,padding=kernel_size//2))
+            if normalization=="batch":layers.append(nn.BatchNorm1d(width))
+            if normalization=="group":layers.append(nn.GroupNorm(1,width))
+            layers.append(activation_for(activation)())
+            if dropout:layers.append(nn.Dropout1d(dropout))
+            cin=width
+        self.net=nn.Sequential(*layers,nn.Conv1d(width,1,1))
+    def forward(self,a):return self.net(a.transpose(1,2)).squeeze(1)
 
 
 class SpectralConv(nn.Module):
@@ -57,43 +85,60 @@ class SpectralConv(nn.Module):
 
 
 class FNO1d(nn.Module):
-    """Educational FNO with pointwise skip paths and padded non-periodic grid."""
-    def __init__(self,width=24,modes=12,depth=3):
-        super().__init__(); self.lift=nn.Linear(5,width); self.spectral=nn.ModuleList([SpectralConv(width,modes) for _ in range(depth)]); self.local=nn.ModuleList([nn.Conv1d(width,width,1) for _ in range(depth)]); self.project=nn.Sequential(nn.Linear(width,width),nn.GELU(),nn.Linear(width,1))
+    """Educational FNO with pointwise skips and a padded non-periodic grid."""
+    def __init__(self,width=24,modes=12,depth=3,activation="gelu",normalization="none",dropout=0.,padding_fraction=.125):
+        super().__init__()
+        if min(width,modes,depth)<1 or not 0<=dropout<1 or padding_fraction<=0 or normalization not in ("none","batch","group"):
+            raise ValueError("Invalid spectral architecture.")
+        self.padding_fraction=padding_fraction;self.lift=nn.Linear(5,width)
+        self.spectral=nn.ModuleList([SpectralConv(width,modes) for _ in range(depth)])
+        self.local=nn.ModuleList([nn.Conv1d(width,width,1) for _ in range(depth)])
+        self.norms=nn.ModuleList([nn.BatchNorm1d(width) if normalization=="batch" else nn.GroupNorm(1,width) if normalization=="group" else nn.Identity() for _ in range(depth)])
+        self.act=activation_for(activation)();self.dropout=nn.Dropout1d(dropout)
+        self.project=nn.Sequential(nn.Linear(width,width),activation_for(activation)(),nn.Linear(width,1))
     def forward(self,a):
-        x=self.lift(a).transpose(1,2); n=x.shape[-1]; x=nn.functional.pad(x,(0,max(1,n//8)))
-        for spec,local in zip(self.spectral,self.local): x=nn.functional.gelu(spec(x)+local(x))
+        x=self.lift(a).transpose(1,2);n=x.shape[-1];x=nn.functional.pad(x,(0,max(1,int(n*self.padding_fraction))))
+        for spec,local,norm in zip(self.spectral,self.local,self.norms):x=self.dropout(self.act(norm(spec(x)+local(x))))
         return self.project(x[:,:,:n].transpose(1,2)).squeeze(-1)
 
 
 class DeepONet(nn.Module):
     """Branch samples forcing and constants; trunk evaluates query coordinate."""
-    def __init__(self,sensors=33,width=48):
-        super().__init__(); self.sensors=sensors; self.branch=nn.Sequential(nn.Linear(sensors+3,width),nn.Tanh(),nn.Linear(width,width)); self.trunk=nn.Sequential(nn.Linear(1,width),nn.Tanh(),nn.Linear(width,width)); self.bias=nn.Parameter(torch.zeros(()))
+    def __init__(self,sensors=33,width=48,depth=1,activation="tanh",normalization="none",dropout=0.):
+        super().__init__()
+        if sensors<2:raise ValueError("At least two sensors required.")
+        self.sensors=sensors;self.branch=dense_layers(sensors+3,width,width,depth,activation,normalization,dropout)
+        self.trunk=dense_layers(1,width,width,depth,activation,normalization,dropout);self.bias=nn.Parameter(torch.zeros(()))
     def forward(self,a):
-        forcing=nn.functional.interpolate(a[:,:,0].unsqueeze(1),size=self.sensors,mode='linear',align_corners=True).squeeze(1)
-        b=self.branch(torch.cat([forcing,a[:,0,1:4]],dim=-1)); t=self.trunk(a[:,:,4:5]); return torch.einsum('bi,bni->bn',b,t)+self.bias
+        forcing=nn.functional.interpolate(a[:,:,0].unsqueeze(1),size=self.sensors,mode="linear",align_corners=True).squeeze(1)
+        b=self.branch(torch.cat([forcing,a[:,0,1:4]],dim=-1));t=self.trunk(a[:,:,4:5]);return torch.einsum("bi,bni->bn",b,t)+self.bias
 
 
 class ChainGraph(nn.Module):
-    """A mesh graph surrogate on a line, using symmetric neighbour aggregation."""
-    def __init__(self,width=32,depth=4):
-        super().__init__(); self.lift=nn.Linear(5,width); self.update=nn.ModuleList([nn.Linear(2*width,width) for _ in range(depth)]); self.head=nn.Linear(width,1)
+    """A mesh graph surrogate with symmetric nearest-neighbour aggregation."""
+    def __init__(self,width=32,depth=4,activation="gelu",normalization="none",dropout=0.):
+        super().__init__()
+        if min(width,depth)<1 or normalization not in ("none","layer") or not 0<=dropout<1:raise ValueError("Invalid graph architecture.")
+        self.lift=nn.Linear(5,width);self.update=nn.ModuleList([nn.Linear(2*width,width) for _ in range(depth)])
+        self.norms=nn.ModuleList([nn.LayerNorm(width) if normalization=="layer" else nn.Identity() for _ in range(depth)])
+        self.act=activation_for(activation)();self.drop=nn.Dropout(dropout);self.head=nn.Linear(width,1)
     def forward(self,a):
         h=self.lift(a)
-        for layer in self.update:
-            n=torch.zeros_like(h); n[:,1:]+=h[:,:-1]; n[:,:-1]+=h[:,1:]; count=torch.full((1,h.shape[1],1),2.,device=h.device,dtype=h.dtype); count[:,[0,-1]]=1
-            h=h+nn.functional.gelu(layer(torch.cat([h,n/count],dim=-1)))
+        for layer,norm in zip(self.update,self.norms):
+            n=torch.zeros_like(h);n[:,1:]+=h[:,:-1];n[:,:-1]+=h[:,1:];count=torch.full((1,h.shape[1],1),2.,device=h.device,dtype=h.dtype);count[:,[0,-1]]=1
+            h=h+self.drop(self.act(norm(layer(torch.cat([h,n/count],dim=-1)))))
         return self.head(h).squeeze(-1)
 
 
 class ParametricPINN(nn.Module):
-    """Point network on coordinate and parameters; exact Dirichlet enforcement."""
-    def __init__(self,width=48):
-        super().__init__(); self.net=nn.Sequential(nn.Linear(6,width),nn.Tanh(),nn.Linear(width,width),nn.Tanh(),nn.Linear(width,1))
+    """Smooth pointwise correction with exact Dirichlet enforcement."""
+    def __init__(self,width=48,depth=2,activation="tanh",normalization="none"):
+        super().__init__()
+        if activation not in ("tanh","gelu","silu"):raise ValueError("PINN requires smooth second derivatives.")
+        self.net=dense_layers(6,1,width,depth,activation,normalization,0.)
     def forward(self,parameters,x):
-        if x.ndim!=2 or parameters.shape!=(x.shape[0],5): raise ValueError('PINN case/coordinate mismatch.')
-        p=parameters[:,None,:].expand(-1,x.shape[1],-1); z=x.unsqueeze(-1); correction=self.net(torch.cat([p,z],-1)).squeeze(-1)
+        if x.ndim!=2 or parameters.shape!=(x.shape[0],5):raise ValueError("PINN case/coordinate mismatch.")
+        p=parameters[:,None,:].expand(-1,x.shape[1],-1);z=x.unsqueeze(-1);correction=self.net(torch.cat([p,z],-1)).squeeze(-1)
         return parameters[:,3,None]*(1-x)+parameters[:,4,None]*x+x*(1-x)*correction
 
 
@@ -107,25 +152,31 @@ def pinn_residual(model,parameters,x):
 
 
 # ============================= 03. Model Fitting =============================
-def fit_operator(model,inputs,targets,train,val,*,epochs=35,batch_size=16,seed=902,device='cpu',lr=1e-3):
-    """Fit train only, choose minimum validation MSE; retain complete history."""
-    if set(train)&set(val) or not len(train) or not len(val): raise ValueError('Independent train and validation cases required.')
-    model=model.to(device); a=torch.as_tensor(inputs,dtype=torch.float32); y=torch.as_tensor(targets,dtype=torch.float32)
-    # Input normalisation uses training cases only. Constant channels remain stable.
-    mean=a[train].mean((0,1)); std=a[train].std((0,1),unbiased=False).clamp_min(1e-6); z=(a-mean)/std
-    dl=DataLoader(TensorDataset(z[train],y[train]),batch_size=batch_size,shuffle=True,generator=torch.Generator().manual_seed(seed)); opt=torch.optim.Adam(model.parameters(),lr=lr)
-    best=float('inf'); state=None; hist=[]; start=perf_counter()
-    for epoch in range(1,epochs+1):
-        model.train(); losses=[]; sizes=[]
+def fit_operator(model,inputs,targets,train,val,*,epochs=35,batch_size=16,seed=902,device="cpu",lr=1e-3,
+                 options=None,checkpoint=None,output_dir=None,tag="operator"):
+    from mip09_training import fit_epochs,optimizer_for,loss_for,field_metrics,preview_field
+    if set(train)&set(val) or not len(train) or not len(val):raise ValueError("Independent train and validation cases required.")
+    cfg=dict(options or {});model=model.to(device);a=torch.as_tensor(inputs,dtype=torch.float32);y=torch.as_tensor(targets,dtype=torch.float32)
+    mean=a[train].mean((0,1));std=a[train].std((0,1),unbiased=False).clamp_min(1e-6);z=(a-mean)/std
+    dl=DataLoader(TensorDataset(z[train],y[train]),batch_size=cfg.get("batch_size",batch_size),shuffle=True,generator=torch.Generator().manual_seed(seed))
+    opt=optimizer_for(model,cfg,lr);criterion=loss_for(cfg)
+    def train_epoch(update,rng):
+        losses=[];sizes=[]
         for xb,yb in dl:
-            opt.zero_grad(); loss=nn.functional.mse_loss(model(xb.to(device)),yb.to(device)); loss.backward(); opt.step(); losses.append(loss.item()); sizes.append(len(xb))
-        model.eval()
-        with torch.no_grad(): valid=nn.functional.mse_loss(model(z[val].to(device)),y[val].to(device)).item()
-        if not np.isfinite(valid): raise FloatingPointError('Non-finite validation loss.')
-        hist.append({'epoch':epoch,'train_mse':float(np.average(losses,weights=sizes)),'validation_mse':valid})
-        if valid<best: best=valid; state=deepcopy(model.state_dict()); selected=epoch
-    model.load_state_dict(state)
-    return model,mean,std,hist,selected,perf_counter()-start
+            losses.append(update(lambda:criterion(model(xb.to(device)),yb.to(device))));sizes.append(len(xb))
+        return {"train_loss":float(np.average(losses,weights=sizes))}
+    def evaluate(split,names):
+        idx=train if split=="train" else val
+        pred=model(z[idx].to(device));target=y[idx].to(device)
+        return dict(loss=float(criterion(pred,target)),mse=float(nn.functional.mse_loss(pred,target)),
+                    **{k:v for k,v in field_metrics(pred.cpu().numpy(),targets[idx],inputs[idx],names).items() if k!="mse"})
+    def preview(m,e):
+        i=val[0]
+        with torch.no_grad():pred=m(z[i:i+1].to(device))[0].cpu().numpy()
+        preview_field(inputs[i,:,4],inputs[i,:,0],targets[i],pred,output_dir/f"05_{tag}_preview_{e:03d}.png",e)
+    h,selected,seconds=fit_epochs(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[inputs[train],targets[train],inputs[val],targets[val],train,val,mean,std],
+        epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview if output_dir else None,amp_safe=not isinstance(model,FNO1d),loaders=(dl,))
+    return model,mean,std,h,selected,seconds
 
 
 def predict_operator(model,inputs,mean,std,device='cpu'):
@@ -136,26 +187,45 @@ def predict_operator(model,inputs,mean,std,device='cpu'):
     return out,perf_counter()-start
 
 
-def fit_pinn(model,parameters,x,targets,train,val,*,physics_weight=.1,epochs=60,seed=902,device='cpu'):
-    """Fit paired data and optional collocation residual; no Test-informed tuning."""
-    if set(train)&set(val) or not len(train) or not len(val) or physics_weight<0: raise ValueError('Invalid training split or residual weight.')
-    model=model.to(device); p=torch.as_tensor(parameters,dtype=torch.float32,device=device); grid=torch.as_tensor(x,dtype=torch.float32,device=device); y=torch.as_tensor(targets,dtype=torch.float32,device=device)
-    opt=torch.optim.Adam(model.parameters(),lr=2e-3); rng=np.random.default_rng(seed); best=float('inf'); state=None; hist=[]; start=perf_counter()
-    for epoch in range(1,epochs+1):
-        model.train(); losses=[]; physics=[]
-        for idx in np.array_split(rng.permutation(train),max(1,int(np.ceil(len(train)/16)))):
-            batch=p[idx]; g=grid.expand(len(idx),-1); opt.zero_grad(); pred=model(batch,g); data=nn.functional.mse_loss(pred,y[idx]); loss=data
-            residual_value=0.
-            if physics_weight:
-                colloc=torch.as_tensor(rng.uniform(.001,.999,(len(idx),24)),dtype=torch.float32,device=device)
-                _,res=pinn_residual(model,batch,colloc); term=(res/20).square().mean(); loss=data+physics_weight*term; residual_value=term.item()
-            loss.backward(); opt.step(); losses.append(data.item()); physics.append(residual_value)
-        model.eval()
-        with torch.no_grad(): valid=nn.functional.mse_loss(model(p[val],grid.expand(len(val),-1)),y[val]).item()
-        if not np.isfinite(valid): raise FloatingPointError('Non-finite PINN validation loss.')
-        hist.append({'epoch':epoch,'train_mse':float(np.mean(losses)),'scaled_physics_mse':float(np.mean(physics)),'validation_mse':valid})
-        if valid<best: best=valid; state=deepcopy(model.state_dict()); selected=epoch
-    model.load_state_dict(state); return model,hist,selected,perf_counter()-start
+def fit_pinn(model,parameters,x,targets,train,val,*,physics_weight=.1,epochs=60,seed=902,device="cpu",
+             options=None,checkpoint=None,output_dir=None,tag="pinn"):
+    from mip09_training import fit_epochs,optimizer_for,loss_for,field_metrics,preview_field
+    cfg=dict(options or {});physics_weight=cfg.get("physics_weight",physics_weight)
+    if set(train)&set(val) or not len(train) or not len(val) or physics_weight<0:raise ValueError("Invalid split or residual weight.")
+    model=model.to(device);p=torch.as_tensor(parameters,dtype=torch.float32,device=device);grid=torch.as_tensor(x,dtype=torch.float32,device=device);y=torch.as_tensor(targets,dtype=torch.float32,device=device)
+    opt=optimizer_for(model,cfg,.002);criterion=loss_for(cfg);batch_size=cfg.get("batch_size",16);collocation=cfg.get("collocation_points",24);scale=cfg.get("residual_scale",20.)
+    if min(batch_size,collocation,scale)<=0:raise ValueError("Invalid PINN batch or collocation configuration.")
+    par=np.asarray(parameters);raw=np.stack([par[:,0,None]*np.pi**2*(par[:,1,None]*np.sin(np.pi*x)+4*par[:,2,None]*np.sin(2*np.pi*x)),
+        *[np.broadcast_to(par[:,j,None],targets.shape) for j in (0,3,4)],np.broadcast_to(x,targets.shape)],axis=-1)
+    def train_epoch(update,rng):
+        data_values=[];physics_values=[];objectives=[];sizes=[]
+        for idx in np.array_split(rng.permutation(train),max(1,int(np.ceil(len(train)/batch_size)))):
+            batch=p[idx];g=grid.expand(len(idx),-1)
+            def closure():
+                pred=model(batch,g);data=criterion(pred,y[idx]);term=data.new_zeros(())
+                if physics_weight:
+                    colloc=torch.as_tensor(rng.uniform(.001,.999,(len(idx),collocation)),dtype=torch.float32,device=device)
+                    _,res=pinn_residual(model,batch,colloc);term=(res/scale).square().mean()
+                data_values.append(float(data.detach()));physics_values.append(float(term.detach()))
+                return data+physics_weight*term
+            objectives.append(update(closure));sizes.append(len(idx))
+        return dict(train_loss=float(np.average(data_values,weights=sizes)),train_objective=float(np.average(objectives,weights=sizes)),
+                    scaled_physics_mse=float(np.average(physics_values,weights=sizes)))
+    def evaluate(split,names):
+        idx=train if split=="train" else val;pred=model(p[idx],grid.expand(len(idx),-1));target=y[idx]
+        result=dict(loss=float(criterion(pred,target)),mse=float(nn.functional.mse_loss(pred,target)),
+                    **field_metrics(pred.cpu().numpy(),targets[idx],raw[idx],names))
+        # Independent grid derivative residual, not the stochastic training collocation term.
+        with torch.enable_grad():
+            _,res=pinn_residual(model,p[idx],grid.expand(len(idx),-1))
+        result["scaled_physics_mse"]=float((res.detach()/scale).square().mean())
+        return result
+    def preview(m,e):
+        i=val[0]
+        with torch.no_grad():pred=m(p[i:i+1],grid[None])[0].cpu().numpy()
+        preview_field(x,raw[i,:,0],targets[i],pred,output_dir/f"05_{tag}_preview_{e:03d}.png",e)
+    return (model,*fit_epochs(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[parameters[train],targets[train],parameters[val],targets[val],x,train,val,physics_weight,collocation,scale],
+        epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview if output_dir else None,amp_safe=False,physics=True))
 
 
 def predict_pinn(model,parameters,x,device='cpu'):
@@ -178,13 +248,21 @@ def evaluate_field(prediction,reference,analytic,inputs,case_id,split,model_name
     return rows
 
 
-def gp_baseline(parameters,targets,train,evaluation):
+def gp_baseline(parameters,targets,train,evaluation,*,length_scale=1.5,noise=1e-4,checkpoint=None,resume=False):
     """Multioutput GP with shared fixed RBF kernel, independent output noise model."""
     from sklearn.gaussian_process import GaussianProcessRegressor
     from sklearn.gaussian_process.kernels import RBF, WhiteKernel
     from sklearn.preprocessing import StandardScaler
     x=np.asarray(parameters,float); y=np.asarray(targets,float)
     if set(train)&set(evaluation): raise ValueError('GP evaluation overlaps fitting cases.')
-    scale=StandardScaler().fit(x[train]); gp=GaussianProcessRegressor(kernel=RBF(1.5)+WhiteKernel(1e-4),optimizer=None,normalize_y=True)
-    start=perf_counter(); gp.fit(scale.transform(x[train]),y[train]); fit_time=perf_counter()-start; start=perf_counter(); pred,std=gp.predict(scale.transform(x[evaluation]),return_std=True)
+    def fit():
+        scale=StandardScaler().fit(x[train]);gp=GaussianProcessRegressor(kernel=RBF(length_scale)+WhiteKernel(noise),optimizer=None,normalize_y=True)
+        gp.fit(scale.transform(x[train]),y[train]);return scale,gp
+    start=perf_counter()
+    if checkpoint:
+        from mip09_training import completed_fit
+        scale,gp=completed_fit(checkpoint,{"length_scale":length_scale,"noise":noise},(x[train],y[train]),fit,resume=resume)
+    else:scale,gp=fit()
+    fit_time=perf_counter()-start;start=perf_counter();pred,std=gp.predict(scale.transform(x[evaluation]),return_std=True)
     return pred,std,fit_time,perf_counter()-start
+

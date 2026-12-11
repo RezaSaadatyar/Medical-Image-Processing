@@ -46,7 +46,7 @@ python -m pytest -q biophysical_scientific_modelling/tests
 ## 5. Files and Saved Outputs
 
 - `code/notebooks/`: six ordered educational and experimental notebooks.
-- `code/src/`: eight study-specific modules; no duplicate shared state.
+- `code/src/`: nine study-specific modules; no duplicate shared state.
 - `images/`: six notebook SVGs and one study overview.
 - `tests/test_mip09_science.py`: independent numerical and interface tests.
 - `output/`: flat stage-owned `NN_` artefacts generated when the notebooks are run, including CSV, JSON, NPZ, plots and PyTorch checkpoints. Nothing in the current implementation represents a completed full run.
@@ -56,3 +56,64 @@ Stage 01 provides `01_solver_family.npz` and `01_solver_config.json`; stage 02 p
 ## 6. Interpretation and Scope
 
 Numerical agreement with analytic references demonstrates behaviour for the stated assumptions, not validity for real tissue, vessels or clinical dose decisions. The synthetic material relation is illustrative, not a scanner calibration. The flow models assume reduced rigid Newtonian geometry; the Poisson operator-learning family is not a validated clinical FEM/CFD surrogate. Optional clinical readers restrict geometry and dose semantics rather than silently repairing incompatible data. Dose quantification and tumour-growth calibration are distinct; causal treatment effects, clinical deployment, patient-specific strength, general haemodynamics, digital twins and treatment guidance are outside this implementation. See [repository licence](../LICENSE) for code terms; dataset permissions are separate.
+
+
+## Configurable study and resumable scientific learning
+
+Every notebook now exposes an editable `CONFIG` block. The default
+manufactured references, physical units, split roles, mesh/solver interfaces,
+boundary conditions and original estimator protocols are retained. The actual
+configuration is exported beside the stage's numerical evidence. Changes to
+stage 01 or 02 must be followed by a fresh compatible downstream input archive
+for stage 05 or 03 respectively.
+
+Stage 05 uses [mip09_training.py](code/src/mip09_training.py) and the shared
+repository `core.epoch_session.EpochSession`. Model options are per architecture
+(MLP, CNN, FNO, DeepONet, Chain GNN, and the data-only/physics PINN pair).
+For example:
+
+```python
+MODEL_OPTIONS["cnn"].update(width=48, depth=3, kernel_size=3,
+                            normalization="batch", dropout=.1)
+TRAINING_OVERRIDES["cnn"] = dict(
+    epochs=60, optimizer="adamw", lr=.001, loss="mse",
+    metrics=["rmse","relative_l2","bc_max_error"],
+    early_stopping={"patience":8}, reduce_lr={"patience":4,"factor":.5})
+```
+
+Epochs report data loss, MSE and selected field metrics (case-level RMSE,
+relative L2, maximum error, discrete PDE residual, boundary discrepancy and
+integral error), time and LR. Relative L2 is undefined for zero reference
+norms and averaged only over defined cases. Train loss is the weighted
+optimization data loss; `train_mse` and the selected training metrics describe
+the complete training set using the end-of-epoch model. Validation data
+loss is used for default checkpoint selection; PINNs additionally log their
+composite training objective, stochastic scaled collocation loss and
+deterministic grid derivative residuals for train/validation. A PINN must
+use smooth activations and point-local normalisation; dropout and AMP are
+not exposed for the higher-derivative model. FNO FFT also disallows AMP.
+Other compatible real-valued models can use CUDA AMP and gradient clipping.
+
+Each method has separate dynamic history plots, CSV history, fixed validation
+field previews, best weights and latest training state. Test and OOD fields
+remain final independent evaluations, never used to select the model.
+`TEST_METRICS` selects the summary while retaining comprehensive scientific
+case-level evidence and analytic-vs-numerical comparisons.
+
+Set `TRAINING_OVERRIDES[method]["resume_training"]=True` with identical
+data/model/objective/metrics/callbacks and optionally increase the target
+epoch count. Trusted local latest state stores model, optimizer, scaler,
+callback states, history, sampling RNG and DataLoader generator state.
+Selected weights and retained epoch snapshots are separate. Use persistent
+`MEDICAL_IMAGE_CACHE/mip09_refactored` storage (default
+`/content/medical_image_cache`) across Colab sessions; do not load unknown
+pickle or PyTorch checkpoints. Neural resume is at epoch boundaries.
+
+Stages 02, 05 and 06 support `RESUME_ESTIMATORS=True` for completed shape atlas,
+GP and direct inverse fits, with data, configuration, source and library
+identity checks. Classical fits and FEM/CFD/ODE/PDE solvers have no fictional
+epochs; incomplete numerical fits restart rather than resume an internal
+solver iteration. Original scientific QC, convergence studies, independent
+case splits, uncertainty and physical-unit reporting are retained.
+No notebook, model training, experiment or test was run in this refactor;
+functional and numerical validation is pending the author's execution.

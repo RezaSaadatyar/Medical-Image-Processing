@@ -34,7 +34,7 @@ def rigid_align(points, reference):
     return (p-pc)@r+qc
 
 
-def shape_atlas(shapes, covariates, train_indices, held_indices, n_components=4):
+def shape_atlas(shapes, covariates, train_indices, held_indices, n_components=4, *, ridge_alpha=1e-3, alignment_iterations=50, alignment_tolerance=1e-10):
     """Fit generalised rigid Procrustes, PCA and conditional ridge on train only."""
     shapes,cov=np.asarray(shapes,float),np.asarray(covariates,float).reshape(-1,1)
     tr,te=np.asarray(train_indices,int),np.asarray(held_indices,int)
@@ -43,10 +43,11 @@ def shape_atlas(shapes, covariates, train_indices, held_indices, n_components=4)
     if len(tr)<3 or not len(te) or len(set(tr))!=len(tr) or len(set(te))!=len(te) or set(tr)&set(te) or min(*tr,*te)<0 or max(*tr,*te)>=len(shapes):
         raise ValueError('Unique independent shape cases required.')
     ref=shapes[tr[0]]-shapes[tr[0]].mean(0)
-    for _ in range(50):
+    if min(n_components,alignment_iterations)<1 or ridge_alpha<0 or alignment_tolerance<=0:raise ValueError("Invalid atlas configuration.")
+    for _ in range(alignment_iterations):
         aligned=np.stack([rigid_align(shapes[i],ref) for i in tr])
         updated=aligned.mean(0)
-        if np.linalg.norm(updated-ref)<1e-10:
+        if np.linalg.norm(updated-ref)<alignment_tolerance:
             ref=updated; break
         ref=updated
     aligned=np.stack([rigid_align(s,ref) for s in shapes])
@@ -54,7 +55,7 @@ def shape_atlas(shapes, covariates, train_indices, held_indices, n_components=4)
     pca=PCA(n_components=min(n_components,len(tr)-1,flat.shape[1]),svd_solver='full').fit(flat[tr])
     scores=pca.transform(flat)
     reconstructed=pca.inverse_transform(scores).reshape(aligned.shape)
-    conditional=Ridge(alpha=1e-3).fit(cov[tr],scores[tr])
+    conditional=Ridge(alpha=ridge_alpha).fit(cov[tr],scores[tr])
     supported=(cov[:,0]>=cov[tr,0].min())&(cov[:,0]<=cov[tr,0].max())
     conditioned=np.full_like(aligned,np.nan)
     conditioned[supported]=pca.inverse_transform(conditional.predict(cov[supported])).reshape(-1,*aligned.shape[1:])
@@ -164,3 +165,4 @@ def read_mip05_surface(path, *, expected_case, expected_region):
     if not qc['watertight_edge_test'] or qc['degenerate_faces'] or qc['nonmanifold_edges']:
         raise ValueError('Geometry is not a closed nondegenerate surface.')
     return v,faces,meta,qc
+

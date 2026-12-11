@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'code'/'src'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'python_modules'))
 from mip09_common import field_errors, observed_order, save_arrays, save_json, save_table, physics_record
 from mip09_numerics import integrate_ode, poisson_dirichlet, poisson_mixed, heat_1d, advection_periodic, solver_family
 from mip09_geometry import ellipsoid_landmarks, rigid_align, shape_atlas, mask_surface, surface_topology, structured_tetrahedra, tetra_quality
@@ -243,3 +244,22 @@ def test_field_metrics_with_solver_reference():
     f=solver_family(points=33,n_train=5,n_validation=2,n_test=2,n_ood=2); roles=validate_family(f); ix=roles['test']
     rows=evaluate_field(f['targets'][ix],f['targets'][ix],f['analytic'][ix],f['inputs'][ix],f['case_id'][ix],f['split'][ix],'reference')
     assert all(r['rmse']==0 and r['integral_error']==0 and r['residual_rmse']<1e-9 and r['bc_max_error']<1e-12 for r in rows)
+
+
+ 
+ 
+def test_configurable_surrogate_and_metric_contracts():
+    torch=pytest.importorskip("torch")
+    from mip09_surrogates import PointMLP,ConvBaseline,FNO1d,DeepONet,ChainGraph,ParametricPINN
+    from mip09_training import field_metrics,metric_names
+    field=torch.zeros(2,17,5)
+    for model in (PointMLP(width=8,depth=3,normalization="layer"),ConvBaseline(width=8,depth=3,kernel_size=3,normalization="batch"),
+                  FNO1d(width=8,modes=5,depth=2,normalization="group"),DeepONet(sensors=7,width=8,depth=2),ChainGraph(width=8,depth=2)):
+        assert model(field).shape==(2,17)
+    with pytest.raises(ValueError):ParametricPINN(activation="relu")
+    params=torch.tensor([[1.,1.,.1,.2,.3]])
+    pred=ParametricPINN(width=8,depth=3)(params,torch.linspace(0,1,17)[None])
+    assert torch.allclose(pred[:,[0,-1]],params[:,3:5])
+    raw=np.zeros((2,17,5));raw[:,:,4]=np.linspace(0,1,17);raw[:,:,1]=1.
+    assert field_metrics(np.ones((2,17)),np.zeros((2,17)),raw,["rmse","linf"])=={"rmse":1.,"linf":1.}
+    with pytest.raises(ValueError):metric_names(["accuracy"])

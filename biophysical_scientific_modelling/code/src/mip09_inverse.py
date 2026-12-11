@@ -45,7 +45,7 @@ def observation_operator(fields,indices):
 
 
 # ========================== 02. Inverse Calibration ==========================
-def direct_fit(forward,observed,sigma,bounds,starts):
+def direct_fit(forward,observed,sigma,bounds,starts,*,max_nfev=100,ftol=1e-8,xtol=1e-8,gtol=1e-8):
     """Bounded multi-start least squares; report Jacobian singular values."""
     y=np.asarray(observed,float); lo,hi=map(lambda x:np.asarray(x,float),bounds)
     if sigma<=0 or not np.isfinite(y).all() or np.any(lo>=hi): raise ValueError('Invalid observation/noise/bounds.')
@@ -53,7 +53,7 @@ def direct_fit(forward,observed,sigma,bounds,starts):
     for x in starts:
         x=np.asarray(x,float)
         if np.any(x<lo) or np.any(x>hi): raise ValueError('Initial parameters outside fitting domain.')
-        fit=least_squares(lambda theta:(np.asarray(forward(theta))-y)/sigma,x,bounds=(lo,hi),x_scale='jac',max_nfev=100)
+        fit=least_squares(lambda theta:(np.asarray(forward(theta))-y)/sigma,x,bounds=(lo,hi),x_scale='jac',max_nfev=max_nfev,ftol=ftol,xtol=xtol,gtol=gtol)
         fits.append(fit)
     successful=[f for f in fits if f.success and np.isfinite(f.cost)]
     if not successful: raise RuntimeError('No inverse fit converged.')
@@ -105,3 +105,4 @@ def local_sensitivity(forward,theta,relative_step=1e-3):
         h=max(abs(val)*relative_step,1e-7); a=t.copy(); b=t.copy(); a[j]+=h; b[j]-=h
         cols.append((forward(a)-forward(b))/(2*h))
     return np.column_stack(cols)
+
