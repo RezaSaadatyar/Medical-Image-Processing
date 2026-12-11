@@ -104,3 +104,8 @@ The six-stage implementation is a teaching reference with known synthetic mechan
 - [Sagawa et al., Distributionally Robust Neural Networks for Group Shifts](https://arxiv.org/abs/1911.08731); [Invariant Risk Minimization](https://arxiv.org/abs/1907.02893).
 - [Occlusion sensitivity](https://arxiv.org/abs/1311.2901); [Grad-CAM](https://arxiv.org/abs/1610.02391); [Integrated Gradients](https://arxiv.org/abs/1703.01365).
 - API documentation: [PyTorch evaluation and autograd](https://docs.pytorch.org/docs/stable/notes/autograd.html), [isotonic regression](https://scikit-learn.org/stable/modules/generated/sklearn.isotonic.IsotonicRegression.html), [scikit-image metrics](https://scikit-image.org/docs/stable/api/skimage.metrics.html).
+
+
+## Configurable refactoring protocol
+
+Neural experiments use epoch-level training and selection diagnostics, preserving fixed-budget final weights by default. An explicitly enabled validation-best option changes the selection rule and must be recorded. Stage 04 adds a disjoint selection pool (seed 506) without using the policy or test pools for early stopping. The shuffled-label control uses independently shuffled selection labels. The six-role reference, probability calibration, policy, conformal calibration, held-out scoring and task-specific evidence definitions remain distinct. Completed batch-estimator caches do not imply iterative solver recovery. Integrated evidence checks shared-reference identity rather than relying on code revision alone. New results and tests remain pending author execution.

@@ -105,15 +105,20 @@ def grid(x):
     return x.reshape(-1,14,2,14,2).mean(axis=(2,4)).reshape(-1,196)
 
 
-def fit_reference(d):
+def fit_reference(d, candidates=(.01,.1,1.), max_iter=800, *, checkpoint_dir=None, resume=False):
     """Selection among fixed C values on selection only; no test refitting."""
     validate_reference(d)
     tr, va = d['role'] == 'train', d['role'] == 'selection'
     choices = []
-    for c in (.01, .1, 1.):
-        model = make_pipeline(StandardScaler(),
-                              LogisticRegression(C=c, max_iter=800))
-        model.fit(grid(d['x'][tr]), d['y'][tr])
+    if not candidates or min(candidates)<=0 or max_iter<1:raise ValueError("Positive reference candidate configuration required.")
+    for c in candidates:
+        def fit():
+            return make_pipeline(StandardScaler(),LogisticRegression(C=c,max_iter=max_iter)).fit(grid(d["x"][tr]),d["y"][tr])
+        if checkpoint_dir is None:model=fit()
+        else:
+            from trust_training import completed_fit
+            model=completed_fit(Path(checkpoint_dir)/f"logistic_{c}.joblib",dict(C=c,max_iter=max_iter),
+                                (d["x"][tr],d["y"][tr],d["ids"][tr]),fit,resume=resume)
         choices.append((scores(model.predict_proba(grid(d['x'][va])),
                                d['y'][va])['nll'], c, model))
     _, c, model = min(choices, key=lambda row: (row[0], row[1]))
@@ -127,7 +132,7 @@ def fit_reference(d):
                        fitted['logits'][:,1], atol=1e-4):
         raise ValueError('Exported pooled model differs from the fitted estimator')
     return fitted, [
-                    {'C': row[1], 'selection_nll': row[0]} for row in choices]
+                    {'C': row[1], 'selection_nll': row[0], 'train_nll': scores(row[2].predict_proba(grid(d['x'][tr])),d['y'][tr])['nll']} for row in choices]
 
 
 def fixed_logits(x, d):
@@ -285,25 +290,25 @@ def classwise_ece(p,y,n=10):
     return np.asarray(values)
 
 
-def temperature(z,y):
+def temperature(z,y,log_bounds=(-3,3)):
     z,y=np.asarray(z,float),np.asarray(y)
     _labels(softmax(z,axis=1),y)
     def loss(log_t):
         s=z/np.exp(log_t)
         return (logsumexp(s,axis=1)-s[np.arange(len(y)),y]).mean()
-    result=minimize_scalar(loss,bounds=(-3,3),method='bounded')
+    result=minimize_scalar(loss,bounds=log_bounds,method='bounded')
     if not result.success:
         raise RuntimeError('Temperature optimisation failed')
     return float(np.exp(result.x))
 
 
-def binary_calibrators(z,y):
+def binary_calibrators(z,y,C=1000,max_iter=1000):
     """Binary Platt and isotonic fits; callers supply calibration only."""
     z=np.asarray(z); y=np.asarray(y)
     if z.shape!=(len(y),2) or set(y)!={0,1}:
         raise ValueError('Two ordered logits and both binary classes required')
     margin=z[:,1]-z[:,0]
-    platt=LogisticRegression(C=1000,max_iter=1000).fit(margin[:,None],y)
+    platt=LogisticRegression(C=C,max_iter=max_iter).fit(margin[:,None],y)
     iso=IsotonicRegression(out_of_bounds='clip').fit(margin,y)
     return platt,iso
 
@@ -481,7 +486,17 @@ def evidence_rows(table, *, task, metric, dataset, reference, revision, stage,
     return pd.DataFrame(rows)
 
 
-def combine_evidence(folder,revision):
+def reference_identity(d):
+    """Hash the actual ordered reference and fitted model, not the code revision alone."""
+    from hashlib import sha256
+    h=sha256()
+    for key in ("ids","groups","role","y","x","nuisance","noise","anatomy","mean","scale","weight","intercept","class_order"):
+        a=np.ascontiguousarray(d[key])
+        h.update(key.encode());h.update(str(a.shape).encode());h.update(str(a.dtype).encode());h.update(a.tobytes())
+    return h.hexdigest()
+
+
+def combine_evidence(folder,revision,reference_id=None):
     """Read explicit stage-owned summaries, marking missing/incompatible evidence."""
     frames=[]
     for stage in range(1,6):
@@ -500,6 +515,12 @@ def combine_evidence(folder,revision):
         if not table.model_revision.eq(str(revision)).all():
             table = table.assign(status='review_required',
                                  limitation=table.limitation.astype(str) + '; different code revision; review before comparison')
+        if reference_id is not None:
+            shared=table.dataset.eq("synthetic-reference-v1")
+            mismatch=shared if "reference_identity" not in table else shared & ~table.reference_identity.eq(reference_id)
+            if mismatch.any():
+                table.loc[mismatch,"status"]="review_required"
+                table.loc[mismatch,"limitation"]=table.loc[mismatch,"limitation"].astype(str)+"; reference identity missing or different"
         frames.append(table)
     return pd.concat(frames,ignore_index=True,sort=False)
 
@@ -540,3 +561,4 @@ def validate_prediction_table(table, *, class_order, dataset, model_revision,
         raise ValueError('Unknown reference class')
     _labels(table[columns].to_numpy(float),index.to_numpy(int))
     return table.copy(), mapping
+

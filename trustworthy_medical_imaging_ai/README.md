@@ -1,6 +1,6 @@
 # Trustworthy & Explainable Medical Imaging AI
 
-MIP12 is an educational research programme on evaluating image models, probabilities, uncertainty, distribution shift, explanations and measurement fidelity. It builds on the earlier imaging studies without requiring their experimental outputs. **Status: initial implementation; full notebook execution and empirical evaluation pending.**
+MIP12 is an educational research programme on evaluating image models, probabilities, uncertainty, distribution shift, explanations and measurement fidelity. It builds on the earlier imaging studies without requiring their experimental outputs. **Status: configurable and resumable refactoring; full notebook execution and empirical evaluation pending.**
 
 ![Conceptual study workflow](images/study_overview.svg)
 
@@ -25,13 +25,13 @@ The numerical methods and detailed assumptions are in [Research Methods and Evid
 
 ## 3. Main Results
 
-**Pending execution.** No dataset download, model training, full notebook execution, held-out performance, observed calibration or clinical validation is claimed at initial development. Independent synthetic unit tests and source/figure checks are software verification, not empirical results.
+**Pending execution.** No dataset download, model training, full notebook execution, held-out performance, observed calibration or clinical validation is claimed at initial development. The previous software checks are historical; new tests have not been executed. Static source review is not empirical evidence.
 
 ## 4. Running and Reviewing the Study
 
 Open [Notebook 01 in Colab](https://colab.research.google.com/github/RezaSaadatyar/Medical-Image-Processing/blob/main/trustworthy_medical_imaging_ai/code/notebooks/01_scientific_evaluation_and_medical_imaging_metrics.ipynb), then execute 01–06 in learning order. CPU is sufficient for the small default examples; a compatible PyTorch GPU can accelerate Stages 03–06. Use the existing Colab PyTorch/CUDA environment and install missing compatible packages from [study requirements](requirements.txt) only. In VS Code connected to Colab, use the same checkout and kernel. Check the repository revision before running; pin the code and settings for one complete run. The shared `setup_colab` is used in check mode to avoid automatic mid-study updates; refresh the checkout deliberately before beginning.
 
-A fresh clone may require `python -m pip install scikit-image` if it is absent. For independent software checks from the repository root: `python -m unittest discover -s trustworthy_medical_imaging_ai/code/tests`. This does not execute the notebooks or train their models.
+A fresh clone may require `python -m pip install scikit-image` if it is absent. For independent software checks from the repository root: `python -m unittest discover -s trustworthy_medical_imaging_ai/code/tests`. This does not execute notebooks; the newly authored resume continuity test does train small synthetic test models. Run it only when ready to validate the code.
 
 01 produces `01_reference.npz`; 02–06 restore it explicitly rather than refit a missing classifier. On a new Colab runtime, upload `trustworthy_medical_imaging_ai_Notebook_01_Outputs.zip` to `/content`, then run the restore cell. Save each stage ZIP from Colab Contents for later recovery. The integration stage reads optional named evidence tables only when present. To restore optional Stage 02–05 evidence in a fresh runtime, upload the corresponding stage ZIP and call `ensure_stage_inputs(output_dir, stage_number, ("NN_evidence.csv",))` with the appropriate two-digit prefix. Partial sets must be resolved rather than mixed. Preserve current scientific outputs outside ephemeral storage. Do not commit raw/restricted data or large model weights.
 
@@ -45,3 +45,79 @@ A fresh clone may require `python -m pip install scikit-image` if it is absent. 
 ## 6. Interpretation and Scope
 
 Calibration, coverage, selective risk, OOD separation, lesion detection, attribution, physical fidelity and repeatability are different questions. Marginal conformal coverage requires exchangeability; subgroup plots do not establish conditional coverage. Contrast and generated marker groups are not demographic fairness groups. The synthetic structural intervention does not identify a patient causal effect. No clinical diagnosis, referral workflow, deployment safety or universal trust score is claimed. Real-site, clinical scan-rescan and generative clinical validation remain separate research questions. The [Multimodal Medical AI programme](https://github.com/RezaSaadatyar/Multimodal-Medical-AI) owns cross-modal evidence fusion.
+
+
+## 7. Keras-inspired configurable experiments
+
+All six notebooks now expose editable settings for the applicable architecture,
+objective, metrics, experiment budget, resampling and visualisation. Neural
+training in 03–05 uses [trust_training.py](code/src/trust_training.py) with the
+repository-wide `core.epoch_session` callback/checkpoint mechanism.
+
+Example for Notebook 04 (Group DRO):
+
+```python
+MODEL_OPTIONS.update(widths=[16, 32, 48], normalization="batch", dropout=0.25)
+TRAINING_OVERRIDES["04_dro"] = dict(
+    epochs=20, batch_size=64, lr=0.001, dro_eta=0.1,
+    metrics=["accuracy", "balanced_accuracy", "macro_f1", "auroc", "nll"],
+    restore_best=True, monitor="val_loss", monitor_mode="min",
+    early_stopping={"patience": 5},
+    reduce_lr={"patience": 2, "factor": 0.5},
+    checkpoint_every=1, checkpoint_keep=2,
+)
+```
+
+- Set widths/depth, odd kernel size, activation, normalization, pooling, and
+  dropout externally. The defaults retain the original TinyCNN design.
+  MC dropout activates only dropout layers; normalisation stays frozen.
+- ERM uses pooled observations; Group DRO and IRMv1 retain balanced environment
+  minibatches. DRO step and IRM penalty weight are independent settings.
+  IRM requires full precision and unsmoothed CE for its higher-order gradient
+  penalty. Other methods support mixed precision, clipping, Adam/AdamW/SGD,
+  label smoothing, and a custom loss with explicit versioned identity.
+- Training logs include the original mean minibatch objective and unpenalised
+  train/validation CE, all selected metrics, epoch, learning rate and time.
+  Classification metrics use complete split predictions rather than averages
+  of batch F1/AUC. AUROC/AP refer to the positive class (class 1); macro
+  precision/recall/F1 use both ordered classes, absent support uses zero
+  division policy; AUROC/AP are undefined on a one-class subgroup. Brier is
+  summed over both classes, and ECE uses ten equal-width confidence bins.
+  History plots and fixed selection previews are generated at runtime.
+- Default `restore_best=False` preserves the original fixed-budget neural
+  comparisons. Best validation state is separately saved, and
+  `restore_best=True` selects it for final scoring. Early stopping and scheduling
+  are opt-in. For scientifically matched comparisons, use the same settings
+  across methods and ensemble members; state any differences.
+- Notebook 03/05 use only the existing selection role for neural validation.
+  Notebook 04 adds an independent selection phantom pool (seed 506) and keeps
+  the original policy pool (seed 503) and test pools untouched. In the
+  shuffled-label control both train and selection labels are independently
+  permuted; genuine validation labels must not select the negative control.
+  Calibration and conformal roles never select neural checkpoints.
+- For compatible continuation enable `resume_training=True` in the specific
+  experiment's override. Checkpoints include epoch, model, optimiser, AMP
+  scaler, history, callback states, RNG and Group DRO weights. The latest
+  state is separate from the best weights. A missing or incompatible neural
+  state is rejected; epoch count is the desired total, and an early-stopped
+  checkpoint stays stopped. Use trusted persistent local storage:
+  `MEDICAL_IMAGE_CACHE/mip12_refactored` (default base
+  `/content/medical_image_cache`). Mid-batch recovery and cross-device bitwise
+  replay are not promised.
+- Batch solvers in 01/02/03/05 support completed-estimator reuse via
+  `RESUME_ESTIMATORS=True`, including logistic candidates, Platt/isotonic,
+  temperature, quantile regressors and concept probes. A mismatched cache
+  is rejected; a solver interrupted before completed save must restart.
+  No fake learning epochs are added to calibration, statistical, inference,
+  attribution, or deterministic fidelity procedures.
+- Test metric selection preserves any columns required by scientific evidence.
+  Conformal coverage/size, reliability, OOD, attribution, repeatability and
+  physical fidelity retain their task-specific definitions. Configuration
+  is saved alongside each stage's provenance. The integrated evidence now
+  checks actual shared-reference identity as well as code revision; old or
+  mismatched shared-reference evidence requires review. Independent tasks
+  are not combined into a universal trust score.
+
+Regenerate stages 01–06 under one pinned revision and configuration. All
+newly added tests and training code remain unexecuted: only static source
+and notebook structure have been reviewed.

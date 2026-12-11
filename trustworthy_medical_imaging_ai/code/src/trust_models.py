@@ -12,13 +12,24 @@ from torch.nn import functional as F
 # ======================= 01. Image Models and Training ========================
 class TinyCNN(nn.Module):
     """N,1,28,28 images to N,2 logits; retain spatial features for Grad-CAM."""
-    def __init__(self, dropout=.2):
+    def __init__(self, dropout=.2, widths=(8,12), kernel=3, normalization="first_batch",
+                 pool_size=4, activation="relu"):
         super().__init__()
-        self.conv = nn.Sequential(nn.Conv2d(1,8,3,padding=1), nn.BatchNorm2d(8),
-                                  nn.ReLU(), nn.MaxPool2d(2),
-                                  nn.Conv2d(8,12,3,padding=1), nn.ReLU())
-        self.head = nn.Sequential(nn.AdaptiveAvgPool2d((4,4)), nn.Flatten(),
-                                  nn.Dropout(dropout), nn.Linear(192,2))
+        if not widths or min(*widths,kernel,pool_size)<1 or kernel%2!=1 or not 0<=dropout<1:
+            raise ValueError("Invalid CNN architecture.")
+        if normalization not in ("none","first_batch","batch","group"):raise ValueError("Unknown normalization.")
+        act={"relu":nn.ReLU,"gelu":nn.GELU,"silu":nn.SiLU}[activation]
+        layers=[];cin=1
+        for i,w in enumerate(widths):
+            layers.append(nn.Conv2d(cin,w,kernel,padding=kernel//2))
+            if normalization=="batch" or normalization=="first_batch" and i==0:layers.append(nn.BatchNorm2d(w))
+            elif normalization=="group":layers.append(nn.GroupNorm(1,w))
+            layers.append(act())
+            if i==0 and len(widths)>1:layers.append(nn.MaxPool2d(2))
+            cin=w
+        self.conv=nn.Sequential(*layers)
+        self.head=nn.Sequential(nn.AdaptiveAvgPool2d((pool_size,pool_size)),nn.Flatten(),
+                                nn.Dropout(dropout),nn.Linear(cin*pool_size**2,2))
 
     def forward(self,x):
         return self.head(self.conv(x))
@@ -43,54 +54,10 @@ def irm_penalty(logits,y):
     return grad.square()
 
 
-def train_model(x,y,device='cpu',seed=731,epochs=5,environment=None,method='erm',
-                batch_size=64):
-    """Fixed educational budget; no selection on evaluation data.
-
-    ERM uses pooled observations. DRO/IRM use balanced environment minibatches;
-    all comparisons report this difference. Environment batches are independently
-    shuffled without replacement within each epoch up to the smallest group.
-    """
-    if method not in ('erm','dro','irm') or epochs<1 or batch_size<2:
-        raise ValueError('Invalid training protocol')
-    torch.manual_seed(seed)
-    rng=np.random.default_rng(seed)
-    model=TinyCNN().to(device)
-    opt=torch.optim.Adam(model.parameters(),lr=.002)
-    xx=tensor_images(x,device); yy=torch.as_tensor(y,dtype=torch.long,device=device)
-    hist=[]
-    if method!='erm':
-        if environment is None or len(environment)!=len(y):
-            raise ValueError('Aligned training environment labels required')
-        groups=[np.flatnonzero(np.asarray(environment)==g) for g in np.unique(environment)]
-        if len(groups)<2 or min(map(len,groups))<2:
-            raise ValueError('At least two supported environments required')
-        weights=torch.full((len(groups),),1/len(groups),device=device)
-    for epoch in range(epochs):
-        model.train(); values=[]
-        if method=='erm':
-            batches=[[idx] for idx in np.array_split(rng.permutation(len(y)),max(1,int(np.ceil(len(y)/batch_size))))]
-        else:
-            size=min(map(len,groups)); each=max(1,batch_size//len(groups))
-            parts=[np.array_split(rng.permutation(g)[:size],max(1,int(np.ceil(size/each)))) for g in groups]
-            batches=list(zip(*parts))
-        for pieces in batches:
-            opt.zero_grad()
-            # Joint forward pass keeps normalisation consistent across environments.
-            indices=np.concatenate(pieces)
-            logits=model(xx[indices]); targets=yy[indices]
-            z=torch.split(logits,[len(i) for i in pieces]); t=torch.split(targets,[len(i) for i in pieces])
-            losses=torch.stack([F.cross_entropy(a,b) for a,b in zip(z,t)])
-            if method=='dro':
-                weights=group_dro_weights(weights,losses)
-                loss=(weights*losses).sum()
-            elif method=='irm':
-                loss=losses.mean()+torch.stack([irm_penalty(a,b) for a,b in zip(z,t)]).mean()
-            else:
-                loss=losses.mean()
-            loss.backward(); opt.step(); values.append(loss.item())
-        hist.append(dict(epoch=epoch+1,objective=float(np.mean(values)),steps=len(values)))
-    return model.eval(),hist
+def train_model(*args, **kwargs):
+    """Canonical implementation is shared by all neural trustworthiness experiments."""
+    from trust_training import train_model as fit
+    return fit(*args, **kwargs)
 
 
 def probability_draws(model,x,device='cpu',draws=1,mc_dropout=False,batch_size=64):
@@ -226,3 +193,4 @@ class FixedLogistic(nn.Module):
         features=F.avg_pool2d(x,2).flatten(1)
         margin=((features-self.mean)/self.scale)@self.weight+self.intercept
         return torch.stack([torch.zeros_like(margin),margin],dim=1)
+
