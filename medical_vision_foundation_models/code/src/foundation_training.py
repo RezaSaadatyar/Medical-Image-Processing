@@ -10,6 +10,7 @@ from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save
 from core.history import plot_history
+from core.training_config import training_identity_options
 
 CLASS_METRICS=("accuracy","balanced_accuracy","macro_f1","macro_precision","macro_recall")
 TASK_METRICS={"classification":CLASS_METRICS,"denoising":("mse","mae"),"mae":("masked_mse","masked_mae"),
@@ -113,15 +114,16 @@ def train_loop(model,images,labels,device,loss_fn=None,epochs=3,batch=32,lr=.001
         else:result={k:sums[k]/count for k in names}
         return dict(loss=total/count,**result)
     path=Path(checkpoint) if checkpoint else None
-    if cfg.get("resume_training",False) and (path is None or not path.is_file()):raise FileNotFoundError("Resume requires its latest checkpoint.")
     if output and not cfg.get("resume_training",False):
         for old in Path(output).glob(f"{tag}_preview_*.png"):old.unlink()
-    if preview is None and output:
-        def preview(m,e):
+    from core.training_config import preview_examples, preview_path
+    indices, figure_dir = preview_examples(len(va), cfg, output)
+    if preview is None and figure_dir is not None and indices:
+        def draw(m, e, index):
             import matplotlib.pyplot as plt
             from vision_study import augment
             from representation_models import unpatchify
-            x,y=prepare(va[:1],vy[:1])
+            x,y=prepare(va[index:index+1], vy[index:index+1])
             im=x[0,0].detach().cpu()
             if im.ndim==3:im=im[im.shape[0]//2]
             fig,axs=plt.subplots(1,3,figsize=(9,3))
@@ -150,9 +152,13 @@ def train_loop(model,images,labels,device,loss_fn=None,epochs=3,batch=32,lr=.001
                 axs[2].plot(enc(x)[0].cpu(),label="input");axs[2].plot(enc(a)[0].cpu(),label="view");axs[2].legend()
                 axs[2].set_title("Representation")
             axs[0].axis("off");fig.suptitle(f"{tag} | epoch {e}");fig.tight_layout()
-            fig.savefig(Path(output)/f"{tag}_preview_{e:03d}.png",bbox_inches="tight");plt.show();plt.close(fig)
+            fig.savefig(preview_path(figure_dir, tag, e, index=index if len(indices)>1 else None),bbox_inches="tight");plt.show();plt.close(fig)
+
+        def preview(m, epoch):
+            for index in indices:
+                draw(m, epoch, index)
     callbacks=list(cfg.get("callbacks",[]))
-    if preview and cfg.get("preview_every",1):
+    if preview and indices:
         def show(m,e):
             was=m.training;m.eval()
             with fixed_rng(),torch.no_grad():preview(m,e)
@@ -162,11 +168,11 @@ def train_loop(model,images,labels,device,loss_fn=None,epochs=3,batch=32,lr=.001
     source={p.name:sha256(p.read_bytes()).hexdigest() for p in Path(__file__).parent.glob("*.py")}
     ident=dict(task=task,source=source,architecture=repr(model),initial=state_id(model),data=[digest(a) for a in (images,labels,va,vy)],
                identity=identity,custom_objective=objective_fn is not None,device=str(device),torch=str(torch.__version__),batch=batch,lr=lr,min_batch=min_batch,
-               config={k:v for k,v in cfg.items() if k not in ("epochs","callbacks","resume_training","verbose","checkpoint_every","checkpoint_keep")})
+               config=training_identity_options(cfg))
     session=EpochSession(model,opt,rng,path,ident,monitor=cfg.get("monitor","val_loss"),mode=cfg.get("monitor_mode","min"),
         log_keys=keys,resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
         reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",2),
-        scaler=scaler,verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=tag)
+        scaler=scaler,verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=tag, settings=cfg)
     if device.type=="cuda":torch.cuda.reset_peak_memory_stats(device)
     for epoch in session.epochs(epochs):
         start=perf_counter();model.train();total=0.;count=0
