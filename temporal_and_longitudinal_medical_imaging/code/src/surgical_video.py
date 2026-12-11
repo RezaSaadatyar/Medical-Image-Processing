@@ -127,3 +127,4 @@ def prepare_cholec80(records,cache,size=96,length=32,max_clips=None):
         finally:
             capture.release()
     return clips,tool_columns
+

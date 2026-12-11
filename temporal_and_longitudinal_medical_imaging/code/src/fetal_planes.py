@@ -10,7 +10,8 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score, balanced_accuracy_score
 
-def run_plane_baseline(root,seed=64):
+def run_plane_baseline(root,seed=64,*,options=None,checkpoint_dir=None):
+    cfg=dict(options or {})
     root=Path(root)
     table=pd.read_csv(root/"FETAL_PLANES_DB_data.csv",sep=";")
     table.columns=table.columns.str.strip()
@@ -42,12 +43,30 @@ def run_plane_baseline(root,seed=64):
     x,y=features(train),train.Plane.to_numpy()
     xv=features(val); xt=features(test)
     scores=[]; candidates=[]
-    for c in (.01,.1,1.):
-        model=make_pipeline(StandardScaler(),LogisticRegression(C=c,max_iter=500,class_weight="balanced"))
-        model.fit(x,y)
+    for c in cfg.get("C_values",(.01,.1,1.)):
+        from temporal_core import fingerprint
+        from core.checkpoint import experiment_signature
+        from core.classical_resume import fit_or_restore_estimator
+        import joblib
+        from uuid import uuid4
+        def fit():
+            model=make_pipeline(StandardScaler(),LogisticRegression(C=c,max_iter=cfg.get("max_iter",500),
+                class_weight=cfg.get("class_weight","balanced"),random_state=seed))
+            model.fit(x,y);model.fit_id=uuid4().hex
+            if checkpoint_dir is not None:
+                tmp=path.with_suffix(".tmp");joblib.dump(model,tmp);tmp.replace(path)
+            return model
+        if checkpoint_dir is not None:
+            path=Path(checkpoint_dir)/f"fetal_C_{c}.joblib";path.parent.mkdir(parents=True,exist_ok=True)
+            signature=experiment_signature(dict(x=fingerprint(x),y=fingerprint(y),validation=fingerprint(xv),
+                classes=classes,C=c,seed=seed,options={k:v for k,v in cfg.items() if k!="resume_training"}))
+            model=fit_or_restore_estimator(checkpoint=path,signature=signature,fit=fit,restore=joblib.load,resume=cfg.get("resume_training",False))
+        else:
+            if cfg.get("resume_training"):raise ValueError("Resume requires local checkpoint directory.")
+            model=fit()
         pred=model.predict(xv)
         score=f1_score(val.Plane,pred,labels=classes,average="macro",zero_division=0)
-        candidates.append((score,c,model)); scores.append({"C":c,"validation_macro_f1":score})
+        candidates.append((score,c,model)); scores.append({"C":c,"train_macro_f1":f1_score(y,model.predict(x),labels=classes,average="macro",zero_division=0),"validation_macro_f1":score})
     _,chosen,model=max(candidates,key=lambda a:a[0])
     pred=model.predict(xt)
     patient_weight=1/test.groupby("Patient_num").Patient_num.transform("size").to_numpy()
@@ -57,3 +76,4 @@ def run_plane_baseline(root,seed=64):
         "balanced_accuracy":balanced_accuracy_score(test.Plane,pred,sample_weight=patient_weight)}])
     private=test[["Image_name","Patient_num","Plane"]].assign(prediction=pred)
     return pd.DataFrame(scores),aggregate,private
+

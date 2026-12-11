@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 import torch
 
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"python_modules"))
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"code"/"src"))
 from temporal_config import FRAMES, SIZE, MODELS
 from temporal_data import source_splits, parse_cfg, prepare_cine, transform_clip
@@ -179,3 +180,4 @@ class V9TemporalTests(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+

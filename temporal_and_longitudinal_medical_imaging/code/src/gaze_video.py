@@ -108,28 +108,35 @@ def pck(reference,prediction,valid,image_shape,alpha=.05):
     return float((np.isfinite(distance)&(distance<=alpha*np.linalg.norm(image_shape))).mean())
 
 # ======================= 02. Shared Visual and Temporal Model ================
+from temporal_core import seed_all, fingerprint, file_hash, select_metrics, optimizer_for, train_task, preview_panels
+from temporal_models import norm_layer
+
 class GazePhaseModel(nn.Module):
     """Causal video model; auxiliary heatmaps are outputs, not inputs."""
-    def __init__(self,n_classes=3,n_tools=1):
+    def __init__(self,n_classes=3,n_tools=1,channels=(16,32),hidden=48,recurrent_layers=1,normalization="group",dropout=0.):
         super().__init__()
-        self.encoder=nn.Sequential(nn.Conv2d(1,16,3,2,1),nn.GroupNorm(4,16),nn.ReLU(),
-                                   nn.Conv2d(16,32,3,2,1),nn.GroupNorm(4,32),nn.ReLU())
-        self.recurrent=nn.GRU(32,48,batch_first=True)
-        self.phase=nn.Linear(48,n_classes)
-        self.tool=nn.Linear(48,n_tools)
-        self.heatmap=nn.Conv2d(32,1,1)
-
+        if normalization=="batch":raise ValueError("Batch normalization across frames can leak future observations.")
+        layers=[];previous=1
+        for width in channels:
+            layers.extend([nn.Conv2d(previous,width,3,2,1),norm_layer(width,2,normalization),nn.ReLU()])
+            if dropout:layers.append(nn.Dropout2d(dropout))
+            previous=width
+        self.width=previous
+        self.encoder=nn.Sequential(*layers)
+        self.recurrent=nn.GRU(previous,hidden,batch_first=True,num_layers=recurrent_layers,dropout=dropout if recurrent_layers>1 else 0.)
+        self.phase=nn.Linear(hidden,n_classes);self.tool=nn.Linear(hidden,n_tools)
+        self.heatmap=nn.Conv2d(previous,1,1)
     def forward(self,x,valid):
         if x.ndim!=5 or x.shape[:2]!=valid.shape or not valid[:,0].all() or (valid[:,1:]&~valid[:,:-1]).any():
             raise ValueError("Expected right-padded video tensor and valid mask.")
         b,t,c,h,w=x.shape
         maps=self.encoder(x.reshape(b*t,c,h,w))
-        tokens=maps.mean((-1,-2)).reshape(b,t,32)*valid[...,None]
+        tokens=maps.mean((-1,-2)).reshape(b,t,self.width)*valid[...,None]
         features=self.recurrent(tokens)[0]
         heat=F.interpolate(self.heatmap(maps),size=(h,w),mode="bilinear",align_corners=False)
         return self.phase(features),self.tool(features),heat.reshape(b,t,h,w),features
 
-def joint_loss(outputs,phase,tool,valid,points,aux_valid,mode):
+def joint_loss(outputs,phase,tool,valid,points,aux_valid,mode,phase_weight=1.,tool_weight=.5,aux_weight=1.,sigma=2.,foreground_weight=15.):
     phase_logits,tool_logits,heat,_=outputs
     phase_loss=masked_ce(phase_logits,phase,valid)
     keep=valid[...,None]&torch.isfinite(tool)
@@ -138,13 +145,13 @@ def joint_loss(outputs,phase,tool,valid,points,aux_valid,mode):
     tool_loss=F.binary_cross_entropy_with_logits(tool_logits[keep],tool[keep])
     aux_keep=aux_valid&valid&torch.isfinite(points).all(-1)
     if mode!="vision" and aux_keep.any():
-        target=gaussian_heatmaps(points,aux_keep,heat.shape[-2],heat.shape[-1],sigma=2.)
+        target=gaussian_heatmaps(points,aux_keep,heat.shape[-2],heat.shape[-1],sigma=sigma)
         # Balanced spatial squared error: background must not dominate sparse peaks.
-        weight=1+15*target[aux_keep]
+        weight=1+foreground_weight*target[aux_keep]
         aux_loss=((heat[aux_keep].sigmoid()-target[aux_keep])**2*weight).sum()/weight.sum()
     else:
         aux_loss=phase_loss.new_zeros(())
-    return phase_loss+.5*tool_loss+aux_loss
+    return phase_weight*phase_loss+tool_weight*tool_loss+aux_weight*aux_loss
 
 # ======================== 03. Synthetic and Private Clip Data =================
 class AuxiliaryDataset(Dataset):
@@ -247,42 +254,45 @@ def predict_aux(model,records,split,device,mode="vision",export_features=False):
                         **{f"feature_{k:02d}":float(value) for k,value in enumerate(z[b,j])}})
     return tuple(pd.DataFrame(part) for part in (predictions,tools,point_rows,features))
 
-def fit_aux(records,mode,device,checkpoint,n_classes=3,n_tools=1,epochs=4,seed=67):
-    torch.manual_seed(seed)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(seed)
-    model=GazePhaseModel(n_classes,n_tools).to(device)
-    optim=torch.optim.AdamW(model.parameters(),lr=1e-3)
-    best=-np.inf
-    history=[]
-    checkpoint=Path(checkpoint)
-    checkpoint.parent.mkdir(parents=True,exist_ok=True)
-    for epoch in range(1,epochs+1):
-        model.train()
+def fit_aux(records,mode,device,checkpoint,n_classes=3,n_tools=1,epochs=4,seed=67,*,options=None,output_dir=None):
+    cfg=dict(options or {});seed=cfg.get("seed",seed);seed_all(seed)
+    allowed=("accuracy","macro_f1","segment_f1_at_50","edit_score","tool_f1","pck_at_05_diagonal")
+    names=select_metrics(cfg,allowed,"macro_f1")
+    model=GazePhaseModel(n_classes,n_tools,**cfg.get("model_kwargs",{})).to(device)
+    opt=optimizer_for(model,cfg,1e-3)
+    def objective(x,v,y,tool,p,av):return joint_loss(model(x,v),y,tool,v,p,av,mode,**cfg.get("loss_kwargs",{}))
+    def train_epoch(update,epoch,rng):
         losses=[]
-        for x,v,y,tool,p,av,_ in aux_loader(records,"train",mode,seed=seed+epoch):
+        for x,v,y,tool,p,av,_ in aux_loader(records,"train",mode,cfg.get("batch",4),seed+epoch):
             x,v,y,tool,p,av=(a.to(device) for a in (x,v,y,tool,p,av))
-            optim.zero_grad(set_to_none=True)
-            loss=joint_loss(model(x,v),y,tool,v,p,av,mode)
-            if not torch.isfinite(loss):
-                raise ValueError("Non-finite auxiliary experiment loss.")
-            loss.backward()
-            nn.utils.clip_grad_norm_(model.parameters(),1.)
-            optim.step()
-            losses.append(float(loss.detach()))
-        val,_,_,_=predict_aux(model,records,"val",device,mode)
-        score=float(procedure_metrics(val,n_classes).macro_f1.mean())
-        history.append({"epoch":epoch,"mode":mode,"train_batch_mean_loss":np.mean(losses),
-                        "validation_procedure_macro_f1":score})
-        if score>best:
-            best=score
-            tmp=checkpoint.with_suffix(".tmp")
-            torch.save({"state_dict":model.state_dict(),"mode":mode,"n_classes":n_classes,
-                        "n_tools":n_tools,"epoch":epoch},tmp)
-            tmp.replace(checkpoint)
-    obj=torch.load(checkpoint,map_location="cpu",weights_only=True)
-    model.load_state_dict(obj["state_dict"])
-    return model.eval(),pd.DataFrame(history)
+            losses.append(update(lambda:objective(x,v,y,tool,p,av)))
+        return np.mean(losses)
+    def evaluate(split):
+        losses=[]
+        for x,v,y,tool,p,av,_ in aux_loader(records,split,mode,cfg.get("batch",4),seed):
+            x,v,y,tool,p,av=(a.to(device) for a in (x,v,y,tool,p,av))
+            losses.append(float(objective(x,v,y,tool,p,av)))
+        phase,tools,points,_=predict_aux(model,records,split,device,mode)
+        stats=procedure_metrics(phase,n_classes).mean(numeric_only=True).to_dict()
+        stats["tool_f1"]=float(tool_metrics(tools).f1.mean()) if not tools.empty else np.nan
+        stats["pck_at_05_diagonal"]=float(points.pck_at_05_diagonal.mean()) if not points.empty else np.nan
+        return np.mean(losses),stats
+    def preview(m,epoch):
+        row=next(r for r in records if r["split"]=="val");d=_get_data(row)
+        j=int(np.flatnonzero(d["valid"])[0]);x=torch.from_numpy(d["images"][None]).float().to(device)
+        v=torch.from_numpy(d["valid"][None]).to(device);m.eval()
+        with torch.no_grad():phase,_,heat,_=m(x,v)
+        ref=gaussian_heatmaps(torch.from_numpy(d["aux_xy"]).float(),torch.from_numpy(d["aux_valid"]),x.shape[-2],x.shape[-1])[j]
+        # Synthetic panels may be exported; private data only displayed, never stage-exported.
+        preview_panels([x[0,j,0].cpu(),ref.cpu(),heat[0,j].sigmoid().cpu()],["Frame","Reference auxiliary","Predicted heatmap"],
+            f"{mode} | epoch {epoch} | phase reference {d['phase'][j]}, prediction {int(phase[0,j].argmax())}",
+            output_dir/f"{Path(checkpoint).stem}_preview_{epoch:03d}.png" if output_dir is not None and "path" not in row else None)
+    identity=[dict(procedure_id=r["procedure_id"],split=r["split"],data=file_hash(r["path"]) if "path" in r else fingerprint(r["data"])) for r in records if r["split"]!="test"]
+    h=train_task(model,opt,device,checkpoint,cfg,epochs=epochs,seed=seed,
+        identity=dict(records=identity,mode=mode,n_classes=n_classes,n_tools=n_tools),
+        names=names,monitor="macro_f1",mode="max",train_epoch=train_epoch,evaluate=evaluate,preview=preview,
+        best_metadata=dict(mode=mode,n_classes=n_classes,n_tools=n_tools,model_kwargs=cfg.get("model_kwargs",{})))
+    return model.eval(),h.assign(mode=mode,train_batch_mean_loss=h.train_loss,validation_procedure_macro_f1=h.val_macro_f1)
 
 def tool_metrics(table):
     rows=[]
@@ -299,3 +309,4 @@ def future_invariance(model,x,v,cut):
     y[:,cut:]=torch.rand_like(y[:,cut:])
     b=model(y,v)[0][:,:cut]
     return float((a-b).abs().max())
+

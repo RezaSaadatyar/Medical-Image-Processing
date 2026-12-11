@@ -1,0 +1,96 @@
+"""Shared configurable temporal training; epoch-boundary reuse and reporting."""
+from pathlib import Path
+from hashlib import sha256
+import random
+import numpy as np
+import pandas as pd
+import torch
+from torch import nn
+import matplotlib.pyplot as plt
+from core.epoch_session import EpochSession
+from core.callbacks import PredictionVisualizer
+from core.checkpoint import atomic_torch_save
+from core.history import plot_history
+
+def seed_all(seed):
+    random.seed(seed);np.random.seed(seed);torch.manual_seed(seed)
+    if torch.cuda.is_available():torch.cuda.manual_seed_all(seed)
+
+def fingerprint(obj):
+    if isinstance(obj,np.ndarray):
+        a=np.ascontiguousarray(obj)
+        return [list(a.shape),str(a.dtype),sha256(a.tobytes()).hexdigest()] if not a.dtype.hasobject else fingerprint(a.tolist())
+    if isinstance(obj,np.generic):return obj.item()
+    if isinstance(obj,dict):return {str(k):fingerprint(v) for k,v in obj.items()}
+    if isinstance(obj,(list,tuple)):return [fingerprint(v) for v in obj]
+    if isinstance(obj,Path):return str(obj)
+    return obj
+
+def file_hash(path):
+    h=sha256()
+    with Path(path).open("rb") as f:
+        for chunk in iter(lambda:f.read(1024*1024),b""):h.update(chunk)
+    return h.hexdigest()
+
+def select_metrics(cfg,allowed,required):
+    names=list(cfg.get("metrics",allowed))
+    if len(names)!=len(set(names)) or set(names)-set(allowed):raise ValueError("Unknown or duplicate task metric.")
+    return list(dict.fromkeys([required,*names]))
+
+def optimizer_for(model,cfg,lr,weight_decay=.01):
+    choices={"adamw":torch.optim.AdamW,"adam":torch.optim.Adam,"sgd":torch.optim.SGD}
+    return choices[cfg.get("optimizer","adamw").lower()](model.parameters(),lr=cfg.get("lr",lr),
+        weight_decay=cfg.get("weight_decay",weight_decay),**cfg.get("optimizer_kwargs",{}))
+
+def train_task(model,opt,device,checkpoint,cfg,*,epochs,seed,identity,names,monitor,mode,
+               train_epoch,evaluate,preview=None,best_metadata=None,loaders=()):
+    """Task adapters supply train_epoch(update, epoch, rng) and evaluate(split)."""
+    checkpoint=Path(checkpoint);rng=np.random.default_rng(seed)
+    amp=bool(cfg.get("mixed_precision",False) and torch.device(device).type=="cuda")
+    scaler=torch.amp.GradScaler("cuda",enabled=amp)
+    callbacks=list(cfg.get("callbacks",[]))
+    if preview and cfg.get("preview_every",1):
+        callbacks.append(PredictionVisualizer(preview,cfg.get("preview_every",1)))
+    config=dict(identity=identity,seed=seed,metrics=names,device=str(device),torch=str(torch.__version__),
+        options={k:v for k,v in cfg.items() if k not in {"epochs","resume_training","callbacks","checkpoint_keep","checkpoint_every","verbose"}})
+    session=EpochSession(model,opt,rng,checkpoint.with_suffix(".latest.pt"),config,
+        monitor="val_"+monitor,mode=mode,log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
+        resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
+        reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",1),
+        scaler=scaler,verbose=cfg.get("verbose",True),loaders=loaders)
+    def update(closure):
+        opt.zero_grad(set_to_none=True)
+        with torch.autocast(device_type=torch.device(device).type,enabled=amp):
+            loss=closure()
+        if not torch.isfinite(loss):raise ValueError("Non-finite temporal loss.")
+        scaler.scale(loss).backward()
+        if cfg.get("max_grad_norm") is not None:
+            scaler.unscale_(opt);nn.utils.clip_grad_norm_(model.parameters(),cfg["max_grad_norm"])
+        scaler.step(opt);scaler.update()
+        return float(loss.detach())
+    total=cfg.get("epochs",epochs)
+    for epoch in session.epochs(total):
+        model.train();loss=train_epoch(update,epoch,rng)
+        model.eval()
+        with torch.no_grad():
+            _,tr=evaluate("train");vl,va=evaluate("val")
+        session.record(dict(epoch=epoch,train_loss=float(loss),val_loss=float(vl),
+            lr=opt.param_groups[0]["lr"],**{"train_"+n:float(tr[n]) for n in names},
+            **{"val_"+n:float(va[n]) for n in names}),total)
+        if session.stop_training:break
+    selected=session.finish()
+    atomic_torch_save(dict(best_metadata or {},epoch=selected,state_dict=session.best.state),checkpoint)
+    return pd.DataFrame(session.history)
+
+def report_history(history,path,title):
+    fig=plot_history(history,title=title);fig.savefig(path,bbox_inches="tight");plt.show();plt.close(fig)
+
+def preview_panels(arrays,labels,title,path=None):
+    fig,axes=plt.subplots(1,len(arrays),figsize=(3.3*len(arrays),3.7),squeeze=False,layout="constrained")
+    for ax,arr,label in zip(axes.flat,arrays,labels):
+        arr=np.asarray(arr)
+        if arr.ndim==3:arr=arr[arr.shape[0]//2]
+        ax.imshow(arr,cmap="gray");ax.set_title(label);ax.axis("off")
+    fig.suptitle(title)
+    if path:fig.savefig(path,bbox_inches="tight")
+    plt.show();plt.close(fig)

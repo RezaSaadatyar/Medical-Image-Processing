@@ -47,7 +47,7 @@ After execution, inspect QC, validate source schemas and split identities, revie
 ## 5. Files and Saved Outputs
 
 - [Notebooks](code/notebooks/), [study-specific Python modules](code/src/), [scientific SVGs](images/) and [independent tests](tests/).
-- [Output directory](output/): generated flat stage-prefixed CSV/NPZ/PNG and synthetic checkpoints, packaged by the existing stage ZIP helper.
+- [Output directory](output/): generated flat stage-prefixed CSV/NPZ/PNG; model checkpoints remain in local runtime storage, packaged by the existing stage ZIP helper.
 - Private source cache under the authorised `MEDICAL_IMAGE_CACHE` location (default Colab cache); keep real image-level predictions, labels, clips and checkpoints private.
 - Run the lightweight test suite separately from repository root: `python -m pytest temporal_and_longitudinal_medical_imaging/tests -q`. Tests are supplied for future execution, not reported as passed.
 
@@ -56,3 +56,17 @@ After execution, inspect QC, validate source schemas and split identities, revie
 Causal prediction excludes future frames; offline reconstruction/classification may use full clips and is explicitly distinguished. Pixel-space movement is not automatically physical displacement. BOLD correlations do not establish causal connectivity, ED/ES masks do not imply continuous annotations, and fetal plane labels do not establish growth trajectories. Synthetic auxiliary points are not recorded gaze. No clinical deployment, outcome prediction, or validated patient digital twin is claimed.
 
 See [Research Methods and Evidence](RESEARCH_METHODS_AND_EVIDENCE.md) for equations, source governance, limitations and interpretation rules.
+
+
+
+## Refactored training and reproducibility
+
+Source-only revision; no notebooks, models or tests executed. The original procedure/patient/subject splits, synthetic controls, time units, optional authorised real-data branches and Validation selection criteria are preserved.
+
+- Each neural notebook exposes TRAINING and MODEL_OVERRIDES: metric selection, epoch/batch settings, optimizer and loss options, optional early stopping, LR scheduling, callbacks, AMP, preview frequency and checkpoint retention. Architectures expose channel/depth, normalisation, dropout and applicable recurrent/attention/TCN parameters. Causal and frame-only models reject batch normalisation across frames to prevent future-frame leakage.
+- Shared temporal_core adapts the common EpochSession callback/checkpoint implementation to flow, sequence classification, EF regression, longitudinal change and multi-task gaze. Epoch reports use task-specific metrics on development splits only; metrics used for the original selection are mandatory. Dynamic curves and synthetic input/reference/prediction previews are saved.
+- Flow uses EPE/angular error/coverage (selection retains the epsilon-stabilised endpoint objective); phase uses procedure-mean accuracy, macro F1, segment F1 and edit score. EF uses patient-level MAE/RMSE/bias in percentage points and R². Change uses supported-voxel overlap and false-positive rate. Gaze uses phase and tool metrics plus PCK where defined; vision-only PCK is undefined. Train/Validation losses retain documented reductions.
+- Set resume_training=True with a compatible trusted local latest checkpoint. The common state includes model, optimiser, scaler, callbacks/scheduler, RNG, history and data/configuration fingerprints. Total epochs is the planned total, not additional epochs. Best inference weights are separate. Keep the runtime cache across sessions. Deterministic epoch-specific loader seeds are used for sequence/auxiliary loops.
+- Analytical and classical methods are not given fictitious epochs. Fetal plane logistic regression and Ridge forecasting support completed-estimator reuse with checked signatures. Functional connectivity exposes censoring, filter, window and null parameters; these analyses have no neural training state.
+- Synthetic neural checkpoints live under MEDICAL_IMAGE_CACHE/mip06_refactored/checkpoints. CAMUS uses camus_temporal_refactored; authorised real-video checkpoints stay in private cache. Real-image previews are off by default and must remain private when enabled. Stage ZIPs do not publish private data or full training states.
+- Additional full development-set inference increases runtime; regenerate affected evidence if settings change. Held-out scores are not used for training or checkpoint selection. No claims of new empirical performance or runtime compatibility have been made.

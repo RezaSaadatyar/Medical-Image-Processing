@@ -45,3 +45,4 @@ def paired_mae_difference(table,primary,baseline="mean_pool",reps=2000,seed=17):
     lo,hi=np.percentile(estimates,[2.5,97.5])
     return {"primary":primary,"baseline":baseline,"difference_mae_pp":float(delta.mean()),
             "lower_95":float(lo),"upper_95":float(hi),"patients":len(delta)}
+

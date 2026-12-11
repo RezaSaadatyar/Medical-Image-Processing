@@ -155,3 +155,4 @@ def sequence_manifest(d):
                      "clock_origin":"first frame","axis_order":"T,C,H,W",
                      **timebase_qc(d["time_s"][i,d["valid"][i]])})
     return pd.DataFrame(rows)
+

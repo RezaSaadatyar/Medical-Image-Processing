@@ -114,3 +114,4 @@ def fetal_biometry(points_xy,spacing_xy):
     if p.shape!=(2,2) or spacing.shape!=(2,) or not np.isfinite(p).all() or not np.isfinite(spacing).all() or (spacing<=0).any():
         raise ValueError("Expected two calibrated landmarks in x,y order.")
     return float(np.linalg.norm((p[1]-p[0])*spacing))
+

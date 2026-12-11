@@ -30,7 +30,7 @@ def protocol():
 # ======================== 02. Runtime Cache and Seeds ========================
 def cache_directory():
     root = Path(os.environ.get("MEDICAL_IMAGE_CACHE", "/content/medical_image_cache"))
-    root = root / "camus_temporal"
+    root = root / "camus_temporal_refactored"
     for name in ("source", "prepared", "checkpoints"):
         (root/name).mkdir(parents=True, exist_ok=True)
     return root
@@ -42,3 +42,4 @@ def seed_everything():
     torch.manual_seed(SEED)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(SEED)
+

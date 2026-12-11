@@ -1,3 +1,5 @@
+> Source-only refactor; no new empirical results or executed tests. Original scientific protocols and optional authorised data routes remain in scope.
+
 # MIP06 — Research Methods and Evidence
 
 ## 1. Research Objective and Scope
@@ -92,3 +94,4 @@ Run independent tests from repository root: python -m pytest temporal_and_longit
 This initial release covers the approved learning sequence, not every clinical deployment or research extension. Real fetal landmark/longitudinal growth prediction needs independent calibrated visit annotations; real dynamic fMRI preprocessing needs verified acquisition and correction tools; real deformable longitudinal motion needs compatible registered fields and external references; real pose/keypoint and gaze benchmarks require genuinely matched annotations. Clinical source adapters are unexecuted and may need schema adjustments after authorised acquisition. The small learned flow and temporal models are teaching baselines, not state-of-the-art comparisons. No causal physiological claim, clinically meaningful growth forecast, treatment response or validated digital twin is established.
 
 **References and source documentation:** [OpenCV optical flow](https://docs.opencv.org/4.x/d4/dee/tutorial_optical_flow.html), [PyTorch](https://pytorch.org/docs/stable/), [CAMUS](https://www.creatis.insa-lyon.fr/Challenge/camus/), [ACDC](https://www.creatis.insa-lyon.fr/Challenge/acdc/), [EchoNet-Dynamic](https://echonet.github.io/dynamic/), [FETAL_PLANES_DB](https://zenodo.org/records/3904280), [BIDS](https://bids-specification.readthedocs.io/), [OpenNeuro](https://openneuro.org/), [OASIS](https://sites.wustl.edu/oasisbrains/), [ADNI](https://adni.loni.usc.edu/), [CAMMA datasets](https://camma.unistra.fr/datasets/). Dataset use requires provider-specific permission.
+

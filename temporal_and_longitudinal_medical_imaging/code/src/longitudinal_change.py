@@ -121,14 +121,23 @@ def smallest_detectable_change(differences):
     return {"bias":float(d.mean()),"sd_difference":sd,"sdc_95":1.96*sd}
 
 # ======================= 03. Shared-Encoder Change Network ===================
+from temporal_core import seed_all, fingerprint, select_metrics, optimizer_for, train_task, preview_panels
+from temporal_models import norm_layer
+
 class SiameseChange(nn.Module):
     """Shared spatial encoder, signed and absolute feature differences."""
-    def __init__(self,dim=2):
+    def __init__(self,dim=2,channels=(8,16),normalization="none",dropout=0.):
         super().__init__()
         conv=nn.Conv2d if dim==2 else nn.Conv3d
-        self.encoder=nn.Sequential(conv(1,8,3,padding=1),nn.ReLU(),
-                                   conv(8,16,3,padding=1),nn.ReLU())
-        self.decoder=nn.Sequential(conv(32,16,3,padding=1),nn.ReLU(),conv(16,1,1))
+        layers=[];previous=1
+        for width in channels:
+            layers.append(conv(previous,width,3,padding=1))
+            if normalization!="none":layers.append(norm_layer(width,dim,normalization))
+            layers.append(nn.ReLU())
+            if dropout:layers.append((nn.Dropout2d if dim==2 else nn.Dropout3d)(dropout))
+            previous=width
+        self.encoder=nn.Sequential(*layers)
+        self.decoder=nn.Sequential(conv(2*previous,previous,3,padding=1),nn.ReLU(),conv(previous,1,1))
     def forward(self,a,b):
         ha,hb=self.encoder(a),self.encoder(b)
         return self.decoder(torch.cat((hb-ha,(hb-ha).abs()),dim=1))
@@ -144,14 +153,14 @@ def pair_tensors(rows,device):
     return tuple(torch.tensor(np.asarray(x)[:,None],dtype=torch.float32,device=device)
                  for x in (first,second,labels,masks))
 
-def masked_change_loss(logits,target,valid):
+def masked_change_loss(logits,target,valid,bce_weight=1.,dice_weight=1.):
     if logits.shape!=target.shape or target.shape!=valid.shape or not valid.any():
         raise ValueError("Expected aligned logits, reference and support.")
     keep=valid.bool()
     z,y=logits[keep],target[keep]
     prob=z.sigmoid()
     dice=(2*(prob*y).sum()+1)/(prob.sum()+y.sum()+1)
-    return F.binary_cross_entropy_with_logits(z,y)+(1-dice)
+    return bce_weight*F.binary_cross_entropy_with_logits(z,y)+dice_weight*(1-dice)
 
 @torch.inference_mode()
 def predict_change(model,rows,device):
@@ -163,39 +172,37 @@ def predict_change(model,rows,device):
         results.append(change_metrics(prediction,row["reference_change"],v[0,0].cpu().numpy()))
     return results
 
-def fit_change(rows,device,checkpoint,epochs=5,seed=66):
-    train=[r for r in rows if r["split"]=="train"]
-    val=[r for r in rows if r["split"]=="val"]
-    if not train or not val:
-        raise ValueError("Missing independent training or validation pairs.")
-    torch.manual_seed(seed)
-    rng=np.random.default_rng(seed)
-    model=SiameseChange(train[0]["first"].ndim).to(device)
-    optim=torch.optim.AdamW(model.parameters(),lr=1e-3)
-    history=[]; best=-np.inf
-    checkpoint=Path(checkpoint)
-    for epoch in range(1,epochs+1):
-        model.train()
-        losses=[]
-        indices=rng.permutation(len(train))
-        for i in range(0,len(indices),2):
-            a,b,y,v=pair_tensors([train[j] for j in indices[i:i+2]],device)
-            optim.zero_grad(set_to_none=True)
-            loss=masked_change_loss(model(a,b),y,v)
-            if not torch.isfinite(loss):
-                raise ValueError("Non-finite change loss.")
-            loss.backward(); optim.step()
-            losses.append(float(loss.detach()))
-        score=float(np.mean([r["dice"] for r in predict_change(model,val,device)]))
-        history.append({"epoch":epoch,"train_loss":np.mean(losses),"val_dice":score})
-        if score>best:
-            best=score
-            tmp=checkpoint.with_suffix(".tmp")
-            torch.save({"dim":train[0]["first"].ndim,"epoch":epoch,"state_dict":model.state_dict()},tmp)
-            tmp.replace(checkpoint)
-    obj=torch.load(checkpoint,map_location="cpu",weights_only=True)
-    model.load_state_dict(obj["state_dict"])
-    return model.eval(),pd.DataFrame(history)
+def fit_change(rows,device,checkpoint,epochs=5,seed=66,*,options=None,output_dir=None):
+    cfg=dict(options or {});seed=cfg.get("seed",seed);seed_all(seed)
+    train=[r for r in rows if r["split"]=="train"];val=[r for r in rows if r["split"]=="val"]
+    if not train or not val:raise ValueError("Missing development pairs.")
+    dim=train[0]["first"].ndim
+    model=SiameseChange(dim,**cfg.get("model_kwargs",{})).to(device)
+    opt=optimizer_for(model,cfg,1e-3)
+    names=select_metrics(cfg,("dice","sensitivity","false_positive_voxel_rate","coverage"),"dice")
+    def objective(a,b,y,v):return masked_change_loss(model(a,b),y,v,cfg.get("bce_weight",1.),cfg.get("dice_weight",1.))
+    def train_epoch(update,epoch,rng):
+        losses=[];indices=rng.permutation(len(train));batch=cfg.get("batch",2)
+        for i in range(0,len(indices),batch):
+            a,b,y,v=pair_tensors([train[j] for j in indices[i:i+batch]],device)
+            losses.append(update(lambda:objective(a,b,y,v)))
+        return np.mean(losses)
+    def evaluate(split):
+        items=train if split=="train" else val;losses=[];scores=[]
+        for row in items:
+            a,b,y,v=pair_tensors([row],device)
+            z=model(a,b);losses.append(float(masked_change_loss(z,y,v,cfg.get("bce_weight",1.),cfg.get("dice_weight",1.))))
+            scores.append(change_metrics(z.sigmoid()[0,0].cpu().numpy()>=.5,row["reference_change"],v[0,0].cpu().numpy()))
+        return np.mean(losses),pd.DataFrame(scores).mean(numeric_only=True).to_dict()
+    def preview(m,epoch):
+        a,b,y,v=pair_tensors(val[:1],device);m.eval()
+        with torch.no_grad():z=m(a,b).sigmoid()
+        preview_panels([q[0,0].cpu() for q in (a,b,y,z)],["Baseline","Aligned follow-up","Reference change","Prediction"],
+            f"Change | epoch {epoch}",output_dir/f"{Path(checkpoint).stem}_preview_{epoch:03d}.png" if output_dir is not None else None)
+    h=train_task(model,opt,device,checkpoint,cfg,epochs=epochs,seed=seed,identity=fingerprint([train,val]),
+        names=names,monitor="dice",mode="max",train_epoch=train_epoch,evaluate=evaluate,preview=preview,
+        best_metadata=dict(dim=dim,model_kwargs=cfg.get("model_kwargs",{})))
+    return model.eval(),h
 
 # ===================== 04. Explicit Real Pair Reference Route =================
 def evaluate_nifti_pair(record,threshold):
@@ -224,3 +231,4 @@ def evaluate_nifti_pair(record,threshold):
     score=change_metrics(np.abs(a-aligned)>=threshold,labels>0,valid)
     return {**score,"elapsed_days":elapsed_days(record["baseline_day"],record["followup_day"]),
             "affine_jacobian":float(np.linalg.det(x[:3,:3]))}
+

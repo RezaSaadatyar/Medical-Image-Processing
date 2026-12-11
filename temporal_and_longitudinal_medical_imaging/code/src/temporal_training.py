@@ -11,6 +11,8 @@ from torch import nn
 from temporal_config import EPOCHS,LR,protocol,seed_everything
 from temporal_data import loader
 from temporal_models import build_model
+from temporal_core import seed_all, select_metrics, optimizer_for, train_task, file_hash, preview_panels
+from temporal_metrics import metrics
 
 # ====================== 01. Matched Prediction Records =======================
 @torch.inference_mode()
@@ -30,51 +32,39 @@ def mean_prediction(mean,rows,condition="clean"):
                          "condition":condition} for r in rows])
 
 # =============== 02. Fit on Training and Select on Validation ================
-def fit_model(name,cache,train_rows,val_rows,device):
-    seed_everything()
-    model=build_model(name).to(device)
-    opt=torch.optim.AdamW(model.parameters(),lr=LR,weight_decay=1e-4)
-    criterion=nn.SmoothL1Loss(beta=.1)
-    train_loader=loader(cache,train_rows,shuffle=True)
-    best=np.inf
-    history=[]
-    path=cache/"checkpoints"/f"{name}.pt"
-    for epoch in range(1,EPOCHS+1):
-        model.train()
-        if str(device).startswith("cuda"):
-            torch.cuda.synchronize(device)
-        started=perf_counter()
-        total,seen=0.,0
+def fit_model(name,cache,train_rows,val_rows,device,*,options=None):
+    cfg=dict(options or {});seed=cfg.get("seed",17);seed_all(seed)
+    names=select_metrics(cfg,("mae_pp","rmse_pp","bias_pp","r2"),"mae_pp")
+    model=build_model(name,**cfg.get("model_kwargs",{})).to(device)
+    opt=optimizer_for(model,cfg,LR,1e-4)
+    loss_name=cfg.get("loss","smooth_l1")
+    criterion={"smooth_l1":nn.SmoothL1Loss(beta=cfg.get("beta",.1)),"mse":nn.MSELoss(),"mae":nn.L1Loss()}[loss_name]
+    train_loader=loader(cache,train_rows,shuffle=True,batch=cfg.get("batch",8),seed=seed)
+    def train_epoch(update,epoch,rng):
+        total=seen=0
         for x,y,_ in train_loader:
-            opt.zero_grad(set_to_none=True)
-            loss=criterion(model(x.to(device)),y.to(device))
-            if not torch.isfinite(loss):
-                raise ValueError("Non-finite training loss.")
-            loss.backward()
-            nn.utils.clip_grad_norm_(model.parameters(),1.)
-            opt.step()
-            total+=loss.item()*len(y)
-            seen+=len(y)
-        if str(device).startswith("cuda"):
-            torch.cuda.synchronize(device)
-        elapsed=perf_counter()-started
-        val=predict(model,name,cache,val_rows,device)
-        score=float(np.abs(val.reference_ef-val.prediction_ef).mean())
-        history.append({"model":name,"epoch":epoch,"training_loss":total/seen,
-                        "validation_mae_pp":score,"training_seconds":elapsed})
-        print(name,epoch,"Validation MAE (pp):",round(score,3))
-        if score<best:
-            best=score
-            temp=path.with_suffix(".tmp")
-            torch.save({"model":name,"protocol":protocol(),"epoch":epoch,
-                        "state_dict":model.state_dict()},temp)
-            temp.replace(path)
-    if not np.isfinite(best):
-        raise RuntimeError("No valid Validation checkpoint.")
-    del model,opt
-    if str(device).startswith("cuda"):
-        torch.cuda.empty_cache()
-    return pd.DataFrame(history)
+            x,y=x.to(device),y.to(device)
+            total+=update(lambda:criterion(model(x),y))*len(y);seen+=len(y)
+        return total/seen
+    def evaluate(split):
+        rows=train_rows if split=="train" else val_rows
+        total=seen=0;ref=[];pred=[]
+        for x,y,_ in loader(cache,rows,batch=cfg.get("batch",8)):
+            y=y.to(device);z=model(x.to(device));total+=float(criterion(z,y))*len(y);seen+=len(y)
+            ref.extend(y.cpu().numpy()*100);pred.extend(z.cpu().numpy()*100)
+        return total/seen,metrics(ref,pred)
+    # Private cine images are never written into publishable stage outputs.
+    def preview(m,epoch):
+        x,y,_=next(iter(loader(cache,val_rows[:1],batch=1)))
+        m.eval()
+        with torch.no_grad():p=float(m(x.to(device))[0])*100
+        preview_panels([x[0,0,0],x[0,x.shape[1]//2,0],x[0,-1,0]],["First","Middle","Last"],
+                       f"{name} | epoch {epoch} | reference EF {float(y[0])*100:.1f}, prediction {p:.1f}")
+    history=train_task(model,opt,device,cache/"checkpoints"/f"{name}.pt",cfg,epochs=EPOCHS,seed=seed,
+        identity=dict(model=name,protocol=protocol(),rows=[(r,file_hash(cache/"prepared"/r["file"])) for r in [*train_rows,*val_rows]]),
+        names=names,monitor="mae_pp",mode="min",train_epoch=train_epoch,evaluate=evaluate,preview=preview,
+        best_metadata=dict(model=name,protocol=protocol(),model_kwargs=cfg.get("model_kwargs",{})),loaders=(train_loader,))
+    return history.assign(model=name,training_loss=history.train_loss,validation_mae_pp=history.val_mae_pp)
 
 def restore_model(name,cache,device):
     path=cache/"checkpoints"/f"{name}.pt"
@@ -83,6 +73,7 @@ def restore_model(name,cache,device):
     obj=torch.load(path,map_location="cpu",weights_only=True)
     if obj["model"]!=name or obj["protocol"]!=protocol():
         raise ValueError("Checkpoint differs from current protocol.")
-    model=build_model(name)
+    model=build_model(name,**obj.get("model_kwargs",{}))
     model.load_state_dict(obj["state_dict"])
     return model.to(device).eval()
+

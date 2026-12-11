@@ -1,0 +1,24 @@
+"""Optional regression checks; not executed during this revision."""
+from pathlib import Path
+import sys,unittest
+import torch
+ROOT=Path(__file__).resolve().parents[2]
+sys.path[:0]=[str(ROOT/"python_modules"),str(ROOT/"temporal_and_longitudinal_medical_imaging"/"code"/"src")]
+from temporal_models import build_model
+from video_sequence import VideoPhaseModel,check_causality
+from gaze_video import GazePhaseModel
+from temporal_core import select_metrics
+
+class ConfigTests(unittest.TestCase):
+    def test_configured_regressor(self):
+        m=build_model("cnn_gru",channels=(8,16),recurrent_layers=2,dropout=.1)
+        self.assertEqual(tuple(m(torch.zeros(2,16,1,32,32)).shape),(2,))
+    def test_causal_norm_guard(self):
+        with self.assertRaises(ValueError):VideoPhaseModel("gru",normalization="batch")
+        with self.assertRaises(ValueError):GazePhaseModel(normalization="batch")
+    def test_configured_attention(self):
+        m=VideoPhaseModel("attention",channels=(8,16),attention_heads=2,attention_layers=1)
+        x=torch.rand(1,8,1,24,24);v=torch.ones(1,8,dtype=torch.bool);t=torch.arange(8).float()[None]
+        self.assertLess(check_causality(m,x,v,t,4),1e-5)
+    def test_required_metric(self):
+        self.assertEqual(select_metrics({"metrics":["rmse_pp"]},("mae_pp","rmse_pp"),"mae_pp"),["mae_pp","rmse_pp"])

@@ -54,7 +54,7 @@ def forecast_table(visits):
     return pd.DataFrame(rows)
 
 # ================= 02. Subject-Level Splits and Forecasting ==================
-def compare_forecasts(visits,seed=17):
+def compare_forecasts(visits,seed=17,*,alpha=1.,resume=False,checkpoint=None,include_train=False):
     table=forecast_table(visits)
     rng=np.random.default_rng(seed)
     indices=rng.permutation(len(table))
@@ -63,10 +63,27 @@ def compare_forecasts(visits,seed=17):
                     (indices[:a],indices[a:b],indices[b:]))
     cols=["last","baseline","slope_per_day","horizon_days"]
     # No model selection on Test; fixed regularisation on Train.
-    model=make_pipeline(StandardScaler(),Ridge(alpha=1.))
-    model.fit(train[cols],train.target)
+    def fit():
+        from uuid import uuid4
+        model=make_pipeline(StandardScaler(),Ridge(alpha=alpha))
+        model.fit(train[cols],train.target);model.fit_id=uuid4().hex
+        if checkpoint is not None:
+            import joblib
+            path=Path(checkpoint);path.parent.mkdir(parents=True,exist_ok=True)
+            tmp=path.with_suffix(".tmp");joblib.dump(model,tmp);tmp.replace(path)
+        return model
+    from pathlib import Path
+    if checkpoint is not None:
+        import joblib
+        from core.checkpoint import experiment_signature
+        from core.classical_resume import fit_or_restore_estimator
+        signature=experiment_signature(dict(train=train.to_dict("records"),alpha=alpha,seed=seed))
+        model=fit_or_restore_estimator(checkpoint=checkpoint,signature=signature,fit=fit,restore=joblib.load,resume=resume)
+    else:
+        if resume:raise ValueError("Resume requires checkpoint.")
+        model=fit()
     results=[]
-    for split,part in (("val",val),("test",test)):
+    for split,part in ([("train",train)] if include_train else [])+[("val",val),("test",test)]:
         for name,pred in (("persistence",part["last"].to_numpy()),
                           ("linear_trend",part["last"]+part.slope_per_day*part.horizon_days),
                           ("time_aware_ridge",model.predict(part[cols]))):
@@ -74,3 +91,4 @@ def compare_forecasts(visits,seed=17):
                 results.append({"subject":subject,"split":split,"model":name,
                                 "reference":y,"prediction":p})
     return pd.DataFrame(results)
+

@@ -117,3 +117,4 @@ def trajectory(fields,points):
         points=points+delta
         result.append(points.copy())
     return np.asarray(result)
+

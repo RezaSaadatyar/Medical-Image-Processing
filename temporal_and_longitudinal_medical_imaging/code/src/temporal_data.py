@@ -196,7 +196,8 @@ class CineDataset(Dataset):
         return torch.from_numpy(np.ascontiguousarray(x[:,None])),torch.tensor(
             row["ef"]/100,dtype=torch.float32),row["patient_id"]
 
-def loader(cache,rows,shuffle=False,condition="clean"):
-    return DataLoader(CineDataset(cache,rows,condition),batch_size=BATCH,
+def loader(cache,rows,shuffle=False,condition="clean",batch=BATCH,seed=SEED):
+    return DataLoader(CineDataset(cache,rows,condition),batch_size=batch,
                       shuffle=shuffle,num_workers=0,
-                      generator=torch.Generator().manual_seed(SEED))
+                      generator=torch.Generator().manual_seed(seed))
+

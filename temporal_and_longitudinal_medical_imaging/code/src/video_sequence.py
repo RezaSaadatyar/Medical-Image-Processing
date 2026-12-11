@@ -13,6 +13,7 @@ from torch.utils.data import Dataset, DataLoader
 from sklearn.metrics import f1_score
 
 from temporal_models import FrameEncoder
+from temporal_core import seed_all, fingerprint, select_metrics, optimizer_for, train_task, preview_panels
 
 # =========================== 01. Video Models ===============================
 class ConvLSTM(nn.Module):
@@ -41,14 +42,15 @@ class ConvLSTM(nn.Module):
         return torch.stack(outputs,1)
 
 class TemporalConv(nn.Module):
-    def __init__(self,width=64,causal=True):
+    def __init__(self,width=64,causal=True,dilations=(1,2,4)):
         super().__init__()
-        self.layers=nn.ModuleList([nn.Conv1d(width,width,3,dilation=d) for d in (1,2,4)])
+        self.dilations=tuple(dilations)
+        self.layers=nn.ModuleList([nn.Conv1d(width,width,3,dilation=d) for d in self.dilations])
         self.causal=causal
 
     def forward(self,x,valid):
         h=x.transpose(1,2)
-        for d,layer in zip((1,2,4),self.layers):
+        for d,layer in zip(self.dilations,self.layers):
             pad=(2*d,0) if self.causal else (d,d)
             h=F.relu(layer(F.pad(h,pad)))
             h=h*valid[:,None,:]
@@ -56,25 +58,26 @@ class TemporalConv(nn.Module):
 
 class VideoPhaseModel(nn.Module):
     """Return logits and per-frame features; no frame aggregation in frame-only mode."""
-    def __init__(self,kind,n_classes=3,causal=True):
+    def __init__(self,kind,n_classes=3,causal=True,channels=(16,32,64),normalization="group",dropout=0.,recurrent_layers=1,attention_heads=4,attention_layers=2,attention_dropout=0.,convlstm_hidden=16,dilations=(1,2,4)):
         super().__init__()
         self.kind,self.causal=kind,causal
-        self.encoder=FrameEncoder() if kind!="convlstm" else None
-        width=64
+        if (causal or kind=="frame") and normalization=="batch":raise ValueError("Batch normalization across frames can leak future observations in training.")
+        self.encoder=FrameEncoder(channels,normalization,dropout) if kind!="convlstm" else None
+        width=self.encoder.width if self.encoder is not None else convlstm_hidden
         if kind in ("rnn","gru","lstm"):
             klass={"rnn":nn.RNN,"gru":nn.GRU,"lstm":nn.LSTM}[kind]
-            self.temporal=klass(width,width,batch_first=True,bidirectional=not causal)
+            self.temporal=klass(width,width,batch_first=True,bidirectional=not causal,num_layers=recurrent_layers,dropout=dropout if recurrent_layers>1 else 0.)
             width*=1 if causal else 2
         elif kind=="convlstm":
             if not causal:
                 raise ValueError("This ConvLSTM implementation is forward-only.")
-            self.temporal=ConvLSTM()
-            width=16
+            self.temporal=ConvLSTM(convlstm_hidden)
+            width=convlstm_hidden
         elif kind=="tcn":
-            self.temporal=TemporalConv(causal=causal)
+            self.temporal=TemporalConv(width=width,causal=causal,dilations=dilations)
         elif kind=="attention":
-            layer=nn.TransformerEncoderLayer(width,4,128,dropout=0.,batch_first=True,norm_first=True)
-            self.temporal=nn.TransformerEncoder(layer,2)
+            layer=nn.TransformerEncoderLayer(width,attention_heads,2*width,dropout=attention_dropout,batch_first=True,norm_first=True)
+            self.temporal=nn.TransformerEncoder(layer,attention_layers)
             self.time_projection=nn.Linear(2,width)
         elif kind!="frame":
             raise ValueError(kind)
@@ -90,7 +93,7 @@ class VideoPhaseModel(nn.Module):
         if self.kind=="convlstm":
             z=self.temporal(x,valid)
         else:
-            z=self.encoder(x.reshape(b*t,c,h,w)).reshape(b,t,64)
+            z=self.encoder(x.reshape(b*t,c,h,w)).reshape(b,t,self.encoder.width)
             z=z*valid.unsqueeze(-1)
             if self.kind in ("rnn","gru","lstm"):
                 packed=nn.utils.rnn.pack_padded_sequence(z,valid.sum(1).cpu(),batch_first=True,
@@ -130,11 +133,11 @@ def batches(data,split,batch_size=4,seed=63):
     return DataLoader(SequenceDataset(data,split),batch_size=batch_size,
                       shuffle=split=="train",generator=torch.Generator().manual_seed(seed))
 
-def masked_ce(logits,target,valid,weight=None):
+def masked_ce(logits,target,valid,weight=None,label_smoothing=0.):
     keep=valid & (target!=-100)
     if not keep.any():
         raise ValueError("No labelled valid frames.")
-    return F.cross_entropy(logits[keep],target[keep],weight=weight)
+    return F.cross_entropy(logits[keep],target[keep],weight=weight,label_smoothing=label_smoothing)
 
 def class_weights(data,n_classes,device):
     y=data["phase"][data["split"]=="train"]
@@ -251,50 +254,49 @@ def procedure_metrics(table,n_classes=3):
     return pd.DataFrame(rows)
 
 # ======================== 04. Train and Select Models ========================
-def fit_phase(data,kind,causal,device,checkpoint,epochs=4,n_classes=3,seed=63):
-    """Synthetic teaching budget by default; Validation only selects checkpoints."""
-    if epochs<1:
-        raise ValueError("epochs must be positive.")
-    torch.manual_seed(seed)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(seed)
-    model=VideoPhaseModel(kind,n_classes,causal).to(device)
-    optim=torch.optim.AdamW(model.parameters(),lr=1e-3,weight_decay=1e-4)
-    weights=class_weights(data,n_classes,device)
-    best=-np.inf
-    history=[]
-    checkpoint=Path(checkpoint)
-    checkpoint.parent.mkdir(parents=True,exist_ok=True)
-    for epoch in range(1,epochs+1):
-        model.train()
+def fit_phase(data,kind,causal,device,checkpoint,epochs=4,n_classes=3,seed=63,*,options=None,output_dir=None):
+    cfg=dict(options or {});seed=cfg.get("seed",seed);seed_all(seed)
+    names=select_metrics(cfg,("accuracy","macro_f1","segment_f1_at_50","edit_score"),"macro_f1")
+    model=VideoPhaseModel(kind,n_classes,causal,**cfg.get("model_kwargs",{})).to(device)
+    opt=optimizer_for(model,cfg,1e-3,1e-4)
+    weights=class_weights(data,n_classes,device) if cfg.get("class_weighted",True) else None
+    def objective(x,v,t,y):return masked_ce(model(x,v,t)[0],y,v,weights,cfg.get("label_smoothing",0.))
+    def count(y,v):
+        labels=y[v&(y>=0)]
+        return float(weights[labels].sum()) if weights is not None else len(labels)
+    def train_epoch(update,epoch,rng):
         total=seen=0
-        for x,valid,t,y,_ in batches(data,"train",seed=seed+epoch):
-            x,valid,t,y=x.to(device),valid.to(device),t.to(device),y.to(device)
-            optim.zero_grad(set_to_none=True)
-            logits,_=model(x,valid,t)
-            loss=masked_ce(logits,y,valid,weights)
-            if not torch.isfinite(loss):
-                raise ValueError("Non-finite phase loss.")
-            loss.backward()
-            nn.utils.clip_grad_norm_(model.parameters(),1.)
-            optim.step()
-            count=float(weights[y[valid&(y>=0)]].sum().detach())
-            total+=float(loss.detach())*count
-            seen+=count
-        val=predict_frames(model,data,"val",device)
-        score=float(procedure_metrics(val,n_classes).macro_f1.mean())
-        history.append({"epoch":epoch,"train_weighted_loss":total/seen,"validation_macro_f1":score})
-        if score>best:
-            best=score
-            tmp=checkpoint.with_suffix(".tmp")
-            torch.save({"kind":kind,"causal":causal,"n_classes":n_classes,
-                        "epoch":epoch,"state_dict":model.state_dict()},tmp)
-            tmp.replace(checkpoint)
-    return pd.DataFrame(history)
+        for x,v,t,y,_ in batches(data,"train",cfg.get("batch",4),seed=seed+epoch):
+            x,v,t,y=(a.to(device) for a in (x,v,t,y))
+            n=count(y,v);total+=update(lambda:objective(x,v,t,y))*n;seen+=n
+        return total/seen
+    def evaluate(split):
+        total=seen=0
+        for x,v,t,y,_ in batches(data,split,cfg.get("batch",4),seed=seed):
+            x,v,t,y=(a.to(device) for a in (x,v,t,y));n=count(y,v)
+            total+=float(objective(x,v,t,y))*n;seen+=n
+        scores=procedure_metrics(predict_frames(model,data,split,device),n_classes)
+        return total/seen,{n:float(scores[n].mean()) for n in names}
+    def preview(m,epoch):
+        i=int(np.flatnonzero(data["split"]=="val")[0]);j=int(np.flatnonzero(data["valid"][i])[0])
+        x=torch.from_numpy(data["images"][i:i+1]).float().to(device)
+        v=torch.from_numpy(data["valid"][i:i+1]).to(device)
+        t=torch.from_numpy(np.nan_to_num(data["time_s"][i:i+1])).float().to(device)
+        m.eval()
+        with torch.no_grad():p=int(m(x,v,t)[0][0,j].argmax())
+        preview_panels([x[0,j,0].cpu()],["Validation frame"],f"{kind} | epoch {epoch} | reference {data['phase'][i,j]}, prediction {p}",
+            output_dir/f"{Path(checkpoint).stem}_preview_{epoch:03d}.png" if output_dir is not None else None)
+    # Only development arrays enter the checkpoint identity.
+    keep=data["split"]!="test"
+    identity={k:fingerprint(v[keep]) for k,v in data.items() if isinstance(v,np.ndarray) and v.ndim and len(v)==len(keep)}
+    hist=train_task(model,opt,device,checkpoint,cfg,epochs=epochs,seed=seed,identity=dict(data=identity,kind=kind,causal=causal,classes=n_classes),
+        names=names,monitor="macro_f1",mode="max",train_epoch=train_epoch,evaluate=evaluate,preview=preview,
+        best_metadata=dict(kind=kind,causal=causal,n_classes=n_classes,model_kwargs=cfg.get("model_kwargs",{})))
+    return hist.assign(train_weighted_loss=hist.train_loss,validation_macro_f1=hist.val_macro_f1)
 
 def restore_phase(checkpoint,device):
     obj=torch.load(checkpoint,map_location="cpu",weights_only=True)
-    model=VideoPhaseModel(obj["kind"],obj["n_classes"],obj["causal"])
+    model=VideoPhaseModel(obj["kind"],obj["n_classes"],obj["causal"],**obj.get("model_kwargs",{}))
     model.load_state_dict(obj["state_dict"])
     return model.to(device).eval()
 
@@ -308,3 +310,4 @@ def check_causality(model,x,valid,times,cut):
     new_times[:,cut:]+=11.
     changed=model(altered,valid,new_times)[0][:,:cut]
     return float((original-changed).abs().max())
+
