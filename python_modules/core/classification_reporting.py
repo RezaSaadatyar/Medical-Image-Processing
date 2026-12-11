@@ -26,13 +26,22 @@ def plot_input_samples(images, labels, class_names, *, num_samples=8, seed=17, t
     return fig
 
 
+def fixed_sample_indices(count, num_samples=8, seed=17):
+    """Choose the same distinct observations for every preview of a split."""
+    if count < 1 or num_samples < 1:
+        raise ValueError("Choose at least one preview sample from a nonempty split.")
+    return np.random.default_rng(seed).choice(count, min(num_samples, count), replace=False)
+
+
 def classification_preview(dataset, images, labels, class_names, *, device, num_samples=8,
-                           seed=17, title="Validation", output_dir=None, tag="classification"):
+                           seed=17, title="Validation", output_dir=None, tag="classification",
+                           sample_indices=None, plot_options=None):
     """Fixed development samples for raw-image and feature-based models."""
     import torch
     if len(dataset) != len(labels) or len(images) != len(labels) or num_samples < 1:
         raise ValueError("Preview dataset must align with raw images.")
-    ids = np.random.default_rng(seed).choice(len(labels), min(num_samples,len(labels)), replace=False)
+    ids = (fixed_sample_indices(len(labels), num_samples, seed)
+           if sample_indices is None else sample_indices)
     # Fixed preprocessing, no loader RNG consumption.
     fixed = torch.stack([dataset[int(i)][0] for i in ids])
     def preview(model, epoch):
@@ -44,7 +53,8 @@ def classification_preview(dataset, images, labels, class_names, *, device, num_
         finally:
             model.train(previous)
         fig = plot_classification_predictions(images[ids], np.asarray(labels)[ids], logits,
-            class_names, num_samples=len(ids), seed=seed, title=f"{title} | Epoch {epoch}")
+            class_names, num_samples=len(ids), seed=seed, title=f"{title} | Epoch {epoch}",
+            **(plot_options or {}))
         if output_dir is not None:
             from .training_config import preview_path
             directory = Path(output_dir)
@@ -57,15 +67,27 @@ def classification_preview(dataset, images, labels, class_names, *, device, num_
 
 def report_classification_fit(history, table, images, labels, class_names, *,
                               logit_columns, num_samples=8, seed=17, title=None,
-                              output_dir=None, prefix=None, save_examples=False):
+                              output_dir=None, prefix=None, save_examples=False,
+                              history_options=None, prediction_options=None,
+                              sample_indices=None, prediction_title=None, show_examples=True):
     """Plot every recorded metric and actual aligned selected-model predictions."""
-    fig = plot_history(history, title=title)
+    fig = plot_history(history, title=title, **(history_options or {}))
     if output_dir is not None and prefix is not None:
         fig.savefig(Path(output_dir) / f"{prefix}_history.png", dpi=160, bbox_inches="tight")
     plt.show()
     plt.close(fig)
-    fig = plot_classification_predictions(images, labels, table[logit_columns], class_names,
-                                         num_samples=num_samples, seed=seed, title=title)
+    if not show_examples:
+        return
+    logits = table[logit_columns].to_numpy()
+    if sample_indices is not None:
+        images, labels, logits = (
+            np.asarray(values)[sample_indices] for values in (images, labels, logits)
+        )
+        num_samples = len(sample_indices)
+    fig = plot_classification_predictions(
+        images, labels, logits, class_names, num_samples=num_samples, seed=seed,
+        title=title if prediction_title is None else prediction_title,
+        **(prediction_options or {}))
     # Medical image examples stay in the notebook unless explicitly enabled.
     if save_examples and output_dir is not None and prefix is not None:
         fig.savefig(Path(output_dir) / f"{prefix}_predictions.png", dpi=160)

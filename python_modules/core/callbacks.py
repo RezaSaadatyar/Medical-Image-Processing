@@ -150,12 +150,14 @@ class CSVLogger(Callback):
 
 
 class PredictionVisualizer(Callback):
-    """Call a supplied fixed-development-sample preview before and during training."""
-    def __init__(self, preview, every_n_epochs=1):
+    """Show fixed development samples during training."""
+    def __init__(self, preview, every_n_epochs=1, *, first_epoch_only=False):
         if every_n_epochs < 1:
             raise ValueError("every_n_epochs must be positive.")
         self.preview, self.interval = preview, every_n_epochs
+        self.first_epoch_only = first_epoch_only
 
+    # The display mode does not change the state needed to resume training.
     def configuration(self): return {"interval": self.interval}
 
     def _show(self, model, epoch):
@@ -168,8 +170,11 @@ class PredictionVisualizer(Callback):
                 module.training = training
 
     def on_fit_ready(self, trainer):
-        self._show(trainer.model, len(trainer.history))
+        if not self.first_epoch_only:
+            self._show(trainer.model, len(trainer.history))
 
     def on_epoch_end(self, trainer, logs):
-        if logs["epoch"] % self.interval == 0:
-            self._show(trainer.model, logs["epoch"])
+        epoch = logs["epoch"]
+        show = epoch == 1 if self.first_epoch_only else epoch % self.interval == 0
+        if show:
+            self._show(trainer.model, epoch)

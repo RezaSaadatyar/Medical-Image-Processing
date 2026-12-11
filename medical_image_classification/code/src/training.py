@@ -3,7 +3,7 @@
 
 import random
 from uuid import uuid4
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from hashlib import sha256
 import numpy as np
 import pandas as pd
@@ -18,7 +18,7 @@ from python_modules.core.callbacks import (ModelCheckpoint, EarlyStopping, Reduc
     CSVLogger, PredictionVisualizer)
 from python_modules.core.checkpoint import atomic_torch_save, experiment_signature
 from python_modules.metrics.classification import classification_metrics
-from evaluation import metrics, prediction_table
+from evaluation import LOGIT_COLS, metrics, prediction_table, reconcile
 
 # ===================== 01. Reproducibility and Inference =====================
 def seed_everything(seed=SEED):
@@ -59,7 +59,7 @@ def feature_loader(dataset, batch, shuffle=False):
 def fit_model(name, model, train_loader, val_loader, device, checkpoint,
               *, cnn_fit_id=None, options=None, run_settings=None,
               architecture=None, dataset_signature=None, output_dir=None,
-              preview=None, loss=None, optimizer=None):
+              preview=None, loss=None, optimizer=None, preview_first_epoch_only=False):
     """Adapt the shared Trainer to the fixed PathMNIST contract.
 
     Custom objectives/optimizers and scientific changes must be exploratory.
@@ -100,7 +100,8 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint,
     if options.csv_logger and output_dir is not None:
         callbacks.append(CSVLogger(output_dir / f"{name}_epoch_log.csv"))
     if options.preview and preview is not None:
-        callbacks.append(PredictionVisualizer(preview, options.preview_every))
+        callbacks.append(PredictionVisualizer(
+            preview, options.preview_every, first_epoch_only=preview_first_epoch_only))
 
     def frozen_mode(net):
         net.eval()
@@ -142,12 +143,67 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint,
             "run_settings": run_settings, "architecture": architecture, "options": asdict(options),
             "signature": signature}}
     best_epoch = best.best_epoch if best is not None else int(history.epoch.iloc[-1])
+    history.attrs["selected_epoch"] = best_epoch
     fit_id = sha256(f"{trainer.run_id}:{best_epoch}".encode()).hexdigest()
     atomic_torch_save({"state_dict": {k: v.detach().cpu().clone() for k,v in model.state_dict().items()},
         "recipe": cfg, "best_epoch": best_epoch, "fit_id": fit_id,
         "cnn_fit_id": cnn_fit_id}, checkpoint)
     ids, y, z = predict(model, val_loader, device)
     return history, prediction_table(name, "val", ids, y, z, fit_id=fit_id)
+
+
+def run_image_experiment(name, model_factory, training_data, validation_data, *,
+                         device, output_dir, checkpoint_dir, dataset_signature, options,
+                         settings=None, model_options=None, loss_factory=None,
+                         optimizer_factory=None, title=None, report_prefix=None,
+                         history_plot=None, prediction_plot=None, resume_from=None):
+    """Run one image classifier and report its first epoch and selected checkpoint."""
+    from data_loader import class_names, make_loader
+    from python_modules.core.classification_reporting import (
+        classification_preview, fixed_sample_indices, report_classification_fit,
+    )
+
+    title = name if title is None else title
+    settings = SETTINGS[name] if settings is None else settings
+    if resume_from is not None:
+        options = replace(options, resume_training=True, resume_from=resume_from)
+    train_source, train_labels = training_data
+    val_source, val_labels = validation_data
+    seed_everything()
+    train_loader = make_loader(
+        train_source, train_labels, settings["size"], settings["batch"],
+        shuffle=True, augment=True)
+    val_loader = make_loader(val_source, val_labels, settings["size"], settings["batch"])
+    model = model_factory(**(model_options or {})).to(device)
+
+    labels = class_names()
+    plot_options = {**(prediction_plot or {}), "balance_examples": False}
+    sample_indices = preview = None
+    if options.preview:
+        sample_indices = fixed_sample_indices(
+            len(val_labels), options.preview_samples, options.preview_seed)
+        preview = classification_preview(
+            val_loader.dataset, val_source.imgs, val_labels, labels, device=device,
+            num_samples=options.preview_samples, seed=options.preview_seed,
+            title=title, output_dir=options.preview_dir, tag=name,
+            sample_indices=sample_indices, plot_options=plot_options)
+
+    history, predictions = fit_model(
+        name, model, train_loader, val_loader, device, checkpoint_dir / f"{name}.pt",
+        options=options, run_settings=settings, architecture=model_options or None,
+        dataset_signature=dataset_signature, output_dir=output_dir, preview=preview,
+        loss=loss_factory() if loss_factory else None,
+        optimizer=optimizer_factory(model.parameters()) if optimizer_factory else None,
+        preview_first_epoch_only=True)
+    predictions = reconcile(predictions, val_labels, "val")
+    epoch = history.attrs["selected_epoch"]
+    report_classification_fit(
+        history, predictions, val_source.imgs, val_labels, labels,
+        logit_columns=LOGIT_COLS, title=title, output_dir=output_dir,
+        prefix=report_prefix, history_options=history_plot, prediction_options=plot_options,
+        sample_indices=sample_indices, prediction_title=f"{title} | Selected model · Epoch {epoch}",
+        show_examples=options.preview)
+    return history, predictions
 
 
 def _read_checkpoint(name, checkpoint):

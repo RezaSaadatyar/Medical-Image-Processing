@@ -4,7 +4,8 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 
-def plot_history(history, *, columns=2, figsize_per_axis=(5, 3), title=None):
+def plot_history(history, *, columns=2, figsize_per_axis=(5, 3), title=None,
+                 metric_labels=None, shared_labels=False):
     """Plot all recorded train metrics and their matching validation columns."""
     table = pd.DataFrame(history)
     if columns < 1 or "epoch" not in table or table.empty:
@@ -14,20 +15,36 @@ def plot_history(history, *, columns=2, figsize_per_axis=(5, 3), title=None):
         raise ValueError("No training metrics to plot.")
     cols = min(columns, len(names))
     rows = ceil(len(names) / cols)
+    metric_labels = {} if metric_labels is None else metric_labels
     fig, axes = plt.subplots(rows, cols, squeeze=False,
+                             sharex=shared_labels,
                              figsize=(cols * figsize_per_axis[0], rows * figsize_per_axis[1]))
-    for ax, name in zip(axes.flat, names):
+    legend = {}
+    for i, name in enumerate(names):
+        ax = axes.flat[i]
         for prefix, label in (("train_", "Training"), ("val_", "Validation")):
             if prefix + name in table:
-                ax.plot(table.epoch, table[prefix + name], marker="o", label=label)
-        ax.set(xlabel="Epoch", ylabel=name.replace("_", " ").title())
+                line, = ax.plot(table.epoch, table[prefix + name], marker="o", label=label)
+                legend.setdefault(label, line)
+        ax.set_ylabel(metric_labels.get(name, name.replace("_", " ").title()))
         ax.grid(alpha=.2)
-        ax.legend()
+        if shared_labels:
+            ax.tick_params(labelbottom=i + cols >= len(names))
+        else:
+            ax.set_xlabel("Epoch")
+            ax.legend()
     for ax in list(axes.flat)[len(names):]:
         ax.set_visible(False)
     if title:
         fig.suptitle(title)
-    fig.tight_layout()
+    if shared_labels:
+        fig.legend(list(legend.values()), list(legend), loc="upper center",
+                   bbox_to_anchor=(.5, .95 if title else 1), ncol=len(legend),
+                   frameon=False)
+        fig.supxlabel("Epoch")
+        fig.tight_layout(rect=(0, .025, 1, .88 if title else .93))
+    else:
+        fig.tight_layout()
     return fig
 
 
