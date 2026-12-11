@@ -6,7 +6,7 @@
 
 *Figure 1. Independent source and reference tasks support a learning progression from microscopy to tissue representations, spectral and volumetric imaging, and governed feature export. All panels are conceptual, not experimental measurements.*
 
-**Status:** Initial implementation; full Colab execution and experimental evidence pending. See [Research methods and evidence](RESEARCH_METHODS_AND_EVIDENCE.md) for mathematical definitions, protocols, limitations and handoff contracts.
+**Status:** Configurable, resumable refactoring of all seven notebooks; full Colab execution and experimental evidence pending. See [Research methods and evidence](RESEARCH_METHODS_AND_EVIDENCE.md) for mathematical definitions, protocols, limitations and handoff contracts.
 
 ## 1. Dataset and Experimental Protocol
 
@@ -32,7 +32,31 @@ The learning order is not a mandatory shared-data chain. Stage 02 consumes Stage
 
 ## 3. Main Results
 
-No full notebook run, completed training experiment, real-data evaluation or clinical validation is recorded for this V9 implementation. Numerical tables, charts and conclusions will be generated and reviewed after execution. The conceptual figures do not show measured performance. A focused offline check compiled the six newly developed Python modules and passed fourteen small tests of numerical and model interfaces. These do not validate full notebook execution or third-party runtime branches.
+No full notebook run, completed training experiment, real-data evaluation or clinical validation is recorded for this V9 implementation. Numerical tables, charts and conclusions will be generated and reviewed after execution. The conceptual figures do not show measured performance. The previous V9 implementation reported focused offline checks. The current refactoring has not executed notebooks, models or tests; the prior checks do not validate the updated code.
+
+## Configurable training and evaluation
+
+Each notebook has an editable experiment configuration near its setup cell. The learned stages (03, 04, 05 and 07) use the shared `python_modules/core` epoch-session infrastructure via `code/src/pathology_fit.py`. Classical estimators and scientific solvers retain their own task-specific protocols, rather than manufacturing artificial training epochs.
+
+- Configure model depth, width, dropout, normalization (where applicable), transformer heads, radial channels, MIL pooling and graph architecture independently of the training loop.
+- Configure optimizer and learning rate, binary BCE/focal objective, composite instance objective weights, selected metrics, callbacks, early stopping, plateau learning-rate reduction, mixed precision and gradient clipping. The binary validation AP selection rule and instance validation loss selection remain the default scientific comparison criteria.
+- Epoch logs and history plots show training and validation loss and enabled metrics. Development previews show fixed validation inputs and predictions, not test-based model selection. Classification thresholds are chosen using validation predictions, then held fixed for test. Instance foreground Dice/IoU are not substitutes for object-level PQ, AJI+ and detection metrics.
+- For example, in Notebook 04, edit the configuration before running:
+
+```python
+ENCODER_OPTIONS["cnn"].update(depth=3, width=32, normalization="batch", dropout=0.15)
+TRAINING_OVERRIDES["04_patch_cnn"] = dict(
+    epochs=20, lr=0.0005, batch_size=16,
+    metrics=["accuracy", "f1", "sensitivity", "precision", "auroc"],
+    early_stopping={"patience": 5},
+    reduce_lr={"patience": 2, "factor": 0.5},
+    checkpoint_every=1, checkpoint_keep=2,
+)
+```
+
+- To continue a compatible interrupted run, enable `resume_training=True` in that model's options and keep its trusted local checkpoint. Epoch-boundary state includes model, optimizer, scaler, callback states, history, random streams, and best-model selection. A changed identity is rejected; a checkpoint is not interchangeable across incompatible architectures or data. A checkpoint that already stopped early stays stopped. Best-model weights are separate from the latest training state.
+- Local training checkpoints and completed estimator caches use `MEDICAL_IMAGE_CACHE/mip10_refactored` (default base `/content/medical_image_cache`). Optional WILDS checkpoints remain inside that branch's private cache. Keep this storage persistent to resume across sessions. `RESUME_ESTIMATORS=True` restores a compatible completed classical estimator; interrupted batch solvers do not have epoch-level resume. Only load trusted local checkpoint/joblib files.
+- Stage 04 now exports `04_architectures.json` with the encoder/MIL configurations so Stage 07 can reconstruct the matching models. Regenerate Stage 04 outputs with this version before running Stage 07; old outputs without that file are not compatible. The optional real-data branches remain opt-in and private images, weights and patient-linked artifacts must not be publicly exported.
 
 ## 4. Running and Reviewing the Study
 
@@ -67,3 +91,4 @@ This study owns image-side geometry, representations, QC and uncertainty. MMAI06
 **Sources and further reading:** [CAMELYON17 data](https://camelyon17.grand-challenge.org/Data/), [Bándi et al., CAMELYON17](https://doi.org/10.1109/TMI.2018.2867350), [WILDS benchmark](https://proceedings.mlr.press/v139/koh21a.html), [WILDS dataset implementation](https://github.com/p-lambda/wilds/blob/main/wilds/datasets/camelyon17_dataset.py), [WILDS download guidance](https://wilds.stanford.edu/get_started/), [author archive mirror](https://huggingface.co/datasets/pangwei/wilds-camelyon17), [OpenSlide Python API](https://openslide.org/api/python/), [Aperio test files](https://openslide.cs.cmu.edu/download/openslide-testdata/Aperio/), [Reinhard et al., Colour Transfer](https://doi.org/10.1109/38.946629), [Macenko et al.](https://doi.org/10.1109/ISBI.2009.5193250), [ResNet](https://arxiv.org/abs/1512.03385), [Attention-based Deep Multiple Instance Learning](https://proceedings.mlr.press/v80/ilse18a.html), and [Deep Sets](https://arxiv.org/abs/1703.06114). CAMELYON17-WILDS is released under CC0. Cite the original data and benchmark; the repository code licence is distinct from third-party data, software and model terms.
 
 Additional source guidance: [Cellpose](https://github.com/MouseLand/cellpose), [StarDist](https://github.com/stardist/stardist), [UNI model card](https://huggingface.co/MahmoodLab/UNI), [CONCH model card](https://huggingface.co/MahmoodLab/CONCH), [EMPIAR](https://www.ebi.ac.uk/empiar/), [CryoET Data Portal](https://cryoetdataportal.czscience.com/). These are reference or candidate resources; access to a particular dataset, checkpoint or matched cohort is not asserted.
+

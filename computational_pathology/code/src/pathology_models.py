@@ -24,16 +24,21 @@ def encoder_input(images,device):
     return (x-mean)/std
 
 class PatchCNN(nn.Module):
-    def __init__(self):
+    def __init__(self,widths=(16,32,64),normalization="group",dropout=0.):
         super().__init__()
+        if not widths or min(widths)<1 or not 0<=dropout<1 or normalization not in ("group","batch","none"):raise ValueError("Invalid patch architecture")
+        from math import gcd
         layers=[]
         cin=3
-        for width in (16,32,64):
-            layers.extend([nn.Conv2d(cin,width,3,stride=2,padding=1),
-                           nn.GroupNorm(4,width),nn.ReLU()])
+        for width in widths:
+            layers.append(nn.Conv2d(cin,width,3,stride=2,padding=1))
+            if normalization=="group":layers.append(nn.GroupNorm(gcd(4,width),width))
+            if normalization=="batch":layers.append(nn.BatchNorm2d(width))
+            layers.append(nn.ReLU())
+            if dropout:layers.append(nn.Dropout2d(dropout))
             cin=width
         self.net=nn.Sequential(*layers,nn.AdaptiveAvgPool2d(1),
-                               nn.Flatten(),nn.Linear(64,1))
+                               nn.Flatten(),nn.Linear(cin,1))
 
     def forward(self,x):
         return self.net(x).squeeze(-1)
@@ -41,21 +46,22 @@ class PatchCNN(nn.Module):
 # ============= 02. Bag Models with Shared Feature Representation =============
 class BagModel(nn.Module):
     """All candidates receive the same fixed 512-D embeddings."""
-    def __init__(self,name):
+    def __init__(self,name,width=64,attention_width=32,heads=4,depth=2,dropout=0.):
         super().__init__()
         if name not in BAG_MODELS:
             raise ValueError(name)
         self.name=name
-        self.embed=nn.Sequential(nn.Linear(512,64),nn.LayerNorm(64),nn.ReLU())
+        if min(width,attention_width,heads,depth)<1 or not 0<=dropout<1 or (name=="attention_mil" and width%heads):raise ValueError("Invalid bag architecture")
+        self.embed=nn.Sequential(nn.Linear(512,width),nn.LayerNorm(width),nn.ReLU(),nn.Dropout(dropout))
         if name=="gated_mil":
-            self.v=nn.Linear(64,32)
-            self.u=nn.Linear(64,32)
-            self.w=nn.Linear(32,1)
+            self.v=nn.Linear(width,attention_width)
+            self.u=nn.Linear(width,attention_width)
+            self.w=nn.Linear(attention_width,1)
         if name=="attention_mil":
-            layer=nn.TransformerEncoderLayer(64,4,128,dropout=0.,
+            layer=nn.TransformerEncoderLayer(width,heads,width*2,dropout=dropout,
                                              batch_first=True,norm_first=True)
-            self.encoder=nn.TransformerEncoder(layer,2)
-        self.head=nn.Linear(64,1)
+            self.encoder=nn.TransformerEncoder(layer,depth)
+        self.head=nn.Linear(width,1)
 
     def forward(self,x,return_weights=False):
         z=self.embed(x)
@@ -73,3 +79,4 @@ class BagModel(nn.Module):
             pooled=self.encoder(z).mean(1)
         logits=self.head(pooled).squeeze(-1)
         return (logits,weights) if return_weights else logits
+

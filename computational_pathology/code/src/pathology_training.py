@@ -50,11 +50,12 @@ def records(reference,name,scores):
     return result
 
 # ============ 02. Classical and Frozen Transfer Patch Classifiers ============
-def fit_linear(name,cache,train,features):
+def fit_linear(name,cache,train,features,*,options=None,resume=False):
+    from pathology_fit import completed_fit
+    cfg=dict({"max_iter":500,"class_weight":"balanced","random_state":SEED},**(options or {}))
     key={"od_logistic":"od","resnet18_raw":"raw","resnet18_stain":"stain"}[name]
-    model=make_pipeline(StandardScaler(),LogisticRegression(
-        max_iter=500,class_weight="balanced",random_state=SEED))
-    model.fit(features[key],train.tumor)
+    model=completed_fit(cache/"checkpoints"/f"{name}_completed.joblib",cfg,(features[key],train.tumor.to_numpy()),
+        lambda:make_pipeline(StandardScaler(),LogisticRegression(**cfg)).fit(features[key],train.tumor),resume=resume)
     joblib.dump({"protocol":protocol(),"model":model},cache/"checkpoints"/f"{name}.joblib")
 
 def score_linear(name,cache,table,features):
@@ -78,56 +79,41 @@ def predict(model,dataset,device,bag):
         parts.append(torch.sigmoid(model(model_input(x,device,bag))).cpu().numpy())
     return np.concatenate(parts)
 
-def fit_neural(name,cache,training,validation,y_train,y_val,device,bag=False):
-    seed_everything()
-    model=(BagModel(name) if bag else PatchCNN()).to(device)
-    optimiser=torch.optim.AdamW(model.parameters(),lr=1e-3,weight_decay=1e-4)
+def fit_neural(name,cache,training,validation,y_train,y_val,device,bag=False,*,options=None):
+    from pathology_fit import train_binary,history_plot
+    from core.checkpoint import atomic_torch_save
+    seed_everything();cfg=dict(options or {});model_options=cfg.get("model_kwargs",{})
+    model=(BagModel(name,**model_options) if bag else PatchCNN(**model_options)).to(device)
     y_train=np.asarray(y_train)
-    if set(y_train)!={0,1}:
-        raise ValueError("Both classes required in Training.")
-    ratio=(y_train==0).sum()/(y_train==1).sum()
-    criterion=nn.BCEWithLogitsLoss(pos_weight=torch.tensor(ratio,dtype=torch.float32,device=device))
-    train_loader=loader(training,32,shuffle=True)
-    history=[]
-    best=-np.inf
-    checkpoint=cache/"checkpoints"/f"{name}.pt"
-    for epoch in range(1,EPOCHS+1):
-        model.train()
-        started=perf_counter()
-        total,n=0.,0
-        for x,y in train_loader:
-            optimiser.zero_grad(set_to_none=True)
-            loss=criterion(model(model_input(x,device,bag)),y.float().to(device))
-            if not torch.isfinite(loss):
-                raise ValueError("Non-finite loss.")
-            loss.backward()
-            nn.utils.clip_grad_norm_(model.parameters(),1.)
-            optimiser.step()
-            total+=loss.item()*len(y)
-            n+=len(y)
-        if str(device).startswith("cuda"):
-            torch.cuda.synchronize(device)
-        elapsed=perf_counter()-started
-        ap=average_precision_score(y_val,predict(model,validation,device,bag))
-        history.append({"model":name,"epoch":epoch,"training_loss":total/n,
-                        "validation_ap":ap,"training_seconds":elapsed})
-        print(name,epoch,"Validation AP:",round(ap,4))
-        if ap>best:
-            best=ap
-            temp=checkpoint.with_suffix(".tmp")
-            torch.save({"model":name,"protocol":protocol(),"epoch":epoch,
-                        "state_dict":model.state_dict()},temp)
-            temp.replace(checkpoint)
-    del model,optimiser
-    if str(device).startswith("cuda"):
-        torch.cuda.empty_cache()
-    return pd.DataFrame(history)
+    if set(y_train)!={0,1}:raise ValueError("Both classes required in Training.")
+    cfg.setdefault("pos_weight",float((y_train==0).sum()/(y_train==1).sum()))
+    cfg.setdefault("optimizer_kwargs",{"weight_decay":1e-4});cfg.setdefault("gradient_clip",1.)
+    batch=cfg.get("batch_size",32)
+    tr=loader(training,batch,shuffle=True);va=loader(validation,batch)
+    # Hash ordered independent identities; raw patch bytes are checked without exporting images.
+    def identity(dataset):
+        if isinstance(dataset,TensorDataset):return list(dataset.tensors)
+        from hashlib import sha256
+        return [dataset.table[["patch_id","patient","tumor"]].to_dict("records"),[
+            sha256((dataset.cache/"patches"/str(k)).read_bytes()).hexdigest() for k in dataset.table.patch_id],dataset.condition]
+    checkpoint=cache/"checkpoints"/f"{name}_latest.pt"
+    private=cache/"checkpoints"/"private_training";private.mkdir(parents=True,exist_ok=True)
+    hist=train_binary(model,tr,va,lambda m,a:m(a[0]),device,epochs=EPOCHS,options=cfg,checkpoint=checkpoint,
+        output_dir=None,tag=name,identity=[identity(training),identity(validation),protocol()],
+        adapter=lambda x,y:([model_input(x,device,bag)],y))
+    selected=hist[-1]["selected_epoch"]
+    atomic_torch_save({"model":name,"protocol":protocol(),"epoch":selected,"model_kwargs":model_options,
+        "state_dict":{k:v.detach().cpu() for k,v in model.state_dict().items()}},cache/"checkpoints"/f"{name}.pt")
+    # No patient-image previews or model checkpoints enter the public output ZIP.
+    frame=pd.DataFrame([dict(model=name,**r) for r in hist]);frame.to_csv(private/f"{name}_history.csv",index=False)
+    return frame
 
 def restore(name,cache,device):
     saved=torch.load(cache/"checkpoints"/f"{name}.pt",map_location="cpu",weights_only=True)
     if saved["protocol"]!=protocol() or saved["model"]!=name:
         raise ValueError("Checkpoint protocol mismatch.")
-    model=(BagModel(name) if name in BAG_MODELS else PatchCNN())
+    kwargs=saved.get("model_kwargs",{})
+    model=(BagModel(name,**kwargs) if name in BAG_MODELS else PatchCNN(**kwargs))
     model.load_state_dict(saved["state_dict"])
     return model.to(device).eval()
 
@@ -146,3 +132,4 @@ def score_bag(name,cache,table,features,device):
     model=restore(name,cache,device)
     values=predict(model,bag_dataset(table,features),device,True)
     return records(bag_reference(table),name,values)
+

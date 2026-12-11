@@ -9,14 +9,28 @@ from torch.nn import functional as F
 
 # =============== 01. Instance Separation and Radial Prediction ===============
 
+def conv_block(cin,cout,normalization="none",dropout=0.,stride=1):
+    if min(cin,cout)<1 or not 0<=dropout<1 or normalization not in ("none","batch","group"):
+        raise ValueError("Invalid convolutional configuration")
+    layers=[nn.Conv2d(cin,cout,3,padding=1,stride=stride)]
+    if normalization=="batch":layers.append(nn.BatchNorm2d(cout))
+    if normalization=="group":layers.append(nn.GroupNorm(1,cout))
+    layers.append(nn.ReLU())
+    if dropout:layers.append(nn.Dropout2d(dropout))
+    return layers
+
+
 class InstanceNet(nn.Module):
     """Compact encoder-decoder with foreground, distance and radial channels."""
-    def __init__(self, rays=16):
+    def __init__(self,rays=16,width=16,depth=2,low_width=32,normalization="none",dropout=0.):
         super().__init__()
-        self.enc=nn.Sequential(nn.Conv2d(1,16,3,padding=1),nn.ReLU(),
-                               nn.Conv2d(16,16,3,padding=1),nn.ReLU())
-        self.low=nn.Sequential(nn.MaxPool2d(2),nn.Conv2d(16,32,3,padding=1),nn.ReLU())
-        self.head=nn.Conv2d(48,2+rays,1)
+        if min(rays,width,depth,low_width)<1:raise ValueError("Invalid architecture")
+        layers=[];cin=1
+        for _ in range(depth):
+            layers+=conv_block(cin,width,normalization,dropout);cin=width
+        self.enc=nn.Sequential(*layers)
+        self.low=nn.Sequential(nn.MaxPool2d(2),*conv_block(width,low_width,normalization,dropout))
+        self.head=nn.Conv2d(width+low_width,2+rays,1)
 
     def forward(self,x):
         high=self.enc(x)
@@ -26,34 +40,39 @@ class InstanceNet(nn.Module):
         return y[:,0],F.softplus(y[:,1]),F.softplus(y[:,2:])
 
 
-def instance_loss(outputs, foreground, distance, radial):
+def instance_loss(outputs,foreground,distance,radial,*,foreground_weight=1.,distance_weight=1.,radial_weight=.1):
+    if min(foreground_weight,distance_weight,radial_weight)<0 or not foreground_weight+distance_weight+radial_weight:raise ValueError("Invalid objective weights")
     logits,d,r=outputs
     mask=foreground.bool()
-    loss=F.binary_cross_entropy_with_logits(logits,foreground.float())
+    loss=foreground_weight*F.binary_cross_entropy_with_logits(logits,foreground.float())
     if mask.any():
-        loss=loss+F.smooth_l1_loss(d[mask],distance[mask])
+        loss=loss+distance_weight*F.smooth_l1_loss(d[mask],distance[mask])
         radial_mask=mask[:,None].expand_as(r)
-        loss=loss+.1*F.smooth_l1_loss(r[radial_mask],radial[radial_mask])
+        loss=loss+radial_weight*F.smooth_l1_loss(r[radial_mask],radial[radial_mask])
     return loss
 
 
 # ================ 02. Patch Encoders and Variable-length Bags ================
 
 class TinyPatchEncoder(nn.Module):
-    def __init__(self, kind="cnn", dim=32):
-        super().__init__()
-        self.kind=kind
+    def __init__(self,kind="cnn",dim=32,width=16,depth=2,normalization="none",dropout=0.,heads=4,patch_size=8):
+        super().__init__();self.kind=kind;self.dim=dim
+        if min(dim,width,depth)<1 or not 0<=dropout<1:raise ValueError("Invalid encoder configuration")
         if kind=="cnn":
-            self.model=nn.Sequential(nn.Conv2d(3,16,3,padding=1),nn.ReLU(),
-                                     nn.MaxPool2d(2),nn.Conv2d(16,dim,3,padding=1),
-                                     nn.ReLU(),nn.AdaptiveAvgPool2d(1),nn.Flatten())
+            layers=[];cin=3
+            for i in range(depth):
+                out=dim if i==depth-1 else width
+                layers+=conv_block(cin,out,normalization,dropout)
+                if i==0 and depth>1:layers.append(nn.MaxPool2d(2))
+                cin=out
+            self.model=nn.Sequential(*layers,nn.AdaptiveAvgPool2d(1),nn.Flatten())
         elif kind=="vit":
-            self.patch=nn.Conv2d(3,dim,8,stride=8)
-            self.position=nn.Parameter(torch.zeros(1,16,dim))
-            layer=nn.TransformerEncoderLayer(dim,4,dim*2,batch_first=True,dropout=0.)
-            self.model=nn.TransformerEncoder(layer,2)
-        else:
-            raise ValueError(kind)
+            if normalization!="none" or heads<1 or dim%heads or patch_size<1 or 32%patch_size:raise ValueError("ViT requires divisible heads and 32px patch grid; LayerNorm is intrinsic")
+            self.patch=nn.Conv2d(3,dim,patch_size,stride=patch_size)
+            self.position=nn.Parameter(torch.zeros(1,(32//patch_size)**2,dim))
+            layer=nn.TransformerEncoderLayer(dim,heads,dim*2,batch_first=True,dropout=dropout)
+            self.model=nn.TransformerEncoder(layer,depth)
+        else:raise ValueError(kind)
 
     def forward(self,x):
         if self.kind=="cnn":
@@ -65,14 +84,15 @@ class TinyPatchEncoder(nn.Module):
 
 
 class MaskedMIL(nn.Module):
-    def __init__(self,dim=32,mode="attention",position=False):
+    def __init__(self,dim=32,mode="attention",position=False,width=32,attention_width=16,dropout=0.):
         super().__init__()
         if mode not in ("mean","max","attention"):
             raise ValueError(mode)
         self.mode,self.position=mode,position
-        self.project=nn.Linear(dim+2 if position else dim,32)
-        self.attention=nn.Sequential(nn.Linear(32,16),nn.Tanh(),nn.Linear(16,1))
-        self.head=nn.Linear(32,1)
+        if min(dim,width,attention_width)<1 or not 0<=dropout<1:raise ValueError("Invalid MIL architecture")
+        self.project=nn.Linear(dim+2 if position else dim,width)
+        self.attention=nn.Sequential(nn.Linear(width,attention_width),nn.Tanh(),nn.Linear(attention_width,1))
+        self.dropout=nn.Dropout(dropout);self.head=nn.Linear(width,1)
 
     def forward(self,z,mask,xy=None):
         if mask.shape!=z.shape[:2] or not mask.any(1).all():
@@ -81,7 +101,7 @@ class MaskedMIL(nn.Module):
             if xy is None or xy.shape!=(*z.shape[:2],2):
                 raise ValueError("Position-aware bag requires normalised x/y.")
             z=torch.cat([z,xy],dim=-1)
-        z=torch.tanh(self.project(z))
+        z=self.dropout(torch.tanh(self.project(z)))
         if self.mode=="max":
             pooled=z.masked_fill(~mask[...,None],-torch.inf).max(1).values
             weights=None
@@ -93,15 +113,21 @@ class MaskedMIL(nn.Module):
 
 
 class ImageBag(nn.Module):
-    def __init__(self,encoder,mode="attention",position=False):
+    def __init__(self,encoder,mode="attention",position=False,**kwargs):
         super().__init__()
         self.encoder=encoder
-        self.mil=MaskedMIL(mode=mode,position=position)
+        self.dim=getattr(encoder,"dim",32)
+        self.mil=MaskedMIL(dim=self.dim,mode=mode,position=position,**kwargs)
+
+    def train(self,mode=True):
+        super().train(mode)
+        if not any(p.requires_grad for p in self.encoder.parameters()):self.encoder.eval()
+        return self
 
     def forward(self,images,mask,xy):
         # Encode valid instances only; padding cannot affect feature computation.
-        z=images.new_zeros((*mask.shape,32))
-        z[mask]=self.encoder(images[mask])
+        z=images.new_zeros((*mask.shape,self.dim))
+        z[mask]=self.encoder(images[mask]).to(z.dtype)
         return self.mil(z,mask,xy)
 
 
@@ -132,15 +158,15 @@ class SparseGraphLayer(nn.Module):
 
 
 class TissueGraphNet(nn.Module):
-    def __init__(self,dim=4,attention=False):
+    def __init__(self,dim=4,attention=False,width=16,depth=2,dropout=0.,normalization="none"):
         super().__init__()
-        self.first=SparseGraphLayer(dim,16,attention)
-        self.second=SparseGraphLayer(16,16,attention)
-        self.head=nn.Linear(16,1)
-
+        if min(dim,width,depth)<1 or not 0<=dropout<1 or normalization not in ("none","layer"):raise ValueError("Invalid graph configuration")
+        self.layers=nn.ModuleList([SparseGraphLayer(dim if i==0 else width,width,attention) for i in range(depth)])
+        self.norms=nn.ModuleList([nn.LayerNorm(width) if normalization=="layer" else nn.Identity() for _ in range(depth)])
+        self.drop=nn.Dropout(dropout);self.head=nn.Linear(width,1)
     def forward(self,x,edges):
-        z=F.relu(self.first(x,edges))
-        z=F.relu(self.second(z,edges))
+        z=x
+        for layer,norm in zip(self.layers,self.norms):z=self.drop(F.relu(norm(layer(z,edges))))
         return self.head(z.mean(0)).squeeze()
 
 
@@ -174,41 +200,7 @@ def synthetic_bags(seed=17, donors=40, maximum=8):
                 target=target,split=split,donor_id=np.array([f"synthetic-bag-{i}" for i in range(donors)]))
 
 
-def train_binary(model,train_batches,val_batches,forward,device,epochs=5):
-    """Validation AP selection; no Test batches. Return best state and history."""
-    from sklearn.metrics import average_precision_score
-
-    model.to(device)
-    optimiser=torch.optim.AdamW([p for p in model.parameters() if p.requires_grad],lr=1e-3)
-    best=-np.inf
-    state=None
-    history=[]
-    for epoch in range(1,epochs+1):
-        model.train()
-        total,n=0.,0
-        for inputs,y in train_batches:
-            inputs=[x.to(device) for x in inputs]
-            y=y.float().to(device)
-            optimiser.zero_grad(set_to_none=True)
-            loss=F.binary_cross_entropy_with_logits(forward(model,inputs),y)
-            if not torch.isfinite(loss):
-                raise ValueError("Non-finite loss.")
-            loss.backward()
-            optimiser.step()
-            total+=float(loss.detach())*y.numel()
-            n+=y.numel()
-        ys,ps=[],[]
-        model.eval()
-        with torch.inference_mode():
-            for inputs,y in val_batches:
-                ps.extend(torch.sigmoid(forward(model,[x.to(device) for x in inputs])).cpu().reshape(-1).tolist())
-                ys.extend(y.reshape(-1).tolist())
-        if len(set(ys))!=2:
-            raise ValueError("Validation needs both classes.")
-        ap=average_precision_score(ys,ps)
-        history.append(dict(epoch=epoch,loss=total/n,validation_ap=ap))
-        if ap>best:
-            best=ap
-            state={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}
-    model.load_state_dict(state)
-    return history
+def train_binary(*args,**kwargs):
+    """Compatibility entry point for shared pathology training."""
+    from pathology_fit import train_binary as fit
+    return fit(*args,**kwargs)

@@ -120,3 +120,29 @@ def test_synthetic_bag_contract_and_calibration():
     assert len(np.unique(data["donor_id"])) == 10
     assert np.isclose(ece([0,1],[0,1]),0)
     assert patch_features(data["images"][0,:2]).shape[0] == 2
+
+
+
+def test_refactored_configuration_and_frozen_encoder():
+    encoder = TinyPatchEncoder("cnn", dim=24, width=12, depth=3, normalization="batch", dropout=.1)
+    for parameter in encoder.parameters():
+        parameter.requires_grad_(False)
+    model = ImageBag(encoder, width=12, attention_width=6, dropout=.1).train()
+    assert not encoder.training and model.mil.training
+    with torch.no_grad():
+        logits, _, features = model(torch.rand(2, 3, 3, 32, 32), torch.ones(2, 3, dtype=torch.bool), torch.zeros(2, 3, 2))
+    assert logits.shape == (2,) and features.shape == (2, 12)
+
+
+def test_ordered_metrics_and_completed_resume(tmp_path):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python_modules"))
+    from pathology_fit import completed_fit, select_metrics, BINARY_METRICS
+    from pathology_metrics import metrics
+    names = select_metrics(["f1", "precision"], BINARY_METRICS, ("ap",))
+    assert names == ("ap", "f1", "precision")
+    assert tuple(metrics([0, 1], [.1, .9], names=names)) == ("n", "positives", *names)
+    path = tmp_path / "classical.joblib"
+    assert completed_fit(path, {"x": 1}, [1, 2], lambda: 7) == 7
+    assert completed_fit(path, {"x": 1}, [1, 2], lambda: 8, resume=True) == 7
+    with pytest.raises(ValueError):
+        completed_fit(path, {"x": 2}, [1, 2], lambda: 8, resume=True)

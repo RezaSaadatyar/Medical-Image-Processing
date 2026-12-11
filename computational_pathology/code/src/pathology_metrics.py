@@ -8,18 +8,22 @@ from sklearn.metrics import (average_precision_score,roc_auc_score,
                              recall_score,brier_score_loss)
 
 # ============= 01. Binary Classification and Threshold Selection =============
-def metrics(y,p,threshold=.5):
+def metrics(y,p,threshold=.5,*,names=None):
     y,p=np.asarray(y,int),np.asarray(p,float)
     if y.shape!=p.shape or set(y)!={0,1} or not np.isfinite(p).all() or (
         (p<0)|(p>1)).any():
         raise ValueError("Expected complete binary labels and finite scores.")
     pred=p>=threshold
-    return {"n":len(y),"positives":int(y.sum()),"ap":average_precision_score(y,p),
-            "auroc":roc_auc_score(y,p),"balanced_accuracy":balanced_accuracy_score(y,pred),
-            "f1":f1_score(y,pred,zero_division=0),"sensitivity":recall_score(y,pred),
-            "specificity":recall_score(y,pred,pos_label=0),
-            "precision":precision_score(y,pred,zero_division=0),
-            "brier":brier_score_loss(y,p)}
+    functions={"accuracy":lambda:float((pred==y).mean()),
+        "ap":lambda:average_precision_score(y,p),"auroc":lambda:roc_auc_score(y,p),
+        "balanced_accuracy":lambda:balanced_accuracy_score(y,pred),
+        "f1":lambda:f1_score(y,pred,zero_division=0),"sensitivity":lambda:recall_score(y,pred),
+        "specificity":lambda:recall_score(y,pred,pos_label=0),
+        "precision":lambda:precision_score(y,pred,zero_division=0),"brier":lambda:brier_score_loss(y,p)}
+    selected=tuple(functions) if names is None else tuple(names)
+    if len(set(selected))!=len(selected) or set(selected)-set(functions):raise ValueError("Unknown or duplicate binary metric.")
+    return {"n":len(y),"positives":int(y.sum()),**{k:float(functions[k]()) for k in selected}}
+
 
 def threshold_on_validation(y,p):
     grid=np.arange(101,dtype=float)/100.
@@ -74,3 +78,4 @@ def paired_bootstrap(table,primary,baseline,reps=1000,seed=17):
     return {"primary":primary,"baseline":baseline,"patients":len(patients),
             "valid_replicates":len(values),"ap_difference":average_precision_score(y,a)-
              average_precision_score(y,b),"lower_95":lo,"upper_95":hi}
+
