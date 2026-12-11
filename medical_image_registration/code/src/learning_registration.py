@@ -2,6 +2,7 @@
 """Compact VoxelMorph-inspired CNN and attention-assisted dense registration."""
 
 from time import perf_counter
+from math import gcd
 
 import numpy as np
 import pandas as pd
@@ -14,6 +15,10 @@ from registration_config import (EPOCHS, LR, SMOOTH_WEIGHT, MAX_DISPLACEMENT,
                                  INVERSE_WEIGHT)
 from registration_data import load_case
 from registration_geometry import dice, warp
+from registration_reporting import metric_names, registration_metrics, average_metrics, preview_registration, file_fingerprint
+from core.epoch_session import EpochSession
+from core.callbacks import PredictionVisualizer
+from core.checkpoint import atomic_torch_save
 
 # =================== 01. Differentiable Pullback Sampling ====================
 def torch_warp(moving, field, padding_mode="zeros"):
@@ -31,7 +36,10 @@ def torch_warp(moving, field, padding_mode="zeros"):
     return F.grid_sample(moving,grid,mode="bilinear",padding_mode=padding_mode,
                          align_corners=True)
 
-def similarity_loss(fixed, warped):
+def similarity_loss(fixed, warped, kind="ncc"):
+    if kind=="mse":return F.mse_loss(fixed,warped)
+    if kind=="mae":return F.l1_loss(fixed,warped)
+    if kind!="ncc":raise ValueError("Unknown image similarity loss.")
     a = fixed.flatten(1)
     b = warped.flatten(1)
     a = a-a.mean(1,keepdim=True)
@@ -47,55 +55,63 @@ def smoothness(field, spacing_xyz):
     return sum(terms)/3
 
 # ================== 02. Compact Shared Encoder and Decoder ===================
-def conv_block(cin,cout):
-    return nn.Sequential(nn.Conv3d(cin,cout,3,padding=1),
-                         nn.GroupNorm(4,cout),nn.LeakyReLU(.2),
-                         nn.Conv3d(cout,cout,3,padding=1),
-                         nn.GroupNorm(4,cout),nn.LeakyReLU(.2))
+def conv_block(cin,cout,normalization="group",dropout=0.,activation_slope=.2):
+    def norm():
+        if normalization=="group":return nn.GroupNorm(gcd(4,cout),cout)
+        if normalization=="batch":return nn.BatchNorm3d(cout)
+        if normalization=="none":return nn.Identity()
+        raise ValueError("Unknown normalization.")
+    if not 0<=dropout<1:raise ValueError("Invalid dropout.")
+    layers=[nn.Conv3d(cin,cout,3,padding=1),norm(),nn.LeakyReLU(activation_slope),
+            nn.Conv3d(cout,cout,3,padding=1),norm(),nn.LeakyReLU(activation_slope)]
+    if dropout:layers.append(nn.Dropout3d(dropout))
+    return nn.Sequential(*layers)
 
 class DenseRegistration(nn.Module):
-    """Shared 3D U-Net-style model; optional coarse global token attention."""
-    def __init__(self, attention=False, stationary_velocity=False):
+    """Configurable 3D encoder/decoder with optional global attention or SVF."""
+    def __init__(self, attention=False, stationary_velocity=False, channels=(8,16,32),
+                 normalization="group", dropout=0., activation_slope=.2,
+                 attention_heads=4, attention_layers=2, attention_dropout=0.,
+                 token_grid=4,max_displacement=MAX_DISPLACEMENT,integration_steps=INTEGRATION_STEPS):
         super().__init__()
-        self.attention = attention
-        self.stationary_velocity = stationary_velocity
-        self.enc1 = conv_block(2,8)
-        self.enc2 = conv_block(8,16)
-        self.enc3 = conv_block(16,32)
-        self.pool = nn.AvgPool3d(2)
+        channels=list(channels)
+        if len(channels)<2 or min(channels)<1 or max_displacement<=0 or integration_steps<0 or token_grid<1:
+            raise ValueError("Invalid registration architecture.")
+        self.attention,self.stationary_velocity=attention,stationary_velocity
+        self.max_displacement,self.integration_steps=max_displacement,integration_steps
+        self.token_grid=token_grid
+        self.enc=nn.ModuleList([conv_block(a,b,normalization,dropout,activation_slope)
+                               for a,b in zip([2]+channels[:-1],channels)])
+        self.pool=nn.AvgPool3d(2)
+        width=channels[-1]
         if attention:
-            self.position = nn.Parameter(torch.zeros(1,64,32))
-            layer = nn.TransformerEncoderLayer(
-                d_model=32,nhead=4,dim_feedforward=64,dropout=0.,
-                batch_first=True,norm_first=True)
-            self.transformer = nn.TransformerEncoder(layer,num_layers=2)
-        self.dec2 = conv_block(48,16)
-        self.dec1 = conv_block(24,8)
-        self.flow = nn.Conv3d(8,3,3,padding=1)
-        nn.init.zeros_(self.flow.weight)
-        nn.init.zeros_(self.flow.bias)
+            self.position=nn.Parameter(torch.zeros(1,token_grid**3,width))
+            layer=nn.TransformerEncoderLayer(d_model=width,nhead=attention_heads,dim_feedforward=2*width,
+                dropout=attention_dropout,batch_first=True,norm_first=True)
+            self.transformer=nn.TransformerEncoder(layer,num_layers=attention_layers)
+        self.dec=nn.ModuleList([conv_block(a+b,b,normalization,dropout,activation_slope)
+                              for a,b in zip(channels[:0:-1],channels[-2::-1])])
+        self.flow=nn.Conv3d(channels[0],3,3,padding=1)
+        nn.init.zeros_(self.flow.weight);nn.init.zeros_(self.flow.bias)
 
-    def predict_parameters(self, fixed, moving):
-        a = self.enc1(torch.cat((fixed,moving),dim=1))
-        b = self.enc2(self.pool(a))
-        c = self.enc3(self.pool(b))
+    def predict_parameters(self,fixed,moving):
+        x=torch.cat((fixed,moving),dim=1);levels=[]
+        for i,block in enumerate(self.enc):
+            x=block(x if i==0 else self.pool(x));levels.append(x)
         if self.attention:
-            # 4x4x4 coarse tokens; not the published TransMorph architecture.
-            pooled = F.adaptive_avg_pool3d(c,(4,4,4))
-            tokens = pooled.flatten(2).transpose(1,2)+self.position
-            tokens = self.transformer(tokens).transpose(1,2).reshape(
-                c.shape[0],32,4,4,4)
-            c = c+F.interpolate(tokens,size=c.shape[2:],mode="trilinear",
-                                align_corners=True)
-        c = F.interpolate(c,size=b.shape[2:],mode="trilinear",align_corners=True)
-        c = self.dec2(torch.cat((c,b),dim=1))
-        c = F.interpolate(c,size=a.shape[2:],mode="trilinear",align_corners=True)
-        c = self.dec1(torch.cat((c,a),dim=1))
-        return MAX_DISPLACEMENT*torch.tanh(self.flow(c))
+            g=self.token_grid
+            pooled=F.adaptive_avg_pool3d(x,(g,g,g))
+            tokens=self.transformer(pooled.flatten(2).transpose(1,2)+self.position)
+            tokens=tokens.transpose(1,2).reshape(pooled.shape)
+            x=x+F.interpolate(tokens,size=x.shape[2:],mode="trilinear",align_corners=True)
+        for block,skip in zip(self.dec,levels[-2::-1]):
+            x=F.interpolate(x,size=skip.shape[2:],mode="trilinear",align_corners=True)
+            x=block(torch.cat((x,skip),dim=1))
+        return self.max_displacement*torch.tanh(self.flow(x))
 
-    def forward(self, fixed, moving):
-        raw = self.predict_parameters(fixed, moving)
-        return integrate_velocity_torch(raw) if self.stationary_velocity else raw
+    def forward(self,fixed,moving):
+        raw=self.predict_parameters(fixed,moving)
+        return integrate_velocity_torch(raw,self.integration_steps) if self.stationary_velocity else raw
 
 
 def compose_fields_torch(outer, inner):
@@ -144,11 +160,11 @@ def soft_dice_loss(fixed_mask, moving_mask, field):
     return 1 - (2*(fixed*warped).sum()+1e-6)/(fixed.sum()+warped.sum()+1e-6)
 
 
-def build_model(name):
+def build_model(name, **kwargs):
     if name not in ("cnn_dense","attention_dense","cnn_svf"):
         raise ValueError(name)
     return DenseRegistration(attention=name=="attention_dense",
-                             stationary_velocity=name=="cnn_svf")
+                             stationary_velocity=name=="cnn_svf",**kwargs)
 
 def tensors(case,device):
     return tuple(torch.from_numpy(case[k]).float()[None,None].to(device)
@@ -161,74 +177,100 @@ def predict_field(model,case,device):
     return model(fixed,moving)[0].cpu().numpy()
 
 # ============= 03. Image-Only Training and Validation Selection ==============
-def fit_model(name,cache,train_rows,val_rows,device):
-    seed_everything()
-    model = build_model(name).to(device)
-    optimiser = torch.optim.AdamW(model.parameters(),lr=LR,weight_decay=1e-4)
-    rng = np.random.default_rng(17)
-    checkpoint = cache/"checkpoints_v9"/f"{name}.pt"
-    history = []
-    best = -np.inf
-    for epoch in range(1,EPOCHS+1):
-        model.train()
-        started = perf_counter()
-        losses = []
+def fit_model(name,cache,train_rows,val_rows,device,*,options=None,output_dir=None):
+    cfg=dict(options or {})
+    if not train_rows or not val_rows or any(r["split"]!="train" for r in train_rows) or any(r["split"]!="val" for r in val_rows):
+        raise ValueError("Expected distinct Train and Validation partitions.")
+    seed=cfg.get("seed",17);seed_everything(seed)
+    names=metric_names(cfg.get("metrics"))
+    model=build_model(name,**cfg.get("model_kwargs",{})).to(device)
+    choices={"adamw":torch.optim.AdamW,"adam":torch.optim.Adam,"sgd":torch.optim.SGD}
+    optimizer=choices[cfg.get("optimizer","adamw").lower()]
+    opt=optimizer(model.parameters(),lr=cfg.get("lr",LR),weight_decay=cfg.get("weight_decay",1e-4),
+                  **cfg.get("optimizer_kwargs",{}))
+    rng=np.random.default_rng(seed)
+    checkpoint=cache/"checkpoints_v9"/f"{name}.pt"
+    epochs=cfg.get("epochs",EPOCHS)
+    amp=bool(cfg.get("mixed_precision",False) and torch.device(device).type=="cuda")
+    scaler=torch.amp.GradScaler("cuda",enabled=amp)
+    def objective(case):
+        fixed,moving=tensors(case,device)
+        # Use FP32 for resampling, integration and geometry even under AMP.
+        with torch.autocast(device_type=torch.device(device).type,enabled=amp):
+            raw=model.predict_parameters(fixed,moving)
+        raw=raw.float()
+        field=integrate_velocity_torch(raw,model.integration_steps) if model.stationary_velocity else raw
+        sim=similarity_loss(fixed,torch_warp(moving,field),cfg.get("similarity","ncc"))
+        reg=smoothness(field,case["spacing_xyz"])
+        inv=field.new_zeros(())
+        if model.stationary_velocity:
+            with torch.autocast(device_type=torch.device(device).type,enabled=amp):
+                reverse=model.predict_parameters(moving,fixed)
+            backward=integrate_velocity_torch(reverse.float(),model.integration_steps)
+            inv=.5*(inverse_loss(field,backward,case["spacing_xyz"])+inverse_loss(backward,field,case["spacing_xyz"]))
+        loss=sim+cfg.get("smooth_weight",SMOOTH_WEIGHT)*reg+cfg.get("inverse_weight",INVERSE_WEIGHT)*inv
+        return loss,sim,reg,inv,field
+    callbacks=list(cfg.get("callbacks",[]))
+    if cfg.get("preview_every",1):
+        sample=load_case(cache,val_rows[0])
+        def preview(candidate,epoch):
+            preview_registration(sample,predict_field(candidate,sample,device),title=f"{name} | Validation | epoch {epoch}",
+                path=output_dir/f"04_{name}_preview_{epoch:03d}.png" if output_dir is not None else None)
+        callbacks.append(PredictionVisualizer(preview,cfg.get("preview_every",1)))
+    keys=["loss","similarity_loss","smoothness","inverse_mm2"]
+    fingerprint=[(r,file_fingerprint(cache/"prepared"/r["file"])) for r in [*train_rows,*val_rows]]
+    identity={"model":name,"protocol":protocol(),"cases":fingerprint,"metrics":names,
+        "torch":str(torch.__version__),"device":str(device),
+        "options":{k:v for k,v in cfg.items() if k not in {"epochs","resume_training","callbacks","checkpoint_every","checkpoint_keep","verbose"}}}
+    session=EpochSession(model,opt,rng,checkpoint.with_suffix(".latest.pt"),identity,
+        monitor="val_dice",log_keys={p+k for p in ("train_","val_") for k in keys+names},
+        resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
+        reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),
+        keep=cfg.get("checkpoint_keep",1),scaler=scaler,verbose=cfg.get("verbose",True))
+    def evaluate(rows):
+        model.eval();losses=[];metrics=[]
+        with torch.no_grad():
+            for row in rows:
+                case=load_case(cache,row)
+                *values,field=objective(case)
+                losses.append([float(v) for v in values])
+                metrics.append(registration_metrics(case,field[0].cpu().numpy(),names))
+        return dict(zip(keys,map(float,np.mean(losses,axis=0)))),average_metrics(metrics,names)
+    for epoch in session.epochs(epochs):
+        model.train();started=perf_counter();losses=[]
         for index in rng.permutation(len(train_rows)):
-            case = load_case(cache,train_rows[int(index)])
-            fixed,moving = tensors(case,device)
-            optimiser.zero_grad(set_to_none=True)
-            field = model(fixed,moving)
-            aligned = torch_warp(moving,field)
-            sim = similarity_loss(fixed,aligned)
-            reg = smoothness(field,case["spacing_xyz"])
-            inv = field.new_zeros(())
-            if name == "cnn_svf":
-                backward = model(moving,fixed)
-                inv = 0.5*(inverse_loss(field,backward,case["spacing_xyz"]) +
-                           inverse_loss(backward,field,case["spacing_xyz"]))
-            loss = sim+SMOOTH_WEIGHT*reg+INVERSE_WEIGHT*inv
-            if not torch.isfinite(loss):
-                raise ValueError("Non-finite registration loss.")
-            loss.backward()
-            nn.utils.clip_grad_norm_(model.parameters(),1.)
-            optimiser.step()
-            losses.append([loss.item(),sim.item(),reg.item(),inv.item()])
-        if str(device).startswith("cuda"):
-            torch.cuda.synchronize()
-        elapsed = perf_counter()-started
-        scores = []
-        for row in val_rows:
-            case = load_case(cache,row)
-            field = predict_field(model,case,device)
-            scores.append(dice(case["fixed_mask"], warp(case["moving_mask"],field,0)>0))
-        mean_dice = float(np.mean(scores))
-        loss,sim,reg,inv = np.mean(losses,axis=0)
-        history.append({"model":name,"epoch":epoch,"train_loss":loss,
-                        "train_similarity_loss":sim,"train_smoothness":reg,
-                        "train_inverse_mm2":inv,
-                        "validation_dice":mean_dice,"training_seconds":elapsed})
-        print(name,epoch,"Validation Dice:",round(mean_dice,4))
-        if mean_dice > best:
-            best = mean_dice
-            temporary = checkpoint.with_suffix(".tmp")
-            torch.save({"model":name,"protocol":protocol(),"epoch":epoch,
-                        "state_dict":model.state_dict()},temporary)
-            temporary.replace(checkpoint)
-    if not np.isfinite(best):
-        raise RuntimeError("No Validation checkpoint was selected.")
-    del model,optimiser
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
-    return pd.DataFrame(history)
+            case=load_case(cache,train_rows[int(index)])
+            opt.zero_grad(set_to_none=True)
+            loss,sim,reg,inv,field=objective(case)
+            if not torch.isfinite(loss):raise ValueError("Non-finite registration loss.")
+            scaler.scale(loss).backward()
+            if cfg.get("max_grad_norm",1.) is not None:
+                scaler.unscale_(opt);nn.utils.clip_grad_norm_(model.parameters(),cfg.get("max_grad_norm",1.))
+            scaler.step(opt);scaler.update()
+            losses.append([float(v.detach()) for v in (loss,sim,reg,inv)])
+            del loss,sim,reg,inv,field
+        if torch.device(device).type=="cuda":torch.cuda.synchronize(device)
+        elapsed=perf_counter()-started
+        _,tr=evaluate(train_rows);vl,va=evaluate(val_rows)
+        vals=dict(zip(keys,map(float,np.mean(losses,axis=0))))
+        session.record({"model":name,"epoch":epoch,"training_seconds":elapsed,
+            "validation_dice":va["dice"],"lr":opt.param_groups[0]["lr"],
+            **{"train_"+k:v for k,v in dict(vals,**tr).items()},
+            **{"val_"+k:v for k,v in dict(vl,**va).items()}},epochs)
+        if session.stop_training:break
+    selected=session.finish()
+    atomic_torch_save({"model":name,"protocol":protocol(),"epoch":selected,
+        "model_kwargs":cfg.get("model_kwargs",{}),"state_dict":session.best.state},checkpoint)
+    return pd.DataFrame(session.history)
 
 def restore_model(name,cache,device):
-    path = cache/"checkpoints"/f"{name}.pt"
+    path = cache/"checkpoints_v9"/f"{name}.pt"
     if not path.is_file():
         raise FileNotFoundError(f"Run Notebook 04 or restore {path}.")
     saved = torch.load(path,map_location="cpu",weights_only=True)
     if saved["model"] != name or saved["protocol"] != protocol():
         raise ValueError("Checkpoint protocol differs from current study.")
-    model = build_model(name)
+    model = build_model(name,**saved.get("model_kwargs",{}))
     model.load_state_dict(saved["state_dict"])
     return model.to(device).eval()
 
@@ -236,3 +278,4 @@ def score_model(model,case,device):
     started = perf_counter()
     field = predict_field(model,case,device)
     return field,perf_counter()-started
+

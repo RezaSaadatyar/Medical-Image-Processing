@@ -10,53 +10,55 @@ from registration_data import as_sitk
 from registration_geometry import identity_field, sitk_field
 
 # ================== 01. Multiresolution Global Registration ==================
-def registration_method(iterations, metric="correlation"):
+def registration_method(iterations, metric="correlation", *, learning_rate=1., shrink=(4,2,1), sigma=(2,1,0), mi_bins=32, convergence=1e-6, window=10):
     reg = sitk.ImageRegistrationMethod()
     if metric == "correlation":
         reg.SetMetricAsCorrelation()
     elif metric == "ssd":
         reg.SetMetricAsMeanSquares()
     elif metric == "mi":
-        reg.SetMetricAsMattesMutualInformation(32)
+        reg.SetMetricAsMattesMutualInformation(mi_bins)
     else:
         raise ValueError(metric)
     reg.SetMetricSamplingStrategy(reg.NONE)
     reg.SetInterpolator(sitk.sitkLinear)
-    reg.SetShrinkFactorsPerLevel([4,2,1])
-    reg.SetSmoothingSigmasPerLevel([2,1,0])
+    reg.SetShrinkFactorsPerLevel(list(shrink))
+    reg.SetSmoothingSigmasPerLevel(list(sigma))
     reg.SmoothingSigmasAreSpecifiedInPhysicalUnitsOn()
     reg.SetOptimizerAsGradientDescentLineSearch(
-        learningRate=1.0, numberOfIterations=iterations,
-        convergenceMinimumValue=1e-6, convergenceWindowSize=10)
+        learningRate=learning_rate, numberOfIterations=iterations,
+        convergenceMinimumValue=convergence, convergenceWindowSize=window)
     reg.SetOptimizerScalesFromPhysicalShift()
     return reg
 
-def rigid_transform(fixed, moving, metric="correlation"):
+def rigid_transform(fixed, moving, metric="correlation", *, iterations=100, callback=None, **kwargs):
     initial = sitk.CenteredTransformInitializer(
         fixed, moving, sitk.Euler3DTransform(),
         sitk.CenteredTransformInitializerFilter.GEOMETRY)
     rigid = sitk.Euler3DTransform(initial)
-    method = registration_method(100, metric)
+    method = registration_method(iterations, metric, **kwargs)
+    attach_trace(method,callback)
     method.SetInitialTransform(rigid, inPlace=True)
     method.Execute(fixed, moving)
     return rigid
 
-def affine_transform(fixed, moving, rigid, metric="correlation"):
+def affine_transform(fixed, moving, rigid, metric="correlation", *, iterations=100, callback=None, **kwargs):
     affine = sitk.AffineTransform(3)
     affine.SetCenter(rigid.GetCenter())
     affine.SetMatrix(rigid.GetMatrix())
     affine.SetTranslation(rigid.GetTranslation())
-    method = registration_method(100, metric)
+    method = registration_method(iterations, metric, **kwargs)
+    attach_trace(method,callback)
     method.SetInitialTransform(affine, inPlace=True)
     method.Execute(fixed, moving)
     return affine
 
 # =============== 02. Local Deformation after Affine Alignment ================
-def bspline_transform(fixed, moving, affine, metric="correlation"):
-    spline = sitk.BSplineTransformInitializer(fixed, [4,4,4], order=3)
+def bspline_transform(fixed, moving, affine, metric="correlation", *, mesh=(4,4,4), iterations=60, shrink=(2,1), sigma=(1,0), mi_bins=32, convergence=1e-5, max_evaluations=200, callback=None):
+    spline = sitk.BSplineTransformInitializer(fixed, list(mesh), order=3)
     reg = sitk.ImageRegistrationMethod()
     if metric == "mi":
-        reg.SetMetricAsMattesMutualInformation(32)
+        reg.SetMetricAsMattesMutualInformation(mi_bins)
     elif metric == "correlation":
         reg.SetMetricAsCorrelation()
     elif metric == "ssd":
@@ -64,50 +66,63 @@ def bspline_transform(fixed, moving, affine, metric="correlation"):
     else:
         raise ValueError(metric)
     reg.SetInterpolator(sitk.sitkLinear)
-    reg.SetShrinkFactorsPerLevel([2,1])
-    reg.SetSmoothingSigmasPerLevel([1,0])
+    reg.SetShrinkFactorsPerLevel(list(shrink))
+    reg.SetSmoothingSigmasPerLevel(list(sigma))
     reg.SmoothingSigmasAreSpecifiedInPhysicalUnitsOn()
     reg.SetMovingInitialTransform(affine)
     reg.SetInitialTransform(spline, inPlace=True)
     # LBFGSB is used without optimizer scales, which it does not support.
-    reg.SetOptimizerAsLBFGSB(gradientConvergenceTolerance=1e-5,
-                             numberOfIterations=60,
-                             maximumNumberOfFunctionEvaluations=200)
+    reg.SetOptimizerAsLBFGSB(gradientConvergenceTolerance=convergence,
+                             numberOfIterations=iterations,
+                             maximumNumberOfFunctionEvaluations=max_evaluations)
+    attach_trace(reg,callback)
     reg.Execute(fixed, moving)
     # Composite applies the last transform first: affine(spline(x)).
     return sitk.CompositeTransform([affine, spline])
 
-def demons_transform(fixed, moving, affine):
+def demons_transform(fixed, moving, affine, *, iterations=60, sigma=1.5, callback=None):
     aligned = sitk.Resample(moving, fixed, affine, sitk.sitkLinear,
                             0., sitk.sitkFloat32)
     method = sitk.DemonsRegistrationFilter()
-    method.SetNumberOfIterations(60)
-    method.SetStandardDeviations(1.5)
+    method.SetNumberOfIterations(iterations)
+    method.SetStandardDeviations(sigma)
+    if callback is not None:
+        method.AddCommand(sitk.sitkIterationEvent,lambda:callback({"level":0,"iteration":int(method.GetElapsedIterations()),"metric_value":float(method.GetMetric())}))
     displacement = method.Execute(fixed, aligned)
     local = sitk.DisplacementFieldTransform(sitk.Cast(displacement, sitk.sitkVectorFloat64))
     return sitk.CompositeTransform([affine, local])
 
 # ======================== 03. Common Field Interface =========================
-def classical_field(name, case, metric="correlation", return_transform=False):
+def attach_trace(method,callback):
+    if callback is not None:
+        method.AddCommand(sitk.sitkIterationEvent,lambda:callback({
+            "level":int(method.GetCurrentLevel()),"iteration":int(method.GetOptimizerIteration()),
+            "metric_value":float(method.GetMetricValue())}))
+
+def classical_field(name, case, metric="correlation", return_transform=False, *, settings=None, callback=None):
+    cfg=dict(settings or {})
+    def stage_options(stage):
+        return dict(cfg.get(stage,{}),callback=(lambda row:callback(dict(row,stage=stage))) if callback else None)
+
     started = perf_counter()
     if name == "identity":
         field = identity_field(case["fixed"].shape)
         elapsed = perf_counter()-started
         return (field, elapsed, sitk.Transform(3, sitk.sitkIdentity)) if return_transform else (field, elapsed)
     fixed, moving = as_sitk(case["fixed"],case), as_sitk(case["moving"],case)
-    rigid = rigid_transform(fixed,moving,metric)
+    rigid = rigid_transform(fixed,moving,metric,**stage_options("rigid"))
     if name == "rigid":
         transform = rigid
     else:
-        affine = affine_transform(fixed,moving,rigid,metric)
+        affine = affine_transform(fixed,moving,rigid,metric,**stage_options("affine"))
         if name == "affine":
             transform = affine
         elif name == "bspline":
-            transform = bspline_transform(fixed,moving,affine,metric)
+            transform = bspline_transform(fixed,moving,affine,metric,**stage_options("bspline"))
         elif name == "demons":
             if metric != "correlation":
                 raise ValueError("Demons requires comparable intensities.")
-            transform = demons_transform(fixed,moving,affine)
+            transform = demons_transform(fixed,moving,affine,**stage_options("demons"))
         else:
             raise ValueError(name)
     field = sitk_field(transform,fixed)
@@ -126,3 +141,4 @@ def homogeneous_from_transform(transform):
     for j in range(3):
         a[:3, j] = np.asarray(transform.TransformPoint(tuple(np.eye(3)[j]))) - origin
     return a
+

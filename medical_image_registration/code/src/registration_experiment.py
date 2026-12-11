@@ -4,6 +4,9 @@
 import numpy as np
 import pandas as pd
 from scipy.ndimage import gaussian_filter
+import json
+from core.checkpoint import experiment_signature
+from registration_reporting import file_fingerprint, preview_registration, registration_metrics
 
 from registration_config import MODELS, SOURCE_URL
 from registration_data import load_case
@@ -26,28 +29,56 @@ def perturb(case,condition):
     return result
 
 # ================ 02. Per-Case Evaluation and Reconciliation =================
-def evaluate_candidate(name,cache,rows,device=None,condition="clean",stage=None):
+def evaluate_candidate(name,cache,rows,device=None,condition="clean",stage=None,*,settings=None,resume=False,metrics=None,output_dir=None,trace=False):
     if name not in MODELS:
         raise ValueError(name)
     if name in MODELS[5:]:
         from learning_registration import restore_model,score_model
         model = restore_model(name,cache,device)
-    records = []
-    for row in rows:
-        case = perturb(load_case(cache,row),condition)
-        transform = None
-        if name in MODELS[5:]:
-            field,elapsed = score_model(model,case,device)
+    records=[];traces=[]
+    for index,row in enumerate(rows):
+        case=perturb(load_case(cache,row),condition)
+        transform=None
+        values=None
+        signature=experiment_signature({"model":name,"row":row,"condition":condition,
+            "config":settings or {},"file":file_fingerprint(cache/"prepared"/row["file"]),
+            "checkpoint":file_fingerprint(cache/"checkpoints_v9"/f"{name}.pt") if name in MODELS[5:] else None})
+        path=cache/"spatial_v9"/f"{stage}_{row['split']}_{row['case_id']}_{name}.npz"
+        if resume and stage is not None and condition=="clean" and path.exists():
+            with np.load(path,allow_pickle=False) as saved:
+                metadata=json.loads(str(saved["metadata_json"]))
+                if metadata.get("signature")!=signature:raise ValueError(f"Incompatible cached registration: {path}")
+                field=saved["field_zyx"];elapsed=float(metadata["registration_seconds"])
+                traces.extend(metadata.get("iteration_trace",[]))
+            print("Restored completed registration:",row["case_id"],name)
         else:
-            field,elapsed,transform = classical_field(name,case,return_transform=True)
-        metrics = evaluate_field(case,field)
-        if stage is not None and condition == "clean":
-            save_spatial(cache, stage, row, case, name, field, metrics, transform)
-        records.append({"model":name,"case_id":row["case_id"],
-                        "split":row["split"],"condition":condition,
-                        "registration_seconds":elapsed,**metrics})
-        print(name,row["case_id"],"Dice:",round(records[-1]["dice"],4))
+            local_trace=[]
+            def on_iteration(value):
+                local_trace.append(dict({k:(None if isinstance(v,float) and not np.isfinite(v) else v) for k,v in value.items()},model=name,case_id=row["case_id"],split=row["split"]))
+            if name in MODELS[5:]:
+                field,elapsed=score_model(model,case,device)
+            else:
+                field,elapsed,transform=classical_field(name,case,return_transform=True,settings=settings,
+                    callback=on_iteration if trace else None)
+            traces.extend(local_trace)
+            if stage is not None and condition=="clean":
+                values=evaluate_field(case,field)
+                save_spatial(cache,stage,row,case,name,field,values,transform,
+                    signature=signature,elapsed=elapsed,trace=local_trace)
+        if values is None:values=evaluate_field(case,field)
+        # Keep the full scientific evidence; configured metrics control reporting.
+        selected=registration_metrics(case,field,metrics)
+        records.append({"model":name,"case_id":row["case_id"],"split":row["split"],
+                        "condition":condition,"registration_seconds":elapsed,**values,**selected})
+        print(f"{name} | case {index+1}/{len(rows)} ({row['case_id']}) | "+
+              " | ".join(f"{k}: {v:.5g}" for k,v in selected.items()),flush=True)
+        if index==0 and output_dir is not None and stage is not None:
+            preview_registration(case,field,title=f"{name} | {row['split']} | case {row['case_id']}",
+                path=output_dir/f"{stage}_{row['split']}_{name}_prediction.png")
+    if traces and output_dir is not None and stage is not None:
+        pd.DataFrame(traces).to_csv(output_dir/f"{stage}_{name}_iteration_trace.csv",index=False)
     return pd.DataFrame(records)
+
 
 def reconcile(table,rows,models):
     expected = {(m,r["case_id"]) for m in models for r in rows}
@@ -75,11 +106,12 @@ def summary(table):
 
 
 # ========== 03. Local Spatial Artefacts and Reverse-map Evaluation ===========
-def save_spatial(cache, stage, row, case, name, field, metrics):
+def save_spatial(cache, stage, row, case, name, field, metrics, transform=None, *, signature=None, elapsed=None, trace=None):
     """Cache original-data arrays outside Git; store numeric QC with provenance."""
     import json
     path = cache/"spatial_v9"/f"{stage}_{row['split']}_{row['case_id']}_{name}.npz"
     meta = geometry_metadata(case, row["case_id"], name, SOURCE_URL, row["split"])
+    meta.update(signature=signature,registration_seconds=elapsed,iteration_trace=trace or [])
     meta["qc"] = {k: (None if isinstance(v, float) and not np.isfinite(v) else v)
                   for k,v in metrics.items()}
     extras = {}
@@ -105,7 +137,7 @@ def reverse_case(case):
     return out
 
 
-def evaluate_inverse(name, cache, row, forward, device=None):
+def evaluate_inverse(name, cache, row, forward, device=None, *, settings=None):
     case = load_case(cache,row)
     backward_case = reverse_case(case)
     if name in MODELS[5:]:
@@ -113,10 +145,11 @@ def evaluate_inverse(name, cache, row, forward, device=None):
         model = restore_model(name,cache,device)
         backward,_ = score_model(model,backward_case,device)
     else:
-        backward,_ = classical_field(name,backward_case)
+        backward,_ = classical_field(name,backward_case,settings=settings)
     residual, coverage = inverse_consistency_mm(forward,backward,case["spacing_xyz"])
     return {"case_id":row["case_id"], "model":name,
             "inverse_mean_mm":float(residual.mean()) if residual.size else np.nan,
             "inverse_median_mm":float(np.median(residual)) if residual.size else np.nan,
             "inverse_p95_mm":float(np.percentile(residual,95)) if residual.size else np.nan,
             "inverse_valid_fraction":coverage}
+

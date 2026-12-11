@@ -277,3 +277,4 @@ def geometry_metadata(case, case_id, method, source, split):
             "voxel_xyz_to_lps_mm": case_affine(case).tolist(),
             "shape_zyx": list(case["fixed"].shape),
             "qc_status": "computed_not_independently_validated"}
+

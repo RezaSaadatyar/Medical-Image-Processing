@@ -217,3 +217,4 @@ def as_sitk(array, case):
     image.SetOrigin(tuple(case["origin_xyz"]))
     image.SetDirection(tuple(case["direction"]))
     return image
+

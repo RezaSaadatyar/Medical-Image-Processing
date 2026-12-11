@@ -1,3 +1,5 @@
+> Source-only refactor; no new empirical results. The scientific protocol, physical units and fixed-to-moving field convention are retained.
+
 # Medical Image Registration & Volumetric Analysis
 
 **MIP05 | Research methods and evidence | V9**
@@ -100,3 +102,4 @@ The pre-aligned respiratory CT benchmark cannot establish registration from arbi
 - [PyTorch grid_sample](https://pytorch.org/docs/stable/generated/torch.nn.functional.grid_sample.html) and [scikit-image Marching Cubes](https://scikit-image.org/docs/stable/api/skimage.measure.html#skimage.measure.marching_cubes).
 
 Additional candidate sources for future independent designs: [ACDC](https://www.creatis.insa-lyon.fr/Challenge/acdc/databases.html) and [HCP open/restricted data access](https://www.humanconnectome.org/study/hcp-young-adult/document/quick-reference-open-access-vs-restricted-data). They are not downloaded or used in the implemented benchmark.
+

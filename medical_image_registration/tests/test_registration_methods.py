@@ -9,6 +9,7 @@ import numpy as np
 import SimpleITK as sitk
 import torch
 
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"python_modules"))
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"code"/"src"))
 from registration_data import partition_cases, reference_grid
 from registration_geometry import (identity_field, warp, sitk_field,
@@ -142,3 +143,4 @@ class RegistrationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

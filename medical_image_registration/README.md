@@ -31,11 +31,22 @@ Registration is a fixed-to-moving pullback: an output point on the fixed grid sa
 
 **Pending Execution.** No new clinical-source acquisition, training, registration comparison, mesh analysis or atlas result is reported. Notebook plots and tables will be generated from actual execution. Historical and published findings are not new MIP05 results. Validation mean Dice determines the primary candidate, not Test rankings. Report case-level results, undefined metrics, and failures.
 
+## Refactored training and evaluation
+
+This source-only revision has not executed notebooks, training or tests. The source cohort, split, physical coordinate convention, default comparison and Validation selection remain unchanged.
+
+- Notebook 02: configure classical rigid/affine/B-spline/Demons parameters in CLASSICAL_SETTINGS. Notebooks 03 and 06 restore the same settings. Optional native iteration traces are saved by case, optimizer stage and resolution level (not neural epochs).
+- Notebook 04: TRAINING and MODEL_OVERRIDES provide metric selection, image similarity loss, smoothness/inverse weights, optimizer, learning rate, epochs, callbacks, early stopping, scheduling, mixed precision, preview interval and checkpoint retention. The models support configurable depth/channels, normalization (group/batch/none), dropout, attention heads/layers/token grid, displacement limit and integration steps. Default objective remains image-only; masks are monitoring/Validation selection evidence, never training loss inputs.
+- Epoch logs contain sampled training objective, full-case Train/Validation metrics, Validation objective and components. Dice remains mandatory for the prespecified selection rule. Surface distances are in mm on the prepared grid. No invented landmark TRE is reported for the real cohort. The added full-case inference and surface calculations increase runtime.
+- Resume uses trusted local latest epoch-boundary checkpoints with optimizer, callback, scaler, RNG, history and prepared-file fingerprints. Best inference weights remain separate. Set resume_training=True with compatible existing state; epochs is the total budget. Classical RESUME_CASES restores compatible completed fields only, not interrupted SimpleITK optimization. Notebook 05 ATLAS supports completed analytic atlas reuse; there are no artificial epochs.
+- Actual fixed/moving/registered images, propagated reference masks and Jacobian panels are displayed and saved. Test only runs in the declared held-out assessment. Notebook 06 validates the stage evidence hashes, classical settings and best-weight hashes before Test.
+- Use the new cache directory for refactored runs. Preserve trusted checkpoints and permitted source arrays locally across sessions; stage ZIPs contain compact evidence, not raw arrays or training states.
+
 ## 4. Running and Reviewing the Study
 
 Open [Notebook 01 in Colab](https://colab.research.google.com/github/RezaSaadatyar/Medical-Image-Processing/blob/main/medical_image_registration/code/notebooks/01_three_dimensional_geometry_spatial_transforms_and_resampling.ipynb). Execute 01–06 in that order, review each stage, and retain its ZIP and permitted local artefacts. Use the established shared core setup and [study requirements](requirements.txt). Classical and synthetic operations can use CPU; a GPU is recommended for 3D neural fitting. Full-grid fitting and bidirectional SVF training may exceed some Colab memory allocations. If a smaller grid is necessary, define it before rerunning the complete comparable programme; do not change the grid only for a favourable model or Test case.
 
-Use the environment variable MEDICAL_IMAGE_CACHE for an authorised durable cache root; the default is /content/medical_image_cache. The subfolder learn2reg_lung_registration contains source, prepared, checkpoints_v9, spatial_v9 and geometry_v9 directories. Keep the permitted cache and named stage ZIPs when the session resets. ZIP restoration recovers stage-prefixed compact outputs, not missing scans or checkpoints. Check source access, file availability, metadata, grid and identities before continuing. Do not use historical outputs as V9 inputs.
+Use the environment variable MEDICAL_IMAGE_CACHE for an authorised durable cache root; the default is /content/medical_image_cache. The subfolder learn2reg_lung_registration_refactored contains source, prepared, checkpoints_v9, spatial_v9 and geometry_v9 directories. Keep the permitted cache and named stage ZIPs when the session resets. ZIP restoration recovers stage-prefixed compact outputs, not missing scans or checkpoints. Check source access, file availability, metadata, grid and identities before continuing. Do not use historical outputs as V9 inputs.
 
 ## 5. Files and Saved Outputs
 
@@ -58,3 +69,4 @@ The comparison includes identity, rigid, affine, B-spline, Demons, compact CNN, 
 - [SimpleITK physical-image concepts](https://simpleitk.readthedocs.io/en/latest/fundamentalConcepts.html) and [registration overview](https://simpleitk.readthedocs.io/en/latest/registrationOverview.html).
 - [VoxelMorph](https://arxiv.org/abs/1809.05231), [TransMorph](https://arxiv.org/abs/2111.10480) and [probabilistic diffeomorphic registration](https://arxiv.org/abs/1805.04605), as method references rather than reproduced published results.
 - [PyTorch grid_sample](https://pytorch.org/docs/stable/generated/torch.nn.functional.grid_sample.html) and [scikit-image Marching Cubes](https://scikit-image.org/docs/stable/api/skimage.measure.html#skimage.measure.marching_cubes).
+

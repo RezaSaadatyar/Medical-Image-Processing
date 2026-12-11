@@ -22,7 +22,7 @@ SMOOTH_WEIGHT = 0.05
 MAX_DISPLACEMENT = 12.0
 
 def protocol():
-    return {"programme": "MIP05 V9", "seed": SEED, "size_xyz": list(SIZE_XYZ),
+    return {"programme": "MIP05 V9 refactored", "seed": SEED, "size_xyz": list(SIZE_XYZ),
             "models": list(MODELS), "source": SOURCE_URL,
             "split": "case-group 70/15/15; official training archive only",
             "fixed": "expiration", "moving": "inspiration",
@@ -37,15 +37,16 @@ def protocol():
 # ======================= 02. Runtime Storage and Seeds =======================
 def cache_directory():
     root = Path(os.environ.get("MEDICAL_IMAGE_CACHE", "/content/medical_image_cache"))
-    root = root / "learn2reg_lung_registration"
+    root = root / "learn2reg_lung_registration_refactored"
     for name in ("source", "prepared", "checkpoints_v9", "spatial_v9", "geometry_v9"):
         (root / name).mkdir(parents=True, exist_ok=True)
     return root
 
-def seed_everything():
+def seed_everything(seed=SEED):
     import torch
-    random.seed(SEED)
-    np.random.seed(SEED)
-    torch.manual_seed(SEED)
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
     if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(SEED)
+        torch.cuda.manual_seed_all(seed)
+

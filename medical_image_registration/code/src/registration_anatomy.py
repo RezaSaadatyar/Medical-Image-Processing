@@ -115,3 +115,26 @@ def parcel_endpoint_edges(parcel_labels, endpoint_pairs_xyz, affine):
     unique,counts = np.unique(np.sort(ids,axis=1),axis=0,return_counts=True)
     return [{"parcel_a":int(a),"parcel_b":int(b),"endpoint_count":int(c)}
             for (a,b),c in zip(unique,counts)], int(len(points)-len(ids))
+
+
+def fit_or_restore_atlas(points_train,covariate_train,checkpoint,*,n_components=3,resume=False):
+    """Completed analytical fit reuse; no artificial epoch or optimiser state."""
+    from pathlib import Path
+    from hashlib import sha256
+    from core.checkpoint import experiment_signature
+    path=Path(checkpoint)
+    def ident(a):
+        a=np.ascontiguousarray(a)
+        return [list(a.shape),str(a.dtype),sha256(a.tobytes()).hexdigest()]
+    fingerprint=experiment_signature({"points":ident(points_train),"covariate":ident(covariate_train),"n_components":n_components})
+    if resume and path.exists():
+        with np.load(path,allow_pickle=False) as saved:
+            if str(saved["signature"])!=fingerprint:raise ValueError("Atlas configuration changed.")
+            return tuple(saved[k] for k in ("coefficients","basis","eigenvalues"))
+    result=fit_shape_atlas(points_train,covariate_train,n_components)
+    path.parent.mkdir(parents=True,exist_ok=True)
+    temp=path.with_suffix(".tmp")
+    with temp.open("wb") as out:
+        np.savez_compressed(out,signature=fingerprint,coefficients=result[0],basis=result[1],eigenvalues=result[2])
+    temp.replace(path)
+    return result
