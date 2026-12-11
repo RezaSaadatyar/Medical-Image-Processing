@@ -136,3 +136,25 @@ def restore_model(name, model, checkpoint, device, *, expected_fit_id=None,
         raise ValueError(f"{name}: CNN dependency changed; rerun Notebook 04.")
     model.load_state_dict(saved["state_dict"])
     return model.to(device).eval()
+
+
+
+def save_configured_fit(name, model, val_loader, device, checkpoint, *,
+                        best_epoch, configuration=None):
+    """Save a fitted benchmark-compatible or explicitly exploratory CNN.
+
+    A non-default configuration is recorded in the recipe and cannot silently
+    pass the existing benchmark restore checks.
+    """
+    cfg = recipe(name)
+    if configuration is not None:
+        cfg = {**cfg, "exploratory_configuration": configuration}
+    fit_id = uuid4().hex
+    checkpoint.parent.mkdir(parents=True, exist_ok=True)
+    temporary = checkpoint.with_suffix(".tmp")
+    torch.save({"state_dict": {k: v.detach().cpu().clone() for k,v in model.state_dict().items()},
+                "recipe": cfg, "best_epoch": best_epoch, "fit_id": fit_id,
+                "cnn_fit_id": None}, temporary)
+    temporary.replace(checkpoint)
+    ids, y, z = predict(model, val_loader, device)
+    return prediction_table(name, "val", ids, y, z, fit_id=fit_id)

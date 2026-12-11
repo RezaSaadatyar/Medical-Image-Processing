@@ -8,16 +8,12 @@ from torchvision import models
 from config import N_CLASSES, DINO_ID, DINO_REVISION
 
 # ========================= 01. Convolutional Models ==========================
-def make_cnn():
-    return nn.Sequential(
-        nn.Conv2d(3, 32, 3, padding=1), nn.BatchNorm2d(32), nn.ReLU(),
-        nn.MaxPool2d(2),
-        nn.Conv2d(32, 64, 3, padding=1), nn.BatchNorm2d(64), nn.ReLU(),
-        nn.MaxPool2d(2),
-        nn.Conv2d(64, 128, 3, padding=1), nn.BatchNorm2d(128), nn.ReLU(),
-        nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Dropout(0.2),
-        nn.Linear(128, N_CLASSES),
-    )
+from python_modules.models.cnn import CNN
+
+def make_cnn(**kwargs):
+    """Canonical compact CNN; default state keys match historical checkpoints."""
+    return CNN(input_channels=kwargs.pop("input_channels", 3),
+               num_classes=kwargs.pop("num_classes", N_CLASSES), **kwargs)
 
 def make_classifier(name, pretrained=True):
     if name in ("small_cnn", "small_cnn_weighted"):
@@ -65,3 +61,4 @@ def make_encoder(name):
 
 def linear_head(width):
     return nn.Linear(width, N_CLASSES)
+
