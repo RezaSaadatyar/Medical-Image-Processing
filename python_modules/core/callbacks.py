@@ -158,9 +158,18 @@ class PredictionVisualizer(Callback):
 
     def configuration(self): return {"interval": self.interval}
 
+    def _show(self, model, epoch):
+        modes = [(module, module.training) for module in model.modules()]
+        try:
+            model.eval()
+            self.preview(model, epoch)
+        finally:
+            for module, training in modes:
+                module.training = training
+
     def on_fit_ready(self, trainer):
-        self.preview(trainer.model, len(trainer.history))
+        self._show(trainer.model, len(trainer.history))
 
     def on_epoch_end(self, trainer, logs):
         if logs["epoch"] % self.interval == 0:
-            self.preview(trainer.model, logs["epoch"])
+            self._show(trainer.model, logs["epoch"])

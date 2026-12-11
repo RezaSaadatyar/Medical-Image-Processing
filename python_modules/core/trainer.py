@@ -6,7 +6,7 @@ import pandas as pd
 import torch
 from uuid import uuid4
 from pathlib import Path
-from .checkpoint import (archive_previous_latest, atomic_torch_save, capture_rng, restore_rng,
+from .checkpoint import (archive_previous_latest, save_epoch_checkpoint, capture_rng, restore_rng,
                          experiment_signature, read_training_state)
 
 
@@ -24,7 +24,7 @@ class Trainer:
                  batch_adapter=None, train_mode=None, gradient_clip=None,
                  mixed_precision=False, verbose=True, evaluation_loss=None,
                  resume_checkpoint=None, resume_training=False, checkpoint_every=1,
-                 experiment_id=None, checkpoint_keep=1):
+                 experiment_id=None, checkpoint_keep=1, resume_from=None):
         self.model, self.loss, self.optimizer = model.to(device), loss, optimizer
         self.evaluation_loss = evaluation_loss if evaluation_loss is not None else loss
         self.device = torch.device(device)
@@ -42,6 +42,9 @@ class Trainer:
         self.history, self.stop_training, self.global_step = [], False, 0
         self.resume_checkpoint = Path(resume_checkpoint) if resume_checkpoint is not None else None
         self.resume_training = bool(resume_training)
+        self.resume_from = Path(resume_from) if resume_from is not None else None
+        if self.resume_from is not None and not self.resume_training:
+            raise ValueError("Enable resume_training to load resume_from.")
         self.checkpoint_every = checkpoint_every
         self.checkpoint_keep = checkpoint_keep
         if checkpoint_every < 1 or checkpoint_keep < 1 or (self.resume_training and self.resume_checkpoint is None):
@@ -70,14 +73,7 @@ class Trainer:
             "callbacks": [c.state_dict() for c in self.callbacks],
             "rng": capture_rng(loaders),
         }
-        atomic_torch_save(payload, self.resume_checkpoint)
-        if self.checkpoint_keep > 1:
-            prefix = self.resume_checkpoint.name + f".{self.run_id}.epoch-"
-            archive = self.resume_checkpoint.with_name(prefix + f"{epoch:08d}.pt")
-            atomic_torch_save(payload, archive)
-            archives = sorted(self.resume_checkpoint.parent.glob(prefix + "*.pt"))
-            for expired in archives[:max(0,len(archives)-(self.checkpoint_keep-1))]:
-                expired.unlink()
+        save_epoch_checkpoint(payload, self.resume_checkpoint, keep=self.checkpoint_keep)
 
     def _epoch(self, loader, training: bool):
         if training:
@@ -137,7 +133,11 @@ class Trainer:
         self.run_id = uuid4().hex
         start = 1
         if self.resume_training:
-            saved = read_training_state(self.resume_checkpoint, signature)
+            saved = read_training_state(
+                self.resume_from or self.resume_checkpoint, signature,
+                required_keys=("model", "optimizer", "scaler", "callbacks", "history",
+                               "stopped", "run_id", "global_step", "rng"),
+            )
             if saved["epoch"] > epochs:
                 raise ValueError("Requested total epochs precede the latest completed epoch.")
             if len(saved["callbacks"]) != len(self.callbacks):
@@ -189,3 +189,21 @@ class Trainer:
     def evaluate(self, loader):
         """Evaluate the requested split; caller owns held-out protocol."""
         return self._epoch(loader, False)
+
+
+    @torch.inference_mode()
+    def predict(self, loader):
+        """Predict batched logits without changing the caller's module modes."""
+        modes = [(module, module.training) for module in self.model.modules()]
+        try:
+            self.model.eval()
+            outputs = []
+            for batch in loader:
+                inputs, _ = self.batch_adapter(batch)
+                outputs.append(self.model(inputs.to(self.device)).detach().float().cpu().numpy())
+            if not outputs:
+                raise ValueError("Empty prediction loader.")
+            return np.concatenate(outputs)
+        finally:
+            for module, training in modes:
+                module.training = training

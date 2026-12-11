@@ -154,5 +154,76 @@ class AuditRegressionTests(unittest.TestCase):
         self.assertEqual(defaults["epochs"], 4)
 
 
+    def test_resumed_epoch_session_restores_optimizer_step_and_callback_counters(self):
+        import tempfile
+        from pathlib import Path
+        import torch
+        from python_modules.core.epoch_session import EpochSession
+
+        def build(path, *, total, resume=False, source=None):
+            model = torch.nn.Linear(1, 1)
+            optimizer = torch.optim.Adam(model.parameters(), lr=.1)
+            session = EpochSession(
+                model, optimizer, np.random.default_rng(12), path, {"fixture": 1},
+                monitor="val_loss", mode="min", log_keys={"val_loss"},
+                resume=resume, resume_from=source, early_stopping={"patience": 3},
+                reduce_lr={"patience": 0, "factor": .5}, keep=2, verbose=False,
+                scaler=torch.amp.GradScaler("cuda", enabled=False),
+            )
+            for epoch in session.epochs(total):
+                optimizer.zero_grad()
+                model(torch.ones(1, 1)).square().mean().backward()
+                optimizer.step()
+                session.record({"epoch": epoch, "val_loss": float(epoch)}, total)
+            session.finish()
+            return session
+
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "initial.pt"
+            copied = Path(directory) / "continued.pt"
+            previous = build(source, total=2)
+            frozen_payload = source.read_bytes()
+            resumed = build(copied, total=4, resume=True, source=source)
+            self.assertEqual(previous.global_step, 2)
+            self.assertEqual(resumed.global_step, 4)
+            self.assertEqual([r["epoch"] for r in resumed.history], [1, 2, 3, 4])
+            self.assertEqual(resumed.best.best_epoch, 1)
+            self.assertTrue(resumed.stop_training)
+            self.assertAlmostEqual(resumed.optimizer.param_groups[0]["lr"], .0125)
+            self.assertEqual(source.read_bytes(), frozen_payload)
+            self.assertTrue(copied.exists())
+
+    def test_malformed_checkpoint_and_configuration_are_rejected(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from python_modules.core.checkpoint import read_training_state, atomic_torch_save
+        from python_modules.core.training_config import selection_options
+
+        with TemporaryDirectory() as d:
+            path = Path(d) / "broken.latest.pt"
+            path.write_bytes(b"incomplete")
+            with self.assertRaisesRegex(ValueError, "Cannot resume trusted checkpoint"):
+                read_training_state(path, "test")
+            atomic_torch_save({"version": 1, "signature": "test", "epoch": 2,
+                               "history": [{"epoch": 1}, {"epoch": 3}]}, path)
+            with self.assertRaisesRegex(ValueError, "not contiguous"):
+                read_training_state(path, "test")
+        with self.assertRaisesRegex(ValueError, "Validation monitor"):
+            selection_options({"monitor": "test_accuracy"}, "val_loss", "min", {"val_loss"})
+
+    def test_preview_indices_use_a_local_generator(self):
+        from python_modules.core.training_config import preview_examples
+        import random
+
+        state = random.getstate()
+        options = {"preview_count": 3, "preview_seed": 901}
+        first, _ = preview_examples(8, options, None)
+        second, _ = preview_examples(8, options, None)
+        self.assertEqual(first, second)
+        self.assertEqual(len(set(first)), 3)
+        self.assertEqual(random.getstate(), state)
+        self.assertEqual(preview_examples(8, {"preview_every": 0}, None), ([], None))
+
+
 if __name__ == "__main__":
     unittest.main()

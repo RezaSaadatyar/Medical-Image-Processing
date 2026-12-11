@@ -27,7 +27,7 @@ def plot_input_samples(images, labels, class_names, *, num_samples=8, seed=17, t
 
 
 def classification_preview(dataset, images, labels, class_names, *, device, num_samples=8,
-                           seed=17, title="Validation"):
+                           seed=17, title="Validation", output_dir=None, tag="classification"):
     """Fixed development samples for raw-image and feature-based models."""
     import torch
     if len(dataset) != len(labels) or len(images) != len(labels) or num_samples < 1:
@@ -45,6 +45,11 @@ def classification_preview(dataset, images, labels, class_names, *, device, num_
             model.train(previous)
         fig = plot_classification_predictions(images[ids], np.asarray(labels)[ids], logits,
             class_names, num_samples=len(ids), seed=seed, title=f"{title} | Epoch {epoch}")
+        if output_dir is not None:
+            from .training_config import preview_path
+            directory = Path(output_dir)
+            directory.mkdir(parents=True, exist_ok=True)
+            fig.savefig(preview_path(directory, tag, epoch), bbox_inches="tight")
         plt.show()
         plt.close(fig)
     return preview

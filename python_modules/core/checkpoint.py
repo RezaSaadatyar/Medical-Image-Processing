@@ -64,15 +64,27 @@ def restore_rng(state, loaders):
         torch.cuda.set_rng_state_all(state["cuda"])
 
 
-def read_training_state(path, signature):
+def read_training_state(path, signature, *, required_keys=()):
     """Only restore explicitly trusted, local checkpoints (pickle payload)."""
     path = Path(path)
     if not path.is_file():
         raise FileNotFoundError(f"No latest training checkpoint: {path}. Disable resume for a fresh run.")
     try:
         saved = torch.load(path, map_location="cpu", weights_only=False)
+        if not isinstance(saved, dict):
+            raise ValueError("Expected an epoch checkpoint mapping.")
+        missing = set(required_keys) - set(saved)
+        if missing:
+            raise ValueError(f"Incomplete training state: {', '.join(sorted(missing))}.")
         if saved["version"] != 1 or saved["signature"] != signature:
             raise ValueError("Checkpoint version or experiment configuration differs.")
+        run_id = saved.get("run_id")
+        if run_id is not None and (not isinstance(run_id, str) or len(run_id) != 32
+                                   or any(c not in "0123456789abcdef" for c in run_id)):
+            raise ValueError("Invalid checkpoint run identifier.")
+        step = saved.get("global_step")
+        if step is not None and (type(step) is not int or step < 0):
+            raise ValueError("Invalid optimizer step counter.")
         if saved["epoch"] < 1 or len(saved["history"]) != saved["epoch"]:
             raise ValueError("Incomplete training history.")
         if [row["epoch"] for row in saved["history"]] != list(range(1, saved["epoch"] + 1)):
@@ -103,3 +115,15 @@ def array_identity(array):
         "dtype": str(value.dtype),
         "sha256": hashlib.sha256(memoryview(value).cast("B") if value.size else b"").hexdigest(),
     }
+
+
+def save_epoch_checkpoint(payload, path, *, keep):
+    """Save the latest atomically and retain up to keep minus one same-run snapshots."""
+    path = Path(path)
+    atomic_torch_save(payload, path)
+    prefix = f"{path.name}.{payload['run_id']}.epoch-"
+    if keep > 1:
+        atomic_torch_save(payload, path.with_name(f"{prefix}{payload['epoch']:08d}.pt"))
+    archives = sorted(path.parent.glob(f"{prefix}*.pt"))
+    for expired in archives[:max(0, len(archives) - (keep - 1))]:
+        expired.unlink()
