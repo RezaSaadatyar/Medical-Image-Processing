@@ -12,6 +12,7 @@ from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save
 from core.history import plot_history
 from trust_models import TinyCNN,tensor_images,group_dro_weights,irm_penalty
+from core.training_config import training_identity_options
 
 METRICS=("accuracy","balanced_accuracy","macro_f1","macro_precision","macro_recall","macro_specificity","auroc","ap","nll","brier","ece")
 
@@ -104,32 +105,33 @@ def train_model(x,y,device="cpu",seed=731,epochs=5,environment=None,method="erm"
                 z=model(u);total+=float(ce(z,t))*len(t);parts.append(z.softmax(1).cpu().numpy())
         return dict(loss=total/len(b),**selected_metrics(np.concatenate(parts),b.cpu().numpy(),names))
     path=Path(checkpoint) if checkpoint else None
-    if cfg.get("resume_training",False) and (path is None or not path.is_file()):raise FileNotFoundError("Compatible latest checkpoint required.")
     callbacks=list(cfg.get("callbacks",[]))
     if output_dir and not cfg.get("resume_training",False):
         for old in Path(output_dir).glob(f"{tag}_preview_*.png"):old.unlink()
-    if output_dir and cfg.get("preview_every",1):
+    from core.training_config import preview_examples, preview_path
+    indices, figure_dir = preview_examples(len(vv), cfg, output_dir, default_count=4)
+    if indices and figure_dir is not None:
         def preview(m,e):
             import matplotlib.pyplot as plt
             was=m.training;m.eval()
-            with torch.no_grad():p=m(vv[:min(4,len(vv))]).softmax(1).cpu().numpy()
+            with torch.no_grad():p=m(vv[indices]).softmax(1).cpu().numpy()
             n=len(p);fig,axs=plt.subplots(1,n,figsize=(3*n,3),squeeze=False)
-            for i,ax in enumerate(axs[0]):
-                ax.imshow(vx[i],cmap="gray",vmin=0,vmax=1)
-                ax.set_title(f"True {vy[i]} / predicted {p[i].argmax()}\nConfidence {p[i].max():.2f}");ax.axis("off")
+            for i, (index, ax) in enumerate(zip(indices, axs[0], strict=True)):
+                ax.imshow(vx[index],cmap="gray",vmin=0,vmax=1)
+                ax.set_title(f"True {vy[index]} / predicted {p[i].argmax()}\nConfidence {p[i].max():.2f}");ax.axis("off")
             fig.suptitle(f"{tag} | fixed development examples | epoch {e}");fig.tight_layout()
-            fig.savefig(Path(output_dir)/f"{tag}_preview_{e:03d}.png",bbox_inches="tight");plt.show();plt.close(fig);m.train(was)
+            fig.savefig(preview_path(figure_dir, tag, e),bbox_inches="tight");plt.show();plt.close(fig);m.train(was)
         callbacks.append(PredictionVisualizer(preview,cfg.get("preview_every",1)))
     config=dict(method=method,seed=seed,architecture=architecture,device=str(device),torch=str(torch.__version__),
         source={p.name:sha256(p.read_bytes()).hexdigest() for p in Path(__file__).parent.glob("*.py")},
         arrays=[digest(a) for a in (x,y,vx,vy)],environment=digest(environment) if environment is not None else None,
         batch_size=batch_size,identity=identity,custom_loss=loss_fn is not None,
-        options={k:v for k,v in cfg.items() if k not in ("epochs","resume_training","callbacks","verbose","checkpoint_every","checkpoint_keep")})
+        options=training_identity_options(cfg))
     keys={"epoch","lr","elapsed_seconds","objective","steps","train_loss","val_loss",*["train_"+k for k in names],*["val_"+k for k in names]}
     session=EpochSession(model,opt,rng,path,config,monitor=cfg.get("monitor","val_loss"),mode=cfg.get("monitor_mode","min"),
         log_keys=keys,resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
         reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",2),
-        scaler=scaler,extra={"groups":state},verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=tag)
+        scaler=scaler,extra={"groups":state},verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=tag, settings=cfg)
     # Original scientific protocol compares fixed final budgets; best weights remain separately saved.
     session.best.restore_best=cfg.get("restore_best",False)
     for epoch in session.epochs(epochs):
