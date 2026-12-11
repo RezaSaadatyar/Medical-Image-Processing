@@ -12,6 +12,7 @@ from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save
 from core.history import save_history_plot
 from pathology_metrics import metrics as binary_metrics
+from core.training_config import training_identity_options
 
 BINARY_METRICS=("accuracy","ap","auroc","balanced_accuracy","f1","sensitivity","specificity","precision","brier")
 INSTANCE_METRICS=("dice","iou","precision","recall","distance_mae","radial_mae")
@@ -83,14 +84,13 @@ def run_epochs(model,opt,cfg,*,train_epoch,evaluate,identity,names,device,epochs
         callbacks.append(PredictionVisualizer(safe_preview,cfg.get("preview_every",1)))
     path=Path(checkpoint) if checkpoint else None
     ident=dict(data=fingerprint(identity),architecture=repr(model),source=source_identity(),device=str(device),
-        torch=str(torch.__version__),metrics=names,options={k:v for k,v in cfg.items()
-        if k not in ("epochs","callbacks","resume_training","checkpoint_keep","checkpoint_every","verbose")})
+        torch=str(torch.__version__),metrics=names,options=training_identity_options(cfg))
     keys={"epoch","lr","elapsed_seconds","train_loss","val_loss","training_loss","validation_loss"}
     keys.update(p+n for p in ("train_","val_") for n in names)
     session=EpochSession(model,opt,rng,path,ident,monitor=monitor,mode=mode,log_keys=keys,
         resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
         reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",2),
-        scaler=scaler,loaders=loaders,verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=tag)
+        scaler=scaler,loaders=loaders,verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=tag, settings=cfg)
     def update(closure):
         opt.zero_grad(set_to_none=True)
         with torch.autocast(device_type=torch.device(device).type,enabled=amp):loss=closure()
@@ -121,6 +121,25 @@ def history_plot(history, output_dir, tag):
     save_history_plot(history, Path(output_dir) / f"{tag}_history.png", tag)
 
 
+def validation_preview(batches, config, output_dir, tag, draw):
+    from core.training_config import preview_examples, preview_path
+
+    indices, directory = preview_examples(len(batches), config, output_dir)
+    if not indices:
+        return None
+    wanted = set(indices)
+
+    def show(model, epoch):
+        for index, batch in enumerate(batches):
+            if index in wanted:
+                path = preview_path(directory, tag, epoch, index=index if len(indices)>1 else None)
+                draw(model, epoch, batch, path)
+            if index == max(wanted):
+                break
+
+    return show
+
+
 def binary_preview(model,forward,batch,device,path,epoch):
     import matplotlib.pyplot as plt
     x,y=batch
@@ -137,7 +156,9 @@ def binary_preview(model,forward,batch,device,path,epoch):
     axes[0].set_title("Development input")
     axes[1].plot(np.arange(count),y[:count],"o",label="Reference")
     axes[1].plot(np.arange(count),p[:count],"s",label="Probability");axes[1].set(ylim=(-.05,1.05),xlabel="Unit",title=f"Epoch {epoch}");axes[1].legend()
-    fig.tight_layout();fig.savefig(path,bbox_inches="tight");plt.show();plt.close(fig)
+    fig.tight_layout()
+    if path is not None:fig.savefig(path,bbox_inches="tight")
+    plt.show();plt.close(fig)
 
 
 def train_binary(model,train_batches,val_batches,forward,device,epochs=5,*,options=None,checkpoint=None,output_dir=None,tag="binary",identity=None,adapter=None):
@@ -161,9 +182,13 @@ def train_binary(model,train_batches,val_batches,forward,device,epochs=5,*,optio
             total+=float(criterion(z,y))*len(y);n+=len(y);ys.extend(y.cpu().tolist());ps.extend(z.float().sigmoid().cpu().tolist())
         if not n:raise ValueError("Empty evaluation input.")
         return dict(loss=total/n,**{k:v for k,v in binary_metrics(ys,ps,names=names).items() if k in names})
-    def preview(m,e):
-        x,y=unpack(next(iter(val_batches)))
-        binary_preview(m,forward,(x,y),device,Path(output_dir)/f"{tag}_preview_{e:03d}.png",e)
+    train_preview = None
+    # Private data adapters keep the caller's existing export restriction.
+    if output_dir is not None:
+        train_preview = validation_preview(
+            val_batches, cfg, output_dir, tag,
+            lambda m, e, batch, target: binary_preview(m, forward, unpack(batch), device, target, e),
+        )
     if identity is None:
         if not isinstance(train_batches,(list,tuple)) or not isinstance(val_batches,(list,tuple)):
             raise ValueError("DataLoader training requires explicit data identity.")
@@ -172,7 +197,7 @@ def train_binary(model,train_batches,val_batches,forward,device,epochs=5,*,optio
     if output_dir and not cfg.get("resume_training",False):
         for old in Path(output_dir).glob(f"{tag}_preview_*.png"):old.unlink()
     h,selected=run_epochs(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[identity,{k:v for k,v in model.state_dict().items()}],names=names,
-        device=device,epochs=epochs,monitor="val_ap",mode="max",checkpoint=checkpoint,preview=preview if output_dir else None,loaders=loaders,tag=tag)
+        device=device,epochs=epochs,monitor="val_ap",mode="max",checkpoint=checkpoint,preview=train_preview,loaders=loaders,tag=tag)
     return [dict(r,loss=r["train_loss"],validation_ap=r["val_ap"],training_seconds=r["elapsed_seconds"],selected_epoch=selected) for r in h]
 
 
@@ -201,14 +226,17 @@ def fit_instances(model,train_loader,val_loader,device,*,options,identity,checkp
             precision=tp/(tp+fp) if tp+fp else 0.,recall=tp/(tp+fn) if tp+fn else 0.,
             distance_mae=de/dn if dn else float("nan"),radial_mae=re/rn if rn else float("nan"))
         return dict(loss=total/n,**{k:values[k] for k in names})
-    def preview(m,e):
+    def draw(m, e, batch, path):
         import matplotlib.pyplot as plt
-        x,fg,d,r=next(iter(val_loader))
+        x,fg,d,r=batch
         with torch.no_grad():z,dist,_=m(x[:1].to(device))
         fig,axes=plt.subplots(1,4,figsize=(10,3))
         for ax,img,title in zip(axes,[x[0,0],fg[0],z[0].sigmoid().cpu(),dist[0].cpu()],["Input","Foreground reference","Probability","Distance prediction"]):
             ax.imshow(img.numpy(),cmap="gray");ax.set_title(title);ax.axis("off")
-        fig.tight_layout();fig.savefig(Path(output_dir)/f"{tag}_preview_{e:03d}.png");plt.show();plt.close(fig)
+        fig.tight_layout()
+        if path is not None:fig.savefig(path)
+        plt.show();plt.close(fig)
+    preview = validation_preview(val_loader, cfg, output_dir, tag, draw)
     if not cfg.get("resume_training",False):
         for old in Path(output_dir).glob(f"{tag}_preview_*.png"):old.unlink()
     return run_epochs(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=identity,names=names,device=device,
