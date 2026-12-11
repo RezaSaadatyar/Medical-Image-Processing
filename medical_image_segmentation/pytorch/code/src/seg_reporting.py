@@ -42,3 +42,11 @@ def preview_mask(image,reference,probability,threshold=.5,*,title=None,path=None
     if title: fig.suptitle(title)
     if path: fig.savefig(Path(path),bbox_inches="tight")
     plt.show();plt.close(fig)
+
+
+def metric_summary(table, group, names):
+    """Report chosen observed metrics with both mean and valid sample count."""
+    names = list(names)
+    if not names or len(names) != len(set(names)) or set(names) - set(table.columns):
+        raise ValueError("Select nonempty, unique metrics present in the evaluation table.")
+    return table.groupby(group)[names].agg(["mean", "count"])

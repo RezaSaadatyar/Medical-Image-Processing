@@ -1,7 +1,8 @@
 # ==================== Presented by: Reza Saadatyar (2026) ====================
 """Shared case-sampled training, sliding-window inference and validation selection."""
 
-from core.training_config import make_optimizer as build_optimizer, preview_indices
+from core.training_config import (make_optimizer as build_optimizer, preview_examples,
+                                  preview_path, training_identity_options)
 from pathlib import Path
 import random
 import time
@@ -93,6 +94,17 @@ def checkpoint_path(root,protocol,stage,tag):
 def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, output_dir=None):
     options = dict(options or {})
     names = metric_names(options.get("metrics"))
+    training_options = {**options, **{k: spec[k] for k in (
+        "monitor", "monitor_mode", "checkpoint_dir", "resume_from", "resume_training"
+    ) if k in spec}}
+    custom_loss = options.get("loss_fn")
+    if custom_loss is not None and not options.get("loss_id"):
+        raise ValueError("Specify loss_id for a custom loss used in training and validation.")
+
+    def objective(logits, target, kind, **kwargs):
+        if custom_loss is not None:
+            return custom_loss(logits, target)
+        return loss_value(logits, target, kind, **kwargs)
     if device.type != "cuda":
         raise RuntimeError("Select a GPU runtime for neural segmentation training.")
     seed_all(spec["seed"])
@@ -112,25 +124,22 @@ def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, outp
     scaler=torch.amp.GradScaler("cuda",enabled=amp)
     path=checkpoint_path(root,protocol,stage,spec["tag"])
     callbacks=list(options.get("callbacks", ()))
-    if options.get("preview_every", 0):
-        selected = preview_indices(len(validation), count=options.get("preview_count", 1),
-                                   seed=options.get("preview_seed"))
-        preview_dir = options.get("preview_dir", output_dir)
-        if preview_dir is not None:
-            preview_dir = Path(preview_dir)
-            preview_dir.mkdir(parents=True, exist_ok=True)
-
+    selected, preview_dir = preview_examples(len(validation), {
+        "preview_every": 0, **options,
+    }, output_dir)
+    if selected:
         def preview(candidate, epoch):
             for index in selected:
                 case, x, y, _ = validation[index]
                 probability = predict_volume(candidate, x, spec, device)
-                suffix = "" if len(selected) == 1 else f"_{index:03d}"
-                name = f"{stage:02d}_{spec['tag']}_preview_{epoch:03d}{suffix}.png"
-                preview_mask(x, y, probability, .5, title=f"{spec['tag']} | {case} | epoch {epoch}",
-                             path=None if preview_dir is None else preview_dir / name)
-        callbacks.append(PredictionVisualizer(preview,options["preview_every"]))
+                path = preview_path(preview_dir, f"{stage:02d}_{spec['tag']}", epoch,
+                                    index=index if len(selected) > 1 else None)
+                preview_mask(x, y, probability, .5,
+                             title=f"{spec['tag']} | {case} | epoch {epoch}", path=path)
+        callbacks.append(PredictionVisualizer(preview, options["preview_every"]))
     session=EpochSession(model,opt,rng,path.with_suffix(".latest.pt"),
-        {"spec":{k:v for k,v in spec.items() if k not in {"epochs","resume_training"}},"protocol":protocol,
+        {"spec":training_identity_options(spec),"protocol":protocol,
+         **({"loss_id": options["loss_id"]} if custom_loss is not None else {}),
          "development_cases": {
              role: [(case, array_identity(image), array_identity(mask), array_identity(affine))
                     for case, image, mask, affine in observations]
@@ -139,10 +148,10 @@ def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, outp
          "preview": (options.get("preview_count", 1), options.get("preview_seed")),
          "device":str(device),"torch":str(torch.__version__)},
         monitor="val_dice",log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
-        resume=spec.get("resume_training",options.get("resume_training",False)),callbacks=callbacks,
+        resume=training_options.get("resume_training", False),callbacks=callbacks,
         early_stopping=options.get("early_stopping"),reduce_lr=options.get("reduce_lr"),
         save_every=options.get("checkpoint_every",1),keep=options.get("checkpoint_keep",1),scaler=scaler,
-        verbose=options.get("verbose",True), csv_logger=options.get("csv_logger", True), experiment_name=spec["tag"])
+        verbose=options.get("verbose",True), csv_logger=options.get("csv_logger", True), experiment_name=spec["tag"], settings=training_options)
     if device.type=="cuda": torch.cuda.reset_peak_memory_stats(device)
     start=time.perf_counter()
     for epoch in session.epochs(spec["epochs"]):
@@ -160,7 +169,7 @@ def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, outp
                     outputs=output if isinstance(output,(tuple,list)) else (output,)
                     if not all(torch.isfinite(z).all() for z in outputs):
                         raise ValueError(f"Non-finite model logits: {context}")
-                loss=loss_value(output,y,spec["loss"],**spec.get("loss_kwargs",{}))
+                loss=objective(output,y,spec["loss"],**spec.get("loss_kwargs",{}))
             if not torch.isfinite(loss):
                 raise ValueError(f"Non-finite training objective: {context}")
             scaler.scale(loss).backward()
@@ -172,8 +181,8 @@ def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, outp
                     raise ValueError(f"Non-finite gradient norm: {context}") from exc
             scaler.step(opt);scaler.update()
             losses.append(float(loss.detach()))
-        train_logs=evaluate_epoch(model,training,spec,device,names,predict_volume,loss_value)
-        val_logs=evaluate_epoch(model,validation,spec,device,names,predict_volume,loss_value)
+        train_logs=evaluate_epoch(model,training,spec,device,names,predict_volume,objective)
+        val_logs=evaluate_epoch(model,validation,spec,device,names,predict_volume,objective)
         logs={"model":spec["tag"],"epoch":epoch,"train_loss":float(np.mean(losses)),
               "train_inference_loss":train_logs.pop("loss"),"val_loss":val_logs.pop("loss"),
               **{"train_"+k:v for k,v in train_logs.items()},**{"val_"+k:v for k,v in val_logs.items()},
@@ -202,7 +211,8 @@ def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, outp
     final=pd.DataFrame(rows)
     final["split"]="validation";final["source"]=protocol["source"]
     path=checkpoint_path(root,protocol,stage,spec["tag"])
-    record=dict(spec,training_metrics=names,training_options={k:v for k,v in options.items() if k in {"early_stopping","reduce_lr","preview_every","resume_training","checkpoint_every","checkpoint_keep","verbose"}},stage=stage,threshold=threshold,selected_epoch=selected_epoch,
+    record=dict({k:v for k,v in spec.items() if k not in {"checkpoint_dir","resume_from"}},selection_monitor=session.best.monitor,selection_mode=session.best.mode,
+                loss_id=options.get("loss_id"),training_metrics=names,training_options={k:v for k,v in options.items() if k in {"early_stopping","reduce_lr","preview_every","resume_training","checkpoint_every","checkpoint_keep","verbose"}},stage=stage,threshold=threshold,selected_epoch=selected_epoch,
                 source=protocol["source"],grid=protocol["shape"],
                 case_assignments=manifest[["case_id","split"]].sort_values("case_id").to_dict("records"),
                 parameters=sum(p.numel() for p in model.parameters()),

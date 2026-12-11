@@ -207,12 +207,29 @@ def radial_crop(image,labels,rng,size=256):
     valid=(y>0)&~np.isin(y,clipped[clipped>0])
     return x,y,valid
 
+def _field_preview(validation, options, tag, predict, *, instance=False):
+    from core.training_config import preview_examples, preview_path
+
+    indices, directory = preview_examples(len(validation), options, None)
+    if not indices:
+        return None
+
+    def draw(model, epoch):
+        for index in indices:
+            case, image, reference = validation[index]
+            path = preview_path(directory, tag, epoch, index=index if len(indices)>1 else None)
+            preview_mask(image, reference if instance else reference > 0,
+                         predict(model, image), title=f"{tag} | {case} | epoch {epoch}",
+                         instance=instance, path=path)
+    return draw
+
+
 def _field_session(model,opt,rng,train,val,config,options,tag,monitor,names,preview,extra=None):
     options=dict(options or {})
     folder=options.get("resume_dir")
     path=Path(folder)/f"{tag}.latest.pt" if folder else None
     callbacks=list(options.get("callbacks",()))
-    if options.get("preview_every",0):
+    if preview is not None and options.get("preview_every",0):
         callbacks.append(PredictionVisualizer(preview,options["preview_every"]))
     fingerprints=[(i,sha256(np.ascontiguousarray(x).tobytes()).hexdigest(),
                    sha256(np.ascontiguousarray(y).tobytes()).hexdigest()) for i,x,y in [*train,*val]]
@@ -223,7 +240,7 @@ def _field_session(model,opt,rng,train,val,config,options,tag,monitor,names,prev
         resume=options.get("resume_training",False),callbacks=callbacks,
         early_stopping=options.get("early_stopping"),reduce_lr=options.get("reduce_lr"),
         save_every=options.get("checkpoint_every",1),keep=options.get("checkpoint_keep",1),extra=extra,
-        verbose=options.get("verbose",True), csv_logger=options.get("csv_logger", True), experiment_name=tag)
+        verbose=options.get("verbose",True), csv_logger=options.get("csv_logger", True), experiment_name=tag, settings=options)
 
 def train_radial(train,val,device,epochs=5,seed=2026,*,options=None,lr=.001,rays=16,model_kwargs=None,ray_weight=.1):
     seed_all(seed)
@@ -235,11 +252,10 @@ def train_radial(train,val,device,epochs=5,seed=2026,*,options=None,lr=.001,rays
     opt=make_optimizer(model,{"lr":lr,"optimizer":options.get("optimizer","adamw"),
                               "optimizer_kwargs":options.get("optimizer_kwargs",{})})
     names=list(dict.fromkeys(["object_f1",*options.get("instance_metrics",("panoptic_quality",))]))
-    _,vx,vy=val[0]
     session=_field_session(model,opt,rng,train,val,{"seed":seed,"rays":rays,"lr":lr,"model":model_kwargs or {}, "ray_weight":ray_weight,
         "optimizer":options.get("optimizer","adamw"),"optimizer_kwargs":options.get("optimizer_kwargs",{})},
         options,"radial","val_object_f1",names,
-        lambda m,e:preview_mask(vx,vy,radial_predict(m,vx,device),title=f"Radial | epoch {e}",instance=True))
+        _field_preview(val, options, "radial", lambda m,x: radial_predict(m,x,device), instance=True))
     for epoch in session.epochs(epochs):
         model.train();losses=[]
         for k in rng.permutation(len(train)):
@@ -357,11 +373,10 @@ def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026,*,option
             annotations+=y.size
     names=metric_names(options.get("metrics"))
     if set(names)&{"hd95","assd"}: raise ValueError("Weak-field epoch metrics use overlap only.")
-    _,vx,vy=val[0]
     session=_field_session(model,opt,rng,train,val,{"seed":seed,"mode":mode,"labelled":sorted(labelled),
         "steps":steps,"lr":lr,"model":model_kwargs or {},"optimizer":options.get("optimizer","adamw"),
         "optimizer_kwargs":options.get("optimizer_kwargs",{})},options,tag or mode,"val_dice",names,
-        lambda m,e:preview_mask(vx,vy>0,semantic_probability(m,vx,device),title=f"{tag or mode} | epoch {e}"),
+        _field_preview(val, options, tag or mode, lambda m,x: semantic_probability(m,x,device)),
         extra={"teacher":teacher})
     for epoch in session.epochs(epochs):
         model.train();losses=[]
