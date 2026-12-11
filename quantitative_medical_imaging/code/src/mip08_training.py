@@ -6,6 +6,7 @@ import joblib
 import numpy as np
 import matplotlib.pyplot as plt
 from mip08_common import error_summary
+from core.training_config import training_identity_options
 
 DEFAULT_METRICS = ("bias","mae","rmse")
 
@@ -73,7 +74,8 @@ def regression_preview(model, signals, reference, lower, upper, output_dir, epoc
         axes[j+1].plot(estimate[:,j],"s--",label="Prediction")
         axes[j+1].set(xlabel="Fixed sample",ylabel="Seconds",title=name);axes[j+1].legend()
     fig.suptitle(f"Development preview — epoch {epoch}");fig.tight_layout()
-    fig.savefig(Path(output_dir)/f"02_inverse_preview_{epoch:03d}.png",bbox_inches="tight")
+    if output_dir is not None:
+        fig.savefig(Path(output_dir)/f"02_inverse_preview_{epoch:03d}.png",bbox_inches="tight")
     plt.show();plt.close(fig)
 
 
@@ -86,7 +88,7 @@ def fit_inverse(model, train, validation, lower, upper, *, options, device, seed
     from core.callbacks import ModelCheckpoint, EarlyStopping, ReduceLROnPlateau, CSVLogger, PredictionVisualizer
     from core.checkpoint import atomic_torch_save
     from core.history import save_history_plot
-    from core.training_config import make_optimizer
+    from core.training_config import make_optimizer, checkpoint_locations, preview_examples
     cfg=dict(options)
     if not cfg.get("resume_training",False):
         # A fresh experiment must not package stale previews from an earlier run.
@@ -116,15 +118,21 @@ def fit_inverse(model, train, validation, lower, upper, *, options, device, seed
         callbacks.append(CSVLogger(Path(output_dir) / "02_training_history.csv"))
     if cfg.get("early_stopping") is not None:callbacks.append(EarlyStopping(**dict({"monitor":monitor,"mode":mode},**cfg["early_stopping"])))
     if cfg.get("reduce_lr") is not None:callbacks.append(ReduceLROnPlateau(**dict({"monitor":monitor,"mode":mode},**cfg["reduce_lr"])))
-    if cfg.get("preview_every",1):
-        callbacks.append(PredictionVisualizer(lambda m,e:regression_preview(m,*validation,lower,upper,output_dir,e,
-            count=cfg.get("preview_count",4),device=device),cfg.get("preview_every",1)))
+    indices, figure_dir = preview_examples(len(validation[0]), cfg, output_dir, default_count=4)
+    if indices:
+        preview_validation = tuple(np.asarray(values)[indices] for values in validation)
+
+        def show(model, epoch):
+            regression_preview(model, *preview_validation, lower, upper, figure_dir, epoch,
+                               count=len(indices), device=device)
+
+        callbacks.append(PredictionVisualizer(show, cfg.get("preview_every", 1)))
     source={p.name:sha256(p.read_bytes()).hexdigest() for p in Path(__file__).parent.glob("mip08_*.py")}
-    identity=joblib.hash((train,validation,lower,upper,seed,torch.__version__,source,{
-        k:v for k,v in cfg.items() if k not in ("resume_training","epochs","callbacks","checkpoint_every","checkpoint_keep","verbose")}))
+    identity=joblib.hash((train,validation,lower,upper,seed,torch.__version__,source,training_identity_options(cfg)))
+    latest, resume_from = checkpoint_locations(checkpoint, cfg)
     trainer=Trainer(model=model,loss=loss,optimizer=opt,metrics=metric_map,callbacks=callbacks,device=device,
         mixed_precision=cfg.get("mixed_precision",False),gradient_clip=cfg.get("gradient_clip"),
-        resume_checkpoint=checkpoint,resume_training=cfg.get("resume_training",False),
+        resume_checkpoint=latest,resume_training=cfg.get("resume_training",False),resume_from=resume_from,
         checkpoint_every=cfg.get("checkpoint_every",1),checkpoint_keep=cfg.get("checkpoint_keep",2),
         experiment_id=identity,verbose=cfg.get("verbose",True))
     hist=trainer.fit(tl,vl,epochs=cfg.get("epochs",40))
@@ -132,7 +140,7 @@ def fit_inverse(model, train, validation, lower, upper, *, options, device, seed
     atomic_torch_save(best.state,Path(checkpoint).with_name("02_inverse_state.pt"))
     if not hist.empty:
         save_history_plot(hist, Path(output_dir) / "02_training.png", "qMRI inverse metrics")
-    if cfg.get("preview_every",1):
-        regression_preview(model,*validation,lower,upper,output_dir,best.best_epoch,count=cfg.get("preview_count",4),device=device)
+    if indices:
+        show(model, best.best_epoch)
     model.eval()
     return trainer,hist,best.best_epoch
