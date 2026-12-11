@@ -19,6 +19,7 @@ from registration_reporting import metric_names, registration_metrics, average_m
 from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save
+from core.training_config import training_identity_options
 
 # =================== 01. Differentiable Pullback Sampling ====================
 def torch_warp(moving, field, padding_mode="zeros"):
@@ -211,22 +212,29 @@ def fit_model(name,cache,train_rows,val_rows,device,*,options=None,output_dir=No
         loss=sim+cfg.get("smooth_weight",SMOOTH_WEIGHT)*reg+cfg.get("inverse_weight",INVERSE_WEIGHT)*inv
         return loss,sim,reg,inv,field
     callbacks=list(cfg.get("callbacks",[]))
-    if cfg.get("preview_every",1):
-        sample=load_case(cache,val_rows[0])
-        def preview(candidate,epoch):
-            preview_registration(sample,predict_field(candidate,sample,device),title=f"{name} | Validation | epoch {epoch}",
-                path=output_dir/f"04_{name}_preview_{epoch:03d}.png" if output_dir is not None else None)
-        callbacks.append(PredictionVisualizer(preview,cfg.get("preview_every",1)))
+    from core.training_config import preview_examples, preview_path
+    indices, figure_dir = preview_examples(len(val_rows), cfg, output_dir)
+    if indices:
+        samples = [(index, load_case(cache, val_rows[index])) for index in indices]
+
+        def preview(candidate, epoch):
+            for index, sample in samples:
+                path = preview_path(figure_dir, f"04_{name}", epoch,
+                                    index=index if len(indices) > 1 else None)
+                preview_registration(sample, predict_field(candidate, sample, device),
+                                     title=f"{name} | Validation | epoch {epoch}", path=path)
+
+        callbacks.append(PredictionVisualizer(preview, cfg.get("preview_every", 1)))
     keys=["loss","similarity_loss","smoothness","inverse_mm2"]
     fingerprint=[(r,file_fingerprint(cache/"prepared"/r["file"])) for r in [*train_rows,*val_rows]]
     identity={"model":name,"protocol":protocol(),"cases":fingerprint,"metrics":names,
         "torch":str(torch.__version__),"device":str(device),
-        "options":{k:v for k,v in cfg.items() if k not in {"epochs","resume_training","callbacks","checkpoint_every","checkpoint_keep","verbose"}}}
+        "options":training_identity_options(cfg)}
     session=EpochSession(model,opt,rng,checkpoint.with_suffix(".latest.pt"),identity,
         monitor="val_dice",log_keys={p+k for p in ("train_","val_") for k in keys+names},
         resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
         reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),
-        keep=cfg.get("checkpoint_keep",1),scaler=scaler,verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=name)
+        keep=cfg.get("checkpoint_keep",1),scaler=scaler,verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=name, settings=cfg)
     def evaluate(rows):
         model.eval();losses=[];metrics=[]
         with torch.no_grad():
