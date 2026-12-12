@@ -83,7 +83,9 @@ options = training_settings(
 Each model has its own configuration: restoration uses image fidelity metrics;
 supervised unrolled MRI also measures data residual; SSDU-inspired monitoring
 uses only held-out acquired measurements and data residual, never reference
-images for development selection. Generative models report diagnostics of
+images for development selection. Its masks must split measurements into two
+nonempty, disjoint sets. Values outside the indicated sets are excluded from
+the model input and held-out loss. Generative models report diagnostics of
 diversity, nearest-training distance, intensity and range (not clinical quality
 or privacy guarantees), with GAN discriminator and generator objectives
 separate. Geometry uses Dice, unobserved voxel error and Brier score. A primary
@@ -99,7 +101,11 @@ separately.
 
 Set `resume_training=True` for a matching method only, keeping the data,
 architecture, objective and callback configuration identical. Set a larger
-`epochs` total if desired. Latest checkpoints preserve model, optimizer(s),
+`epochs` total if desired. The resume signature includes the effective batch
+size and model settings such as MRI prior scale, equilibrium coefficient,
+diffusion steps and VAE KL weight. For earlier latest states whose signatures
+have changed, use the producing revision or start a fresh run. Latest
+checkpoints preserve model, optimizer(s),
 scaler, callback/history and RNG states; retained epoch checkpoints are local
 under `MEDICAL_IMAGE_CACHE/mip07_refactored/checkpoints` (default
 `/content/medical_image_cache`). This is trusted local, epoch-boundary resume,

@@ -37,6 +37,9 @@ class UnrolledMRI(nn.Module):
         super().__init__(); self.steps=steps;self.prior_scale=prior_scale
         self.prior=nn.ModuleList([conv_layers(2,2,channels or [width],normalization=normalization,dropout=dropout) for _ in range(steps)])
         self.step_logits=nn.Parameter(torch.zeros(steps))
+    def extra_repr(self):
+        return f"steps={self.steps}, prior_scale={self.prior_scale}"
+
     def forward(self,y,s,m):
         x=adjoint(y,s,m)
         for i,net in enumerate(self.prior):
@@ -82,6 +85,9 @@ class ContractiveEquilibrium(nn.Module):
         super().__init__();
         if not 0<max_coefficient<1:raise ValueError("Coefficient must be contractive")
         self.max_coefficient=max_coefficient; self.logit=nn.Parameter(torch.tensor(0.))
+    def extra_repr(self):
+        return f"max_coefficient={self.max_coefficient}"
+
     def coefficient(self): return self.max_coefficient*torch.sigmoid(self.logit)
     def forward(self,b):
         a=self.coefficient(); ny,nx=b.shape[-2:]
@@ -103,20 +109,42 @@ def gaussian_posterior(matrix,y,noise_std,prior_std,draws=128,seed=0):
 
 
 # ============================= 12. Fit Unrolled ==============================
+def validate_acquired_split(input_mask, held_mask):
+    """Require two nonempty, disjoint measurement masks for SSDU monitoring."""
+    if (input_mask.dtype != torch.bool or held_mask.dtype != torch.bool
+            or input_mask.ndim != 2 or input_mask.shape != held_mask.shape):
+        raise ValueError("Expected aligned two-dimensional Boolean acquisition masks.")
+    if not input_mask.any() or not held_mask.any():
+        raise ValueError("SSDU requires nonempty input and held-out measurements.")
+    if (input_mask & held_mask).any():
+        raise ValueError("Measurement partition overlap.")
+
+
 def fit_unrolled(model,train,val,epochs=5,device="cpu",seed=2026,self_supervised=False,*,options=None,checkpoint=None,output_dir=None,tag="05_unrolled"):
+    if not train or not val:
+        raise ValueError("Nonempty Training and Validation data are required.")
+    if self_supervised:
+        for item in (*train, *val):
+            validate_acquired_split(item[2], item[5])
     cfg=dict(options or {});model.to(device);opt=optimizer_for(model.parameters(),cfg)
     if cfg.get("loss","mse") not in (("mse",) if self_supervised else ("mse","mae")):raise ValueError("Unsupported objective for reconstruction protocol")
     allowed=("heldout_mse","measurement_residual") if self_supervised else ("rmse","nmse","psnr","ssim","gradient_rmse","measurement_residual")
     names=metric_names(cfg,allowed,"heldout_mse" if self_supervised else "rmse")
+    def input_measurements(item):
+        y, s, m = [t.to(device) for t in item[:3]]
+        if self_supervised:
+            y = y.masked_fill(~m, 0)
+        return y, s, m
+
     def evaluate_item(item):
-        y,s,m,target,held_y,held_m=[t.to(device) for t in item]
+        y, s, m = input_measurements(item)
         x=model(y[None],s[None],m[None])[0]
         if self_supervised:
-            if torch.any(m & held_m):raise ValueError("Measurement partition overlap")
-            delta=encode(x[None],s[None],held_m[None])[0]-held_y
-            loss=delta.abs().square().sum()/(held_m.sum()*s.shape[0]).clamp_min(1)
+            held_y, held_m = [t.to(device) for t in item[4:]]
+            delta = (encode(x[None], s[None], held_m[None])[0] - held_y).masked_fill(~held_m, 0)
+            loss = delta.abs().square().sum() / (held_m.sum() * s.shape[0])
         else:
-            error=(x-target).abs()
+            error = (x - item[3].to(device)).abs()
             loss=error.square().mean() if cfg.get("loss","mse")=="mse" else error.mean()
         return loss,x
     def train_epoch(update,epoch,rng):return np.mean([update(lambda:evaluate_item(train[i])[0]) for i in rng.permutation(len(train))])
@@ -124,9 +152,9 @@ def fit_unrolled(model,train,val,epochs=5,device="cpu",seed=2026,self_supervised
         items=train if split=="train" else val;logs=[];losses=[]
         for item in items:
             loss,x=evaluate_item(item);losses.append(float(loss))
-            y,s,m,target,_,_=[t.to(device) for t in item]
+            y, s, m = input_measurements(item)
             res=(encode(x[None],s[None],m[None])[0]-y).norm()/y.norm().clamp_min(1e-12)
-            row={"heldout_mse":float(loss)} if self_supervised else image_metrics(target.cpu().numpy(),x.cpu().numpy())
+            row={"heldout_mse":float(loss)} if self_supervised else image_metrics(item[3].cpu().numpy(),x.cpu().numpy())
             logs.append(dict(row,measurement_residual=float(res)))
         return np.mean(losses),average(logs)
     from core.training_config import preview_examples, preview_path
@@ -134,10 +162,10 @@ def fit_unrolled(model,train,val,epochs=5,device="cpu",seed=2026,self_supervised
     def preview(m, epoch):
         for index in preview_selection:
             figure_path = preview_path(figure_dir, tag, epoch, index=index if len(preview_selection)>1 else None)
-            m.eval();item=val[index];y,s,mask,target,*_=[t.to(device) for t in item]
+            m.eval();item=val[index];y,s,mask=input_measurements(item)
             with torch.no_grad():_,x=evaluate_item(item);base=adjoint(y[None],s[None],mask[None])[0]
             panels=[base.cpu().numpy(),x.cpu().numpy()];labels=["Acquired adjoint","Prediction"]
-            if not self_supervised:panels.insert(1,target.cpu().numpy());labels.insert(1,"Reference")
+            if not self_supervised:panels.insert(1,item[3].cpu().numpy());labels.insert(1,"Reference")
             preview_image(panels,labels,figure_path,
                 epoch=epoch, figsize=cfg.get("preview_figsize"))
     return fit_task(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[[[t for j,t in enumerate(item) if j!=3] for item in group] for group in (train,val)] if self_supervised else [train,val],names=names,epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview,amp_safe=False)
@@ -175,6 +203,9 @@ class ImplicitMRIEquilibrium(nn.Module):
         self.logit=nn.Parameter(torch.tensor(0.))
         self.tolerance=tolerance; self.max_iterations=max_iterations
         self.last_forward=[]; self.last_backward=[]
+
+    def extra_repr(self):
+        return f"tolerance={self.tolerance}, max_iterations={self.max_iterations}"
 
     def mapping(self,z,y,s,m,b):
         rho=.8*torch.sigmoid(self.logit)

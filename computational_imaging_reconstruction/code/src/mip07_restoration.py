@@ -79,12 +79,13 @@ class RestorationNet(nn.Module):
 # ============================= 06. Fit Regressor =============================
 def fit_regressor(model,train,val,epochs=5,batch=8,seed=2026,device="cpu",*,options=None,checkpoint=None,output_dir=None,tag="restoration"):
     cfg=dict(options or {});model.to(device)
+    cfg.setdefault("batch", batch)
     opt=optimizer_for(model.parameters(),cfg)
     names=metric_names(cfg,("rmse","nmse","psnr","ssim","gradient_rmse"),"rmse")
     criterion={"mse":nn.MSELoss(),"mae":nn.L1Loss(),"smooth_l1":nn.SmoothL1Loss(beta=cfg.get("beta",1.))}[cfg.get("loss","mse")]
     def train_epoch(update,epoch,rng):
         x,y=train;gen=torch.Generator().manual_seed(seed+epoch-1)
-        return np.mean([update(lambda:criterion(model(x[ids].to(device)),y[ids].to(device))) for ids in torch.randperm(len(x),generator=gen).split(cfg.get("batch",batch))])
+        return np.mean([update(lambda:criterion(model(x[ids].to(device)),y[ids].to(device))) for ids in torch.randperm(len(x),generator=gen).split(cfg["batch"])])
     def evaluate(split):
         x,y=train if split=="train" else val
         pred=model(x.to(device));loss=float(criterion(pred,y.to(device)))

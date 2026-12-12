@@ -16,7 +16,7 @@ from mip07_tomography import (parallel_projector,sirt,mlem,material_decompose,
                               phase_contrast,phase_recovery)
 from mip07_restoration import degrade,interpolate,RestorationNet,wiener_periodic
 from mip07_learned import (encode,adjoint,UnrolledMRI,pnp,fixed_point,
-                           ContractiveEquilibrium,gaussian_posterior)
+                           ContractiveEquilibrium,gaussian_posterior,validate_acquired_split)
 from mip07_generative import VAE,GAN,DDPM,RectifiedFlow,generation_statistics
 from mip07_geometry import (heart_proxy,sparse_views,interpolation_baseline,
                             signed_distance,mesh,geometry_metrics,CompletionNet,
@@ -36,6 +36,24 @@ def test_independent_groups_and_metrics():
     assert np.isinf(result['psnr'])
     assert np.isnan(relative_residual(np.zeros(2),np.zeros(2)))
     with pytest.raises(ValueError): fidelity(x,x[:2])
+
+
+def test_ssdu_requires_two_disjoint_nonempty_masks():
+    received = torch.tensor([[True, False], [False, False]])
+    held = torch.tensor([[False, True], [False, False]])
+    validate_acquired_split(received, held)
+    with pytest.raises(ValueError, match="nonempty"):
+        validate_acquired_split(received, torch.zeros_like(held))
+    with pytest.raises(ValueError, match="overlap"):
+        validate_acquired_split(received, held | received)
+
+
+def test_resume_architecture_includes_non_parameter_settings():
+    assert repr(UnrolledMRI(prior_scale=.1)) != repr(UnrolledMRI(prior_scale=.2))
+    assert repr(ContractiveEquilibrium(max_coefficient=.8)) != repr(ContractiveEquilibrium(max_coefficient=.9))
+    assert repr(VAE(kl_weight=.1)) != repr(VAE(kl_weight=.2))
+    assert repr(DDPM(steps=16)) != repr(DDPM(steps=32))
+    assert repr(ConditionalShapeVAE(kl_weight=.01)) != repr(ConditionalShapeVAE(kl_weight=.02))
 
 
 def test_linear_and_nonlinear_operator_checks():

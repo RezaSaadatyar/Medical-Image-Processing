@@ -26,6 +26,9 @@ class VAE(nn.Module):
         super().__init__(); self.n=n; self.latent=latent;self.kl_weight=kl_weight
         self.encoder=mlp(n*n+conditions,2*latent,widths,dropout=dropout,normalization=normalization)
         self.decoder=nn.Sequential(*mlp(latent+conditions,n*n,widths,dropout=dropout,normalization=normalization),nn.Sigmoid())
+    def extra_repr(self):
+        return f"n={self.n}, latent={self.latent}, kl_weight={self.kl_weight}"
+
     def decode(self,z,c): return self.decoder(torch.cat([z,c],1)).reshape(-1,1,self.n,self.n)
     def forward(self,x,c):
         mu,logvar=self.encoder(torch.cat([x.flatten(1),c],1)).chunk(2,1)
@@ -62,6 +65,9 @@ class DDPM(nn.Module):
         if steps<2:raise ValueError("DDPM requires at least two steps")
         beta=torch.linspace(.0001,.15,steps); alpha=1-beta
         self.register_buffer('beta',beta); self.register_buffer('alpha',alpha); self.register_buffer('abar',torch.cumprod(alpha,0))
+    def extra_repr(self):
+        return f"steps={self.steps}"
+
     def loss(self,x,c):
         t=torch.randint(self.steps,(len(x),),device=x.device); e=torch.randn_like(x); a=self.abar[t,None,None,None]
         return F.mse_loss(self.net(a.sqrt()*x+(1-a).sqrt()*e,t/(self.steps-1),c),e)
@@ -99,9 +105,10 @@ GEN_METRICS=("pixel_diversity","nearest_training_rmse","mean_intensity","outside
 
 def fit_generator(model,x,c,validation,epochs=5,batch=8,device="cpu",*,options=None,checkpoint=None,output_dir=None,tag="06_generator",seed=2026):
     cfg=dict(options or {});model.to(device);x,c=x.to(device),c.to(device);vx,vc=[t.to(device) for t in validation]
+    cfg.setdefault("batch", batch)
     opt=optimizer_for(model.parameters(),cfg);names=metric_names(cfg,GEN_METRICS,"pixel_diversity")
     def train_epoch(update,epoch,rng):
-        return np.mean([update(lambda:model.loss(x[ids],c[ids])) for ids in torch.randperm(len(x),device=device).split(cfg.get("batch",batch))])
+        return np.mean([update(lambda:model.loss(x[ids],c[ids])) for ids in torch.randperm(len(x),device=device).split(cfg["batch"])])
     def evaluate(split):
         a,b=(x,c) if split=="train" else (vx,vc)
         loss=float(model.loss(a,b));samples=sample_generated(model,b,a.shape[-1])
@@ -119,6 +126,7 @@ def fit_generator(model,x,c,validation,epochs=5,batch=8,device="cpu",*,options=N
 def fit_gan(model,x,c,epochs=5,batch=8,device="cpu",*,validation=None,options=None,checkpoint=None,output_dir=None,tag="06_gan",seed=2026):
     if validation is None:raise ValueError("Independent Validation data required for GAN monitoring.")
     cfg=dict(options or {});model.to(device);x,c=x.to(device),c.to(device);vx,vc=[t.to(device) for t in validation]
+    cfg.setdefault("batch", batch)
     go=optimizer_for(model.generator.parameters(),cfg)
     do=optimizer_for(model.discriminator.parameters(),dict(cfg,**cfg.get("discriminator_optimizer",{})))
     allowed=GEN_METRICS+("generator_loss","discriminator_loss")
@@ -131,7 +139,7 @@ def fit_gan(model,x,c,epochs=5,batch=8,device="cpu",*,validation=None,options=No
         return d,g,fake
     def train_epoch(update,epoch,rng):
         losses=[]
-        for ids in torch.randperm(len(x),device=device).split(cfg.get("batch",batch)):
+        for ids in torch.randperm(len(x),device=device).split(cfg["batch"]):
             real,cond=x[ids],c[ids];z=torch.randn(len(ids),model.latent,device=device)
             do.zero_grad(set_to_none=True)
             d=F.softplus(-model.logits(real,cond)).mean()+F.softplus(model.logits(model.generate(z,cond).detach(),cond)).mean()

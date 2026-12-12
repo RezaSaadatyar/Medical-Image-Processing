@@ -94,6 +94,9 @@ class ConditionalShapeVAE(nn.Module):
         super().__init__(); self.latent=latent;self.kl_weight=kl_weight
         self.encoder=nn.Sequential(nn.Conv3d(3,8,3,padding=1),nn.ReLU(),nn.AdaptiveAvgPool3d(2),nn.Flatten(),nn.Linear(64,2*latent))
         self.decoder=CompletionNet(latent,channels,normalization,dropout)
+    def extra_repr(self):
+        return f"latent={self.latent}, kl_weight={self.kl_weight}"
+
     def loss(self,s,o,p,truth):
         mu,lv=self.encoder(torch.cat([s,o,truth],1)).chunk(2,1); lv=lv.clamp(-10,8)
         z=mu+torch.exp(.5*lv)*torch.randn_like(mu); logits=self.decoder(s,o,p,z)
