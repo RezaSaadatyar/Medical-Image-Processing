@@ -6,7 +6,7 @@ from scipy.special import softmax
 
 def plot_classification_predictions(images, labels, logits, class_names, *,
                                     num_samples=8, seed=17, title=None, columns=4,
-                                    figsize_per_image=(3.2, 3.2), balance_examples=True):
+                                    figsize_per_image=(3.2, 3.2), figsize=None, balance_examples=True):
     """Show actual source images, true/predicted classes and confidence.
 
     Inputs are aligned raw images (not normalized model tensors). Sample correct
@@ -18,7 +18,7 @@ def plot_classification_predictions(images, labels, logits, class_names, *,
         raise ValueError("Invalid aligned prediction samples.")
     prob = softmax(logits, axis=1)
     pred = prob.argmax(1)
-    if columns < 1 or min(figsize_per_image) <= 0:
+    if columns < 1 or min(figsize_per_image if figsize is None else figsize) <= 0:
         raise ValueError("Use positive plot dimensions and column count.")
     n = min(num_samples, len(labels))
     chosen = np.arange(n)
@@ -35,8 +35,10 @@ def plot_classification_predictions(images, labels, logits, class_names, *,
     cols = min(columns, n)
     rows = (n + cols - 1) // cols
     width, height = figsize_per_image
+    if figsize is None:
+        figsize = (width * cols, height * rows)
     fig, axes = plt.subplots(rows, cols, squeeze=False,
-                             figsize=(width * cols, height * rows))
+                             figsize=figsize)
     for ax, i in zip(axes.flat, chosen):
         ax.imshow(images[i].squeeze(), cmap="gray" if images[i].squeeze().ndim == 2 else None)
         ax.set_title(f"True: {class_names[int(labels[i])]}\nPred: {class_names[int(pred[i])]}\nConfidence: {prob[i, pred[i]]:.1%}",

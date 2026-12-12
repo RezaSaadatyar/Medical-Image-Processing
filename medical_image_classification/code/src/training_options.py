@@ -1,7 +1,6 @@
 """Externally selectable settings for the shared classification training adapter."""
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping
 
 DEFAULT_METRICS = ("accuracy", "balanced_accuracy", "macro_precision", "macro_recall",
                    "macro_f1", "macro_specificity", "macro_auroc",
@@ -34,6 +33,21 @@ class TrainingOptions:
     checkpoint_every: int = 1
     checkpoint_keep: int = 1
     benchmark: bool = True
+
+    @classmethod
+    def from_callbacks(cls, callbacks, **settings):
+        """Select named callbacks while keeping their implementation in training.py."""
+        fields = {
+            "best_checkpoint": "best_checkpoint",
+            "early_stopping": "early_stopping",
+            "lr_scheduler": "lr_scheduler",
+            "csv_logger": "csv_logger",
+            "prediction_preview": "preview",
+        }
+        selected = set(callbacks)
+        if unknown := selected - fields.keys():
+            raise ValueError(f"Unknown callbacks: {', '.join(sorted(unknown))}")
+        return cls(**{field: name in selected for name, field in fields.items()}, **settings)
 
     def validate(self):
         if self.resume_from is not None and not self.resume_training:

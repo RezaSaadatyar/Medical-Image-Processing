@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 
-def plot_history(history, *, columns=2, figsize_per_axis=(5, 3), title=None,
+def plot_history(history, *, columns=2, figsize_per_axis=(5, 3), figsize=None, title=None,
                  metric_labels=None, shared_labels=False):
     """Plot all recorded train metrics and their matching validation columns."""
     table = pd.DataFrame(history)
@@ -16,9 +16,10 @@ def plot_history(history, *, columns=2, figsize_per_axis=(5, 3), title=None,
     cols = min(columns, len(names))
     rows = ceil(len(names) / cols)
     metric_labels = {} if metric_labels is None else metric_labels
+    if figsize is None:
+        figsize = (cols * figsize_per_axis[0], rows * figsize_per_axis[1])
     fig, axes = plt.subplots(rows, cols, squeeze=False,
-                             sharex=shared_labels,
-                             figsize=(cols * figsize_per_axis[0], rows * figsize_per_axis[1]))
+                             sharex=shared_labels, figsize=figsize)
     legend = {}
     for i, name in enumerate(names):
         ax = axes.flat[i]

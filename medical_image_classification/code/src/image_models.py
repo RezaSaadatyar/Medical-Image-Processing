@@ -11,6 +11,19 @@ def make_cnn(**kwargs):
                num_classes=kwargs.pop("num_classes", N_CLASSES), **kwargs)
 
 
+def make_resnet18(pretrained=True, freeze_backbone=False, **kwargs):
+    return transfer_classifier("resnet18", N_CLASSES, pretrained=pretrained,
+                               freeze_backbone=freeze_backbone, **kwargs)
+
+
+def make_densenet121(pretrained=True, **kwargs):
+    return transfer_classifier("densenet121", N_CLASSES, pretrained=pretrained, **kwargs)
+
+
+def make_efficientnet_b0(pretrained=True, **kwargs):
+    return transfer_classifier("efficientnet_b0", N_CLASSES, pretrained=pretrained, **kwargs)
+
+
 def make_classifier(name, pretrained=True, **kwargs):
     if name in ("small_cnn", "small_cnn_weighted"):
         return make_cnn(**kwargs)
