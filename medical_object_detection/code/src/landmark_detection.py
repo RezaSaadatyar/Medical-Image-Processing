@@ -239,12 +239,13 @@ def spatial_values(logits,target,kind,shape,names):
     return {"voxel_dice":float((2*intersection/denom.clamp_min(1)).mean()),
             "voxel_iou":float((intersection/union.clamp_min(1)).mean())}
 
-def preview_spatial(model,x,y,device,kind,epoch,path=None,title=None):
+def preview_spatial(model, x, y, device, kind, epoch, path=None, title=None, *,
+                    figsize=(10, 3)):
     model.eval()
     with torch.no_grad():
         z=model(torch.as_tensor(x[:1]).float().to(device)).cpu().numpy()[0]
     image=np.asarray(x[0,0]);truth=np.asarray(y[0])
-    fig,axes=plt.subplots(1,3,figsize=(10,3),layout="constrained")
+    fig, axes = plt.subplots(1, 3, figsize=figsize, layout="constrained")
     if kind=="coordinate":
         for ax in axes: ax.imshow(image,cmap="gray")
         scale=np.asarray(image.shape[::-1])-1
@@ -289,15 +290,21 @@ def fit_spatial(model, train_x, train_y, val_x, val_y, loss, device,
                 path = preview_path(figure_dir, f"{stage:02d}_{tag}", epoch,
                                     index=index if len(indices) > 1 else None)
                 preview_spatial(candidate, val_x[index:index+1], val_y[index:index+1],
-                                device, kind, epoch, path, tag)
+                                device, kind, epoch, path, tag,
+                                figsize=cfg.get("preview_figsize", (10, 3)))
 
-        callbacks.append(PredictionVisualizer(preview, cfg.get("preview_every", 1)))
+        endpoints = cfg.get("preview_endpoints", False)
+        callbacks.append(PredictionVisualizer(
+            preview, cfg.get("preview_every", 1), last_epoch=epochs if endpoints else None,
+            after_epoch_callbacks=endpoints))
     def fingerprint(a):
         a=np.ascontiguousarray(a);return (list(a.shape),str(a.dtype),sha256(a.tobytes()).hexdigest())
     config=dict(tag=tag,kind=kind,model=type(model).__name__,architecture=model.configuration,
                 data=[fingerprint(a) for a in (train_x,train_y,val_x,val_y)],loss=loss_id or getattr(loss,"__name__",repr(loss)),
                 batch=batch,seed=seed,device=str(device),torch=str(torch.__version__),metrics=names,
-                options=training_identity_options(cfg))
+                options=training_identity_options(
+                    cfg, exclude=("preview_endpoints", "preview_figsize", "preview_count")
+                    if cfg.get("preview_endpoints") else ()))
     path=Path(checkpoint_dir)/f"{tag}.latest.pt" if checkpoint_dir is not None else None
     session=EpochSession(model,opt,np.random.default_rng(seed),path,config,monitor="val_loss",mode="min",
         log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
@@ -485,3 +492,71 @@ def read_external_case(row, max_voxels=128**3):
         return (volume-volume.mean())/volume.std(), np.asarray(points).reshape(-1, 3), affine, "angstrom"
     raise ValueError(f"Unsupported source kind: {kind}")
 
+
+
+def landmark_evidence(model, splits, device, *, method, norm_xy):
+    """Evaluate one fitted landmark model on Validation and held-out phantoms."""
+    landmarks, pose, evaluated = [], [], {}
+    for split in ("val", "test"):
+        images, references, reference_maps = splits[split]
+        if method == "heatmap":
+            maps = predict_spatial(model, images, device)
+            points, confidence, spread = decode_landmarks(maps)
+        elif method == "coordinate":
+            maps = None
+            points = predict_spatial(model, images, device, heatmap=False) * norm_xy
+            confidence = spread = np.full(references.shape[:2], np.nan)
+        else:
+            raise ValueError(f"Unknown landmark method: {method}")
+        evaluated[split] = (images, references, reference_maps, maps, points)
+        errors = np.linalg.norm(points - references, axis=-1)
+        for i in range(len(images)):
+            case_id = f"lm-{split}-{i:04d}"
+            for j in range(references.shape[1]):
+                landmarks.append({
+                    "split": split, "model": method, "case_id": case_id, "landmark": j,
+                    "unit": "pixel", "reference_x": references[i, j, 0],
+                    "reference_y": references[i, j, 1], "predicted_x": points[i, j, 0],
+                    "predicted_y": points[i, j, 1], "error_px": errors[i, j],
+                    "peak_score": confidence[i, j], "spread_px": spread[i, j],
+                })
+            v, w = references[i, 1] - references[i, 0], points[i, 1] - points[i, 0]
+            delta = np.arctan2(w[1], w[0]) - np.arctan2(v[1], v[0])
+            angle = (abs(np.arctan2(np.sin(delta), np.cos(delta))) * 180 / np.pi
+                     if np.linalg.norm(w) > 1e-6 else np.nan)
+            pose.append({"split": split, "model": method, "case_id": case_id,
+                         "orientation_error_degrees": angle})
+    return landmarks, pose, evaluated
+
+
+def volume_candidate_evidence(kind, method, collection, spec, maps):
+    """Freeze one method's Validation threshold and calculate Test diagnostics."""
+    _, val_refs, _, affine = collection["val"]
+    _, test_refs, _, _ = collection["test"]
+    val_maps, test_maps = maps["val"], maps["test"]
+    tolerance, unit = spec["tolerance"], spec["unit"]
+    threshold, val_curve = select_spatial_threshold(
+        val_refs, val_maps, [affine] * len(val_refs), tolerance, unit)
+    affines = [affine] * len(test_refs)
+    summary, refs, preds = point_evidence(test_refs, test_maps, affines, threshold, tolerance, unit)
+    ref_rows = [dict(row, method=method, case_id=f"{kind}-test-{row['scan']:04d}") for row in refs]
+    pred_rows = [dict(row, method=method, case_id=f"{kind}-test-{row['scan']:04d}") for row in preds]
+    curves = (
+        val_curve.assign(method=method, split="val"),
+        pd.DataFrame([point_evidence(test_refs, test_maps, affines, t, tolerance, unit)[0]
+                      for t in val_curve.threshold]).assign(method=method, split="test"),
+    )
+    return {"task": kind, "method": method, **summary}, ref_rows, pred_rows, curves
+
+
+def gaze_targets(points, shape):
+    """Create the common 2D primary or auxiliary gaze heatmaps."""
+    return np.stack([gaussian_heatmaps(sample, shape, sigma=2.0) for sample in points])
+
+
+def gaze_objective(logits, target):
+    """Keep the primary target fixed and add the auxiliary loss when supplied."""
+    primary = heatmap_loss(logits[:, :1], target[:, :1])
+    if target.shape[1] == 2:
+        primary = primary + .25 * heatmap_loss(logits[:, 1:2], target[:, 1:2])
+    return primary

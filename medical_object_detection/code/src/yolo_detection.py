@@ -2,6 +2,7 @@
 """YOLO11n training with official weights and shared evaluation predictions."""
 
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import os
 import shutil
 import json
@@ -15,6 +16,8 @@ from detection_config import (SIZE, SEED, EPOCHS, BATCHES, SCORE_FLOOR,
                               MAX_DETECTIONS, NMS_IOU, YOLO_WEIGHTS_URL)
 from detection_data import download_file, read_image
 from detection_evaluation import prediction
+from detection_reporting import preview_boxes
+from core.training_config import preview_indices
 
 # ================= 01. YOLO Training and Runtime Checkpoint ==================
 def fit_yolo(cache, device, *, options=None, train_rows=None, val_rows=None):
@@ -37,23 +40,62 @@ def fit_yolo(cache, device, *, options=None, train_rows=None, val_rows=None):
     folder=cache/"runs"/args["name"]
     sidecar=cache/"checkpoints"/"yolo11n_resume_signature.json"
     signature=experiment_signature(dict(args=args,version=__version__,train=train_rows,val=val_rows))
-    if cfg.get("resume_training",False):
-        last=folder/"weights"/"last.pt"
-        if not sidecar.exists() or json.loads(sidecar.read_text())["signature"]!=signature:
+    resume = cfg.get("resume_training", False)
+    if resume:
+        last = folder / "weights" / "last.pt"
+        if not sidecar.exists() or json.loads(sidecar.read_text())["signature"] != signature:
             raise ValueError("YOLO resume configuration differs.")
-        if not last.is_file():raise FileNotFoundError("No interrupted native YOLO checkpoint.")
-        state=torch.load(last,map_location="cpu",weights_only=False)
-        if state.get("optimizer") is None:raise ValueError("YOLO checkpoint is stripped/completed; native resume unavailable.")
+        if not last.is_file():
+            raise FileNotFoundError("No interrupted native YOLO checkpoint.")
+        state = torch.load(last, map_location="cpu", weights_only=False)
+        if state.get("optimizer") is None:
+            raise ValueError("YOLO checkpoint is stripped/completed; native resume unavailable.")
         del state
-        model=YOLO(str(last))
-        for event,callback in cfg.get("native_callbacks",[]):model.add_callback(event,callback)
-        model.train(resume=True,device=args["device"])
+        model = YOLO(str(last))
     else:
-        weights=download_file(YOLO_WEIGHTS_URL,cache/"weights"/"yolo11n.pt")
-        model=YOLO(str(weights))
-        tmp=sidecar.with_suffix(".tmp");tmp.write_text(json.dumps({"signature":signature}));tmp.replace(sidecar)
-        for event,callback in cfg.get("native_callbacks",[]):model.add_callback(event,callback)
-        model.train(**args)
+        weights = download_file(YOLO_WEIGHTS_URL, cache / "weights" / "yolo11n.pt")
+        model = YOLO(str(weights))
+        tmp = sidecar.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"signature": signature}))
+        tmp.replace(sidecar)
+
+    rows = val_rows if val_rows is not None else []
+    indices = preview_indices(len(rows), count=cfg.get("preview_count", 0),
+                              seed=cfg.get("preview_seed"))
+    if indices and not args.get("save", True):
+        raise ValueError("Enable native checkpoint saving to preview the first and last YOLO epochs.")
+    for event, callback in cfg.get("native_callbacks", []):
+        model.add_callback(event, callback)
+
+    with TemporaryDirectory(prefix="yolo-previews-", dir=cache / "runs") as directory:
+        first = Path(directory) / "epoch-1.pt"
+        completed_epoch = None
+
+        def remember_endpoint(trainer):
+            nonlocal completed_epoch
+            completed_epoch = trainer.epoch + 1
+            if completed_epoch == 1:
+                shutil.copy2(trainer.last, first)
+
+        if indices:
+            model.add_callback("on_model_save", remember_endpoint)
+        if resume:
+            model.train(resume=True, device=args["device"])
+        else:
+            model.train(**args)
+
+        if indices and completed_epoch is not None:
+            samples = [rows[index] for index in indices]
+            endpoints = [(1, first)] if first.is_file() else []
+            if completed_epoch != 1:
+                endpoints.append((completed_epoch, Path(model.trainer.last)))
+            for epoch, checkpoint in endpoints:
+                preview_model = YOLO(str(checkpoint))
+                predictions = _predict_yolo(preview_model, cache, samples, device)
+                for row, pred in zip(samples, predictions, strict=True):
+                    preview_boxes(cache, row, pred, title=f"YOLO11n | Validation | epoch {epoch}",
+                                  figsize=cfg.get("preview_figsize", (12, 4)))
+                del preview_model
     best=Path(model.trainer.best)
     if not best.is_file():raise FileNotFoundError("YOLO did not produce selected best checkpoint.")
     destination=cache/"checkpoints"/"yolo11n.pt"
@@ -69,7 +111,10 @@ def score_yolo(cache, rows, device, corruption=None):
     checkpoint = cache / "checkpoints" / "yolo11n.pt"
     if not checkpoint.is_file():
         raise FileNotFoundError("Run Notebook 03 to create the YOLO checkpoint.")
-    model = YOLO(str(checkpoint))
+    return _predict_yolo(YOLO(str(checkpoint)), cache, rows, device, corruption)
+
+
+def _predict_yolo(model, cache, rows, device, corruption=None):
     records = []
     for row in rows:
         # PIL RGB input avoids the BGR convention used for NumPy arrays.
