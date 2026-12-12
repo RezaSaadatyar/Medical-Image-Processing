@@ -23,6 +23,27 @@ def history_plot(history, path, title=None, *, figsize=None):
     save_history_plot(history, path, title, figsize=figsize, shared_labels=True)
 
 
+def mask_scores(tp, fp, fn):
+    """Pool foreground decisions across the cases of one evaluation condition."""
+    return {
+        "dice": 2 * tp / (2 * tp + fp + fn) if 2 * tp + fp + fn else 1.,
+        "iou": tp / (tp + fp + fn) if tp + fp + fn else 1.,
+        "precision": tp / (tp + fp) if tp + fp else 0.,
+        "recall": tp / (tp + fn) if tp + fn else 0.,
+    }
+
+
+def mask_case_statistics(logits, target, cfg):
+    from prompt_masks import loss as mask_loss
+
+    truth = torch.as_tensor(target, device=logits.device).reshape_as(logits)
+    value = mask_loss(logits, truth.float(), **cfg.get("loss_weights", {}))
+    pred = logits.sigmoid() >= cfg.get("threshold", .5)
+    truth = truth.bool()
+    return dict(loss=float(value), tp=int((pred & truth).sum()),
+                fp=int((pred & ~truth).sum()), fn=int((~pred & truth).sum()))
+
+
 def objective(task, model, x, y, cfg):
     from vision_study import augment
     from representation_models import masked_loss, nt_xent
@@ -114,8 +135,7 @@ def train_loop(model,images,labels,device,loss_fn=None,epochs=3,batch=32,lr=.001
         if count==0:raise ValueError("No eligible evaluation samples.")
         if task=="classification":result=metrics(ys,ps,names=names)
         elif task=="segmentation":
-            all_scores=dict(dice=2*tp/(2*tp+fp+fn) if 2*tp+fp+fn else 1.,iou=tp/(tp+fp+fn) if tp+fp+fn else 1.,
-                            precision=tp/(tp+fp) if tp+fp else 0.,recall=tp/(tp+fn) if tp+fn else 0.)
+            all_scores = mask_scores(tp, fp, fn)
             result={k:all_scores[k] for k in names}
         else:result={k:sums[k]/count for k in names}
         return dict(loss=total/count,**result)

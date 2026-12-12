@@ -130,9 +130,8 @@ def warp_mask_scaling(mask,phase_from,phase_to):
     return affine_transform(mask.astype(float),np.eye(3)/scale,offset=centre-centre/scale,order=0,mode='constant')>=.5
 
 
-def fit_completion(model,train,val,tensors,device,*,options=None,epochs=4,seed=2026,checkpoint=None,output_dir=None,tag="07_completion"):
-    cfg=dict(options or {});model.to(device);opt=optimizer_for(model.parameters(),cfg)
-    names=metric_names(cfg,("dice","unobserved_error","unknown_brier"),"dice")
+def completion_evaluator(model, tensors, device):
+    """Construct the loss, preview and case-mean evaluation for any fixed split."""
     generative=isinstance(model,ConditionalShapeVAE)
     def loss(item):
         s,o,d,p=tensors(item)
@@ -145,9 +144,8 @@ def fit_completion(model,train,val,tensors,device,*,options=None,epochs=4,seed=2
             prob=torch.where(o.bool(),s,model.decoder(s,o,p,z).sigmoid())
         else:prob=torch.where(o.bool(),s,model(s,o,p).sigmoid())
         return s,o,d,prob
-    def train_epoch(update,epoch,rng):return np.mean([update(lambda:loss(train[i])) for i in rng.permutation(len(train))])
-    def evaluate(split):
-        items=train if split=="train" else val;rows=[];losses=[]
+    def evaluate(items):
+        rows=[];losses=[]
         for item in items:
             losses.append(float(loss(item)));s,o,d,prob=prediction(item)
             a=d.bool();b=prob>=.5;unknown=~o.bool()
@@ -155,6 +153,16 @@ def fit_completion(model,train,val,tensors,device,*,options=None,epochs=4,seed=2
                 unobserved_error=float((a[unknown]!=b[unknown]).float().mean()),
                 unknown_brier=float((prob[unknown]-d[unknown]).square().mean())))
         return np.mean(losses),average(rows)
+    return loss, prediction, evaluate
+
+
+def fit_completion(model,train,val,tensors,device,*,options=None,epochs=4,seed=2026,checkpoint=None,output_dir=None,tag="07_completion"):
+    cfg=dict(options or {});model.to(device);opt=optimizer_for(model.parameters(),cfg)
+    names=metric_names(cfg,("dice","unobserved_error","unknown_brier"),"dice")
+    loss, prediction, evaluate_items = completion_evaluator(model, tensors, device)
+    def train_epoch(update,epoch,rng):return np.mean([update(lambda:loss(train[i])) for i in rng.permutation(len(train))])
+    def evaluate(split):
+        return evaluate_items(train if split == "train" else val)
     from core.training_config import preview_examples, preview_path
     preview_selection, figure_dir = preview_examples(len(val), cfg, output_dir)
     def preview(m, epoch):

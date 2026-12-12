@@ -192,6 +192,25 @@ def predict_field(model,case,device):
     return model(fixed,moving)[0].cpu().numpy()
 
 # ============= 03. Image-Only Training and Validation Selection ==============
+def registration_objective(model, case, device, cfg):
+    amp = bool(cfg.get("mixed_precision", False) and torch.device(device).type == "cuda")
+    fixed,moving=tensors(case,device)
+    # Use FP32 for resampling, integration and geometry even under AMP.
+    with torch.autocast(device_type=torch.device(device).type,enabled=amp):
+        raw=model.predict_parameters(fixed,moving)
+    raw=raw.float()
+    field=integrate_velocity_torch(raw,model.integration_steps) if model.stationary_velocity else raw
+    sim=similarity_loss(fixed,torch_warp(moving,field),cfg.get("similarity","ncc"))
+    reg=smoothness(field,case["spacing_xyz"])
+    inv=field.new_zeros(())
+    if model.stationary_velocity:
+        with torch.autocast(device_type=torch.device(device).type,enabled=amp):
+            reverse=model.predict_parameters(moving,fixed)
+        backward=integrate_velocity_torch(reverse.float(),model.integration_steps)
+        inv=.5*(inverse_loss(field,backward,case["spacing_xyz"])+inverse_loss(backward,field,case["spacing_xyz"]))
+    loss=sim+cfg.get("smooth_weight",SMOOTH_WEIGHT)*reg+cfg.get("inverse_weight",INVERSE_WEIGHT)*inv
+    return loss,sim,reg,inv,field
+
 def fit_model(name,cache,train_rows,val_rows,device,*,options=None,output_dir=None,
               model_factory=build_model):
     cfg=dict(options or {})
@@ -210,23 +229,6 @@ def fit_model(name,cache,train_rows,val_rows,device,*,options=None,output_dir=No
     epochs=cfg.get("epochs",EPOCHS)
     amp=bool(cfg.get("mixed_precision",False) and torch.device(device).type=="cuda")
     scaler=torch.amp.GradScaler("cuda",enabled=amp)
-    def objective(case):
-        fixed,moving=tensors(case,device)
-        # Use FP32 for resampling, integration and geometry even under AMP.
-        with torch.autocast(device_type=torch.device(device).type,enabled=amp):
-            raw=model.predict_parameters(fixed,moving)
-        raw=raw.float()
-        field=integrate_velocity_torch(raw,model.integration_steps) if model.stationary_velocity else raw
-        sim=similarity_loss(fixed,torch_warp(moving,field),cfg.get("similarity","ncc"))
-        reg=smoothness(field,case["spacing_xyz"])
-        inv=field.new_zeros(())
-        if model.stationary_velocity:
-            with torch.autocast(device_type=torch.device(device).type,enabled=amp):
-                reverse=model.predict_parameters(moving,fixed)
-            backward=integrate_velocity_torch(reverse.float(),model.integration_steps)
-            inv=.5*(inverse_loss(field,backward,case["spacing_xyz"])+inverse_loss(backward,field,case["spacing_xyz"]))
-        loss=sim+cfg.get("smooth_weight",SMOOTH_WEIGHT)*reg+cfg.get("inverse_weight",INVERSE_WEIGHT)*inv
-        return loss,sim,reg,inv,field
     callbacks=list(cfg.get("callbacks",[]))
     from core.training_config import preview_examples, preview_path
     indices, figure_dir = preview_examples(len(val_rows), cfg, output_dir)
@@ -263,7 +265,7 @@ def fit_model(name,cache,train_rows,val_rows,device,*,options=None,output_dir=No
         with torch.no_grad():
             for row in rows:
                 case=load_case(cache,row)
-                *values,field=objective(case)
+                *values,field=registration_objective(model, case, device, cfg)
                 losses.append([float(v) for v in values])
                 metrics.append(registration_metrics(case,field[0].cpu().numpy(),names))
         return dict(zip(keys,map(float,np.mean(losses,axis=0)))),average_metrics(metrics,names)
@@ -272,7 +274,7 @@ def fit_model(name,cache,train_rows,val_rows,device,*,options=None,output_dir=No
         for index in rng.permutation(len(train_rows)):
             case=load_case(cache,train_rows[int(index)])
             opt.zero_grad(set_to_none=True)
-            loss,sim,reg,inv,field=objective(case)
+            loss,sim,reg,inv,field=registration_objective(model, case, device, cfg)
             if not torch.isfinite(loss):raise ValueError("Non-finite registration loss.")
             scaler.scale(loss).backward()
             if cfg.get("max_grad_norm",1.) is not None:
@@ -291,7 +293,11 @@ def fit_model(name,cache,train_rows,val_rows,device,*,options=None,output_dir=No
         if session.stop_training:break
     selected=session.finish()
     atomic_torch_save({"model":name,"protocol":protocol(),"epoch":selected,
-        "model_kwargs":cfg.get("model_kwargs",{}),"state_dict":session.best.state},checkpoint)
+        "model_kwargs":cfg.get("model_kwargs",{}),
+        "objective_settings": {key: cfg[key] for key in (
+            "similarity", "smooth_weight", "inverse_weight", "mixed_precision",
+        ) if key in cfg},
+        "state_dict":session.best.state},checkpoint)
     return pd.DataFrame(session.history)
 
 def restore_model(name,cache,device):
@@ -303,6 +309,7 @@ def restore_model(name,cache,device):
         raise ValueError("Checkpoint protocol differs from current study.")
     model = build_model(name,**saved.get("model_kwargs",{}))
     model.load_state_dict(saved["state_dict"])
+    model.objective_settings = saved.get("objective_settings")
     return model.to(device).eval()
 
 def score_model(model,case,device):

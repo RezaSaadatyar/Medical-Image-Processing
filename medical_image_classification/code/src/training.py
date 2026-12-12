@@ -17,6 +17,7 @@ from python_modules.core.trainer import Trainer
 from python_modules.core.callbacks import (ModelCheckpoint, EarlyStopping, ReduceLROnPlateau,
     CSVLogger, PredictionVisualizer)
 from python_modules.core.checkpoint import atomic_torch_save, experiment_signature
+from python_modules.core.test_metric_reporting import write_metric_profile
 from python_modules.metrics.classification import classification_metrics
 from evaluation import LOGIT_COLS, metrics, prediction_table, reconcile
 
@@ -174,6 +175,8 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint,
     atomic_torch_save({"state_dict": {k: v.detach().cpu().clone() for k,v in model.state_dict().items()},
         "recipe": cfg, "best_epoch": best_epoch, "fit_id": fit_id,
         "cnn_fit_id": cnn_fit_id}, checkpoint)
+    write_metric_profile(checkpoint.with_suffix(".metrics.json"), ("loss", *selected_metrics),
+                         identity=fit_id, settings={"custom_loss": loss is not None})
     ids, y, z = predict(model, val_loader, device)
     return history, prediction_table(name, "val", ids, y, z, fit_id=fit_id)
 

@@ -70,7 +70,8 @@ def evaluate_candidate(name,cache,rows,device=None,condition="clean",stage=None,
     weights_digest = _weights_digest(name, cache)
     trace_requested = trace and name in MODELS[1:5]
     if name in MODELS[5:]:
-        from learning_registration import restore_model,score_model
+        from learning_registration import restore_model, score_model, registration_objective
+        import torch
         model = restore_model(name,cache,device)
     records=[];traces=[]
     for index,row in enumerate(rows):
@@ -110,8 +111,16 @@ def evaluate_candidate(name,cache,rows,device=None,condition="clean",stage=None,
         if values is None:values=evaluate_field(case,field)
         # Keep the full scientific evidence; configured metrics control reporting.
         selected=registration_metrics(case,field,metrics)
+        evaluation_objective = {}
+        if stage == "06" and name in MODELS[5:] and model.objective_settings is not None:
+            with torch.inference_mode():
+                loss, similarity, smooth, inverse, _ = registration_objective(
+                    model, case, device, model.objective_settings,
+                )
+            evaluation_objective = dict(loss=float(loss), similarity_loss=float(similarity),
+                                        smoothness=float(smooth), inverse_mm2=float(inverse))
         records.append({"model":name,"case_id":row["case_id"],"split":row["split"],
-                        "condition":condition,"registration_seconds":elapsed,**values,**selected})
+                        "condition":condition,"registration_seconds":elapsed,**values,**selected,**evaluation_objective})
         print(f"{name} | case {index+1}/{len(rows)} ({row['case_id']}) | "+
               " | ".join(f"{k}: {v:.5g}" for k,v in selected.items()),flush=True)
         if index==0 and output_dir is not None and stage is not None:

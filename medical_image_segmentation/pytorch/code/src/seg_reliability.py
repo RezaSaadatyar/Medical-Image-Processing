@@ -12,6 +12,8 @@ from scipy.special import expit
 from skimage.measure import euler_number
 from sklearn.metrics import roc_auc_score,average_precision_score
 from seg_metrics import binary_metrics, probability_metrics, match_instances
+from seg_losses import loss_value
+from seg_reporting import DEFAULT_METRICS, inference_case_metrics
 from seg_data import spacing_zyx, native_mask_metrics
 from seg_training import predict_volume,load_candidate
 
@@ -60,6 +62,11 @@ def perturb_volume(x,seed):
     return np.clip(.25+.5*x+rng.normal(0,.12,x.shape),0,1).astype(np.float32)
 
 # ======================== 02. Frozen model evaluation ========================
+def development_metric_names(record):
+    """Old candidate records use the documented default development metrics."""
+    return ("loss", *record.get("training_metrics", DEFAULT_METRICS))
+
+
 def evaluate_candidate(root,manifest,protocol,record,validation,test,device):
     model=load_candidate(root,manifest,protocol,record,device)
     val_logits=[predict_volume(model,x,record,device,probability=False) for _,x,_,_ in validation]
@@ -90,11 +97,15 @@ def evaluate_candidate(root,manifest,protocol,record,validation,test,device):
             mask=raw>=record["threshold"]
             spacing=spacing_zyx(a)
             metrics=binary_metrics(y,mask,spacing)
+            names = development_metric_names(record)
+            objective = None if record.get("loss_id") else loss_value
+            aligned = inference_case_metrics(z, y, spacing, names, record, objective)
+            development = {f"development_{name}": aligned[name] for name in names if name in aligned}
             unc=entropy_score(cal)
             probability,curve=probability_metrics(y,cal)
             raw_probability,_=probability_metrics(y,raw)
             rows.append({"case_id":case,"model":tag,"condition":condition,"source":protocol["source"],
-                         **metrics,**topology_metrics(y,mask),
+                         **metrics,**development,**topology_metrics(y,mask),
                          **native_mask_metrics(root,protocol,case,mask,a),
                          "inference_seconds":inference_seconds,"inference_peak_cuda_bytes":peak,
                          "brier_raw":raw_probability["brier"],"ece_raw":raw_probability["ece"],
@@ -211,17 +222,23 @@ def run_lung_benchmark(root, output_dir, device, *, options=None, model_override
             _,label=read_native_pair(raw,case)
             truth=np.asarray(label.dataobj).transpose(2,1,0)
             spacing=spacing_zyx(label.affine)
+            development = {}
             if role=="validation":
                 mask=reproject_mask(y,a,label.shape,label.affine)
                 condition="reference_roundtrip"
             else:
-                p=predict_volume(model,x,record,device)
+                logits = predict_volume(model, x, record, device, probability=False)
+                p = expit(logits)
+                names = development_metric_names(record)
+                objective = None if record.get("loss_id") else loss_value
+                aligned = inference_case_metrics(logits, y, spacing_zyx(a), names, record, objective)
+                development = {f"development_{name}": aligned[name] for name in names if name in aligned}
                 mask=reproject_mask((p>=record["threshold"]).astype(np.uint8),a,label.shape,label.affine)
                 condition="model_prediction"
             object_row,details=lesion_component_metrics(truth,mask,spacing)
             keys={"case_id":case,"source":protocol["source"],"split":role,"condition":condition,
                   "exact_group":manifest.set_index("case_id").loc[case,"exact_group"]}
-            rows.append(dict(keys,**binary_metrics(truth,mask,spacing),**object_row))
+            rows.append(dict(keys, **binary_metrics(truth, mask, spacing), **object_row, **development))
             lesions.extend(dict(keys,**item) for item in details)
     table=pd.DataFrame(rows);objects=pd.DataFrame(lesions)
     table.to_csv(output_dir/"07_lung_native_case_metrics.csv",index=False)

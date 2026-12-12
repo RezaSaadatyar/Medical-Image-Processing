@@ -11,6 +11,7 @@ from config import CLASSICAL_SETTINGS, N_CLASSES, SEED, SPLIT_POLICY
 from evaluation import prediction_table, reconcile
 from extended_models import fit_extended, fitted_device, restore_extended
 from python_modules.core.classical_resume import fit_or_restore_estimator
+from python_modules.core.test_metric_reporting import write_metric_profile
 from python_modules.metrics.classification import classification_metrics
 
 
@@ -48,4 +49,5 @@ def fit_classical_candidate(name, training_data, validation_data, *,
     }
     selected = classification_metrics(N_CLASSES, metrics)
     scores = {key: fn(val_labels, logits) for key, fn in selected.items()}
+    write_metric_profile(checkpoint_dir / f"{name}.metrics.json", selected, identity=model.fit_id)
     return predictions, runtime, {**runtime, **scores}

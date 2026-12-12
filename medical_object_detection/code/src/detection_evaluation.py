@@ -65,7 +65,7 @@ def _write_atomic(path, contents):
         temporary.unlink(missing_ok=True)
 
 
-def save_predictions(path, rows, predictions, *, checkpoint=None):
+def save_predictions(path, rows, predictions, *, checkpoint=None, metrics=None, metric_threshold=.5):
     """Write aligned predictions and optionally record the fitted weights that produced them."""
     path = Path(path)
     data = reconcile(rows, predictions)
@@ -76,6 +76,9 @@ def save_predictions(path, rows, predictions, *, checkpoint=None):
                 "predictions_sha256": sha256(contents).hexdigest(),
                 "checkpoint_sha256": checkpoint_digest(stream),
             }
+        if metrics is not None:
+            provenance["development_metrics"] = list(metrics)
+            provenance["development_threshold"] = float(metric_threshold)
         # If the write is interrupted, a stale prediction table fails the digest check.
         _write_atomic(path.with_suffix(".checkpoint.json"), json.dumps(provenance).encode("utf-8"))
     _write_atomic(path, contents)

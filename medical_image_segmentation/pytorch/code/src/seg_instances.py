@@ -471,8 +471,12 @@ def evaluate_instance_fields(fields, predictions, method, source, threshold=.5):
 
 def evaluate_weak_fields(fields, model, device, condition, source, threshold=.5):
     """Score a fixed weak-supervision model on the requested image fields."""
-    return [
-        {"field_id": field_id, "condition": condition, "source": source,
-         **binary_metrics(reference > 0, semantic_probability(model, image, device) >= threshold)}
-        for field_id, image, reference in fields
-    ]
+    rows = []
+    for field_id, image, reference in fields:
+        logits = native_logits(model, image, device)
+        target = torch.from_numpy((reference > 0)[None, None]).float()
+        prediction = logits[0].sigmoid().numpy() >= threshold
+        rows.append(dict(field_id=field_id, condition=condition, source=source,
+                         loss=float(loss_value(logits[None], target)),
+                         **binary_metrics(reference > 0, prediction)))
+    return rows

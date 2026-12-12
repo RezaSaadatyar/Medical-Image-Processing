@@ -216,6 +216,26 @@ def train_binary(model,train_batches,val_batches,forward,device,epochs=5,*,optio
     return [dict(r,loss=r["train_loss"],validation_ap=r["val_ap"],training_seconds=r["elapsed_seconds"],selected_epoch=selected) for r in h]
 
 
+@torch.inference_mode()
+def evaluate_instances(model, loader, device, names, *, threshold=.5, weights=None):
+    from pathology_v9_models import instance_loss
+
+    model.eval()
+    weights = weights or {}
+    sums=np.zeros(7);total=0.;n=0
+    for x,fg,d,r in loader:
+        x,fg,d,r=[v.to(device) for v in (x,fg,d,r)];outputs=model(x)
+        total+=float(instance_loss(outputs,fg,d,r,**weights))*len(x);n+=len(x)
+        logits,dist,rad=outputs;truth=fg.bool();pred=logits.sigmoid()>=threshold;rm=truth[:,None].expand_as(rad)
+        sums+=np.array([(pred&truth).sum().item(),(pred&~truth).sum().item(),(~pred&truth).sum().item(),
+            (dist[truth]-d[truth]).abs().sum().item(),truth.sum().item(),(rad[rm]-r[rm]).abs().sum().item(),rm.sum().item()])
+    tp,fp,fn,de,dn,re,rn=sums
+    values=dict(dice=2*tp/(2*tp+fp+fn) if 2*tp+fp+fn else 1.,iou=tp/(tp+fp+fn) if tp+fp+fn else 1.,
+        precision=tp/(tp+fp) if tp+fp else 0.,recall=tp/(tp+fn) if tp+fn else 0.,
+        distance_mae=de/dn if dn else float("nan"),radial_mae=re/rn if rn else float("nan"))
+    return dict(loss=total/n,**{k:values[k] for k in names})
+
+
 def fit_instances(model,train_loader,val_loader,device,*,options,identity,checkpoint,output_dir,tag="03_instance"):
     from pathology_v9_models import instance_loss
     cfg=dict(options);model.to(device);opt=optimizer_for(model,cfg)
@@ -229,18 +249,8 @@ def fit_instances(model,train_loader,val_loader,device,*,options,identity,checkp
             total+=update(lambda:instance_loss(model(x),fg,d,r,**weights))*len(x);n+=len(x)
         return total/n
     def evaluate(split,names):
-        sums=np.zeros(7);total=0.;n=0
-        for x,fg,d,r in (train_loader if split=="train" else val_loader):
-            x,fg,d,r=[v.to(device) for v in (x,fg,d,r)];outputs=model(x)
-            total+=float(instance_loss(outputs,fg,d,r,**weights))*len(x);n+=len(x)
-            logits,dist,rad=outputs;truth=fg.bool();pred=logits.sigmoid()>=threshold;rm=truth[:,None].expand_as(rad)
-            sums+=np.array([(pred&truth).sum().item(),(pred&~truth).sum().item(),(~pred&truth).sum().item(),
-                (dist[truth]-d[truth]).abs().sum().item(),truth.sum().item(),(rad[rm]-r[rm]).abs().sum().item(),rm.sum().item()])
-        tp,fp,fn,de,dn,re,rn=sums
-        values=dict(dice=2*tp/(2*tp+fp+fn) if 2*tp+fp+fn else 1.,iou=tp/(tp+fp+fn) if tp+fp+fn else 1.,
-            precision=tp/(tp+fp) if tp+fp else 0.,recall=tp/(tp+fn) if tp+fn else 0.,
-            distance_mae=de/dn if dn else float("nan"),radial_mae=re/rn if rn else float("nan"))
-        return dict(loss=total/n,**{k:values[k] for k in names})
+        loader = train_loader if split == "train" else val_loader
+        return evaluate_instances(model, loader, device, names, threshold=threshold, weights=weights)
     def draw(m, e, batch, path):
         import matplotlib.pyplot as plt
         x,fg,d,r=batch

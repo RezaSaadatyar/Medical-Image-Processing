@@ -21,17 +21,30 @@ def metric_names(names=None):
 def average_metrics(rows,names):
     return {name:float(pd.Series([r[name] for r in rows],dtype=float).mean()) for name in names}
 
-def evaluate_epoch(model,observations,spec,device,names,predict,loss_fn):
-    """Equal-case means; inference-grid objective, not deep-supervision training objective."""
+def inference_case_metrics(logits, reference, spacing, names, spec, loss_fn=None):
+    """Measure an inference volume at the same threshold as Validation."""
+    values = binary_metrics(reference, logits >= 0, spacing,
+                            surface=bool({"hd95", "assd"} & set(names)))
+    if loss_fn is not None:
+        # Keep the whole-volume evaluation objective on CPU.
+        values["loss"] = float(loss_fn(
+            torch.from_numpy(logits[None, None]),
+            torch.from_numpy(reference[None, None]).float(),
+            spec["loss"], **spec.get("loss_kwargs", {}),
+        ))
+    return values
+
+
+def evaluate_epoch(model, observations, spec, device, names, predict, loss_fn):
+    """Equal-case means on the inference grid."""
     from seg_data import spacing_zyx
-    rows=[]
-    for _,x,y,a in observations:
-        z=predict(model,x,spec,device,probability=False)
-        # Evaluate on CPU to avoid retaining a complete 3D graph on GPU.
-        loss=float(loss_fn(torch.from_numpy(z[None,None]),torch.from_numpy(y[None,None]).float(),spec["loss"],**spec.get("loss_kwargs",{})))
-        row=binary_metrics(y,z>=0,spacing_zyx(a),surface=bool({"hd95","assd"}&set(names)))
-        rows.append(dict(row,loss=loss))
-    return average_metrics(rows,["loss",*names])
+
+    rows = []
+    for _, x, y, affine in observations:
+        logits = predict(model, x, spec, device, probability=False)
+        rows.append(inference_case_metrics(logits, y, spacing_zyx(affine), names, spec, loss_fn))
+    return average_metrics(rows, ["loss", *names])
+
 
 def preview_mask(image, reference, probability, threshold=.5, *, title=None, path=None,
                  instance=False, figsize=(12, 3.5), slice_index=None, show=True):

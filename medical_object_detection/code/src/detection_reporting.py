@@ -136,3 +136,24 @@ def measure_call(device, operation, *args, **kwargs):
     elapsed = perf_counter() - started
     peak = torch.cuda.max_memory_allocated(device) if on_cuda else None
     return result, elapsed, peak
+
+def held_out_detector_metrics(path, rows, predictions, model, *, tiled=False):
+    """Use the metric profile of the Validation prediction producer."""
+    import json
+    from pathlib import Path
+    from warnings import warn
+
+    from python_modules.core.test_metric_reporting import test_metric_rows
+
+    metadata = Path(path).with_suffix(".checkpoint.json")
+    profile = json.loads(metadata.read_text(encoding="utf-8")) if metadata.is_file() else {}
+    if "development_metrics" not in profile:
+        warn(f"{metadata.name}: using legacy detection metric defaults.", stacklevel=2)
+    names = metric_names(profile.get("development_metrics", DEFAULT_METRICS))
+    threshold = profile.get("development_threshold", .5)
+    scores = detection_metrics(rows, predictions, names, threshold)
+    condition = f"{'tiled' if tiled else 'clean'}; confidence threshold {threshold:g}"
+    if model != "yolo11n" and not tiled:
+        return test_metric_rows(("loss", *names), scores, model=model, condition=condition,
+                                unavailable={"loss": "The frozen box protocol stores proposals, not native detector losses."})
+    return test_metric_rows(names, scores, model=model, condition=condition)

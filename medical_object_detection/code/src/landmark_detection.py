@@ -262,6 +262,29 @@ def preview_spatial(model, x, y, device, kind, epoch, path=None, title=None, *,
     if path:fig.savefig(path,bbox_inches="tight")
     plt.show();plt.close(fig)
 
+def spatial_evaluation(model, items, loss, device, kind, names):
+    model.eval(); totals={n:0. for n in names};total=seen=0
+    with torch.no_grad():
+        for x,y in items:
+            x,y=x.to(device),y.to(device);z=model(x)
+            total+=float(loss(z,y))*len(x);seen+=len(x)
+            values=spatial_values(z,y,kind,tuple(x.shape[2:]),names)
+            for n in names:totals[n]+=values[n]*len(x)
+    return total/seen,{n:v/seen for n,v in totals.items()}
+
+def held_out_spatial_metrics(model, history, test_x, test_y, loss, device, *, kind, batch, name):
+    """Apply the exact Validation objective and metrics to independent inputs."""
+    from torch.utils.data import DataLoader, TensorDataset
+    from python_modules.core.test_metric_reporting import history_metric_names, test_metric_rows
+
+    names = history_metric_names(history)
+    loader = DataLoader(TensorDataset(torch.as_tensor(test_x).float(), torch.as_tensor(test_y).float()),
+                        batch_size=batch)
+    loss_value, scores = spatial_evaluation(model, loader, loss, device, kind,
+                                            [metric for metric in names if metric != "loss"])
+    return test_metric_rows(names, dict(scores, loss=loss_value), model=name)
+
+
 def fit_spatial(model, train_x, train_y, val_x, val_y, loss, device,
                 epochs=12, batch=8, seed=17, *, options=None, tag="spatial", checkpoint_dir=None,
                 output_dir=None, stage=4, kind=None, loss_id=None):
@@ -311,15 +334,6 @@ def fit_spatial(model, train_x, train_y, val_x, val_y, loss, device,
         resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
         reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",1),
         scaler=scaler,verbose=cfg.get("verbose",True),loaders=(loader,train_eval,val), csv_logger=cfg.get("csv_logger", True), experiment_name=tag, settings=cfg)
-    def evaluate(items):
-        model.eval(); totals={n:0. for n in names};total=seen=0
-        with torch.no_grad():
-            for x,y in items:
-                x,y=x.to(device),y.to(device);z=model(x)
-                total+=float(loss(z,y))*len(x);seen+=len(x)
-                values=spatial_values(z,y,kind,tuple(x.shape[2:]),names)
-                for n in names:totals[n]+=values[n]*len(x)
-        return total/seen,{n:v/seen for n,v in totals.items()}
     for epoch in session.epochs(epochs):
         model.train();total=0.
         for x,y in loader:
@@ -331,7 +345,7 @@ def fit_spatial(model, train_x, train_y, val_x, val_y, loss, device,
             if cfg.get("max_grad_norm") is not None:
                 scaler.unscale_(opt);nn.utils.clip_grad_norm_(model.parameters(),cfg["max_grad_norm"])
             scaler.step(opt);scaler.update();total+=float(value.detach())*len(x)
-        _,tr=evaluate(train_eval);vl,va=evaluate(val)
+        _,tr=spatial_evaluation(model, train_eval, loss, device, kind, names);vl,va=spatial_evaluation(model, val, loss, device, kind, names)
         session.record(dict(epoch=epoch,train_loss=total/len(train_x),val_loss=vl,validation_loss=vl,
             **{"train_"+n:v for n,v in tr.items()},**{"val_"+n:v for n,v in va.items()}),epochs)
         if session.stop_training:break

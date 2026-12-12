@@ -120,16 +120,8 @@ def validate_acquired_split(input_mask, held_mask):
         raise ValueError("Measurement partition overlap.")
 
 
-def fit_unrolled(model,train,val,epochs=5,device="cpu",seed=2026,self_supervised=False,*,options=None,checkpoint=None,output_dir=None,tag="05_unrolled"):
-    if not train or not val:
-        raise ValueError("Nonempty Training and Validation data are required.")
-    if self_supervised:
-        for item in (*train, *val):
-            validate_acquired_split(item[2], item[5])
-    cfg=dict(options or {});model.to(device);opt=optimizer_for(model.parameters(),cfg)
-    if cfg.get("loss","mse") not in (("mse",) if self_supervised else ("mse","mae")):raise ValueError("Unsupported objective for reconstruction protocol")
-    allowed=("heldout_mse","measurement_residual") if self_supervised else ("rmse","nmse","psnr","ssim","gradient_rmse","measurement_residual")
-    names=metric_names(cfg,allowed,"heldout_mse" if self_supervised else "rmse")
+def unrolled_evaluator(model, device, *, self_supervised=False, loss_name="mse"):
+    """Construct the case objective and reduction shared by development and Test."""
     def input_measurements(item):
         y, s, m = [t.to(device) for t in item[:3]]
         if self_supervised:
@@ -145,11 +137,10 @@ def fit_unrolled(model,train,val,epochs=5,device="cpu",seed=2026,self_supervised
             loss = delta.abs().square().sum() / (held_m.sum() * s.shape[0])
         else:
             error = (x - item[3].to(device)).abs()
-            loss=error.square().mean() if cfg.get("loss","mse")=="mse" else error.mean()
+            loss=error.square().mean() if loss_name=="mse" else error.mean()
         return loss,x
-    def train_epoch(update,epoch,rng):return np.mean([update(lambda:evaluate_item(train[i])[0]) for i in rng.permutation(len(train))])
-    def evaluate(split):
-        items=train if split=="train" else val;logs=[];losses=[]
+    def evaluate(items):
+        logs=[];losses=[]
         for item in items:
             loss,x=evaluate_item(item);losses.append(float(loss))
             y, s, m = input_measurements(item)
@@ -157,6 +148,25 @@ def fit_unrolled(model,train,val,epochs=5,device="cpu",seed=2026,self_supervised
             row={"heldout_mse":float(loss)} if self_supervised else image_metrics(item[3].cpu().numpy(),x.cpu().numpy())
             logs.append(dict(row,measurement_residual=float(res)))
         return np.mean(losses),average(logs)
+    return input_measurements, evaluate_item, evaluate
+
+
+def fit_unrolled(model,train,val,epochs=5,device="cpu",seed=2026,self_supervised=False,*,options=None,checkpoint=None,output_dir=None,tag="05_unrolled"):
+    if not train or not val:
+        raise ValueError("Nonempty Training and Validation data are required.")
+    if self_supervised:
+        for item in (*train, *val):
+            validate_acquired_split(item[2], item[5])
+    cfg=dict(options or {});model.to(device);opt=optimizer_for(model.parameters(),cfg)
+    if cfg.get("loss","mse") not in (("mse",) if self_supervised else ("mse","mae")):raise ValueError("Unsupported objective for reconstruction protocol")
+    allowed=("heldout_mse","measurement_residual") if self_supervised else ("rmse","nmse","psnr","ssim","gradient_rmse","measurement_residual")
+    names=metric_names(cfg,allowed,"heldout_mse" if self_supervised else "rmse")
+    input_measurements, evaluate_item, evaluate_items = unrolled_evaluator(
+        model, device, self_supervised=self_supervised, loss_name=cfg.get("loss", "mse"),
+    )
+    def train_epoch(update,epoch,rng):return np.mean([update(lambda:evaluate_item(train[i])[0]) for i in rng.permutation(len(train))])
+    def evaluate(split):
+        return evaluate_items(train if split == "train" else val)
     from core.training_config import preview_examples, preview_path
     preview_selection, figure_dir = preview_examples(len(val), cfg, output_dir)
     def preview(m, epoch):

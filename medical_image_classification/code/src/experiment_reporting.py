@@ -2,6 +2,8 @@
 
 import matplotlib.pyplot as plt
 import pandas as pd
+import numpy as np
+from scipy.special import log_softmax
 
 from config import N_CLASSES
 from data_loader import class_names
@@ -9,6 +11,9 @@ from evaluation import LOGIT_COLS, class_metrics, metrics
 from python_modules.core.history import save_history_plot
 from python_modules.core.plot_style import save_figure
 from python_modules.metrics.classification import classification_metrics
+from python_modules.core.test_metric_reporting import read_metric_profile
+from training_options import DEFAULT_METRICS
+from config import CLASSICAL_ORDER
 
 
 METRIC_LABELS = {
@@ -30,6 +35,24 @@ def selected_classification_scores(predictions, metric_names, title):
     labels = predictions.label.to_numpy()
     logits = predictions[LOGIT_COLS].to_numpy()
     return {"model": title, **{key: fn(labels, logits) for key, fn in selected.items()}}
+
+
+def held_out_classification_scores(predictions, name, checkpoint_dir, train_labels):
+    """Recompute development-selected metrics using the corresponding fitted model."""
+    neural = name != "class_prior" and name not in CLASSICAL_ORDER
+    legacy = ("loss", *DEFAULT_METRICS) if neural else DEFAULT_METRICS
+    profile = (read_metric_profile(checkpoint_dir / f"{name}.metrics.json",
+                                   identity=predictions.fit_id.iloc[0], legacy_metrics=legacy)
+               if name != "class_prior" else {"metrics": legacy, "settings": {}})
+    names = profile["metrics"]
+    scores = selected_classification_scores(predictions, [key for key in names if key != "loss"], name)
+    if "loss" in names and not profile["settings"].get("custom_loss"):
+        y = predictions.label.to_numpy(dtype=int)
+        losses = -log_softmax(predictions[LOGIT_COLS].to_numpy(), axis=1)[np.arange(len(y)), y]
+        count = np.bincount(train_labels.astype(int), minlength=N_CLASSES)
+        weights = 1 / count[y] if name == "small_cnn_weighted" else None
+        scores["loss"] = float(np.average(losses, weights=weights))
+    return scores, names
 
 
 def export_validation_comparison(results, model_labels, *, output_dir, stage,

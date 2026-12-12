@@ -48,6 +48,21 @@ def selected_metrics(p,y,names=METRICS):
     return {k:float(funcs[k]()) for k in names}
 
 
+def held_out_classification_metrics(probabilities, labels, history, settings, *, model, condition="clean"):
+    """Recompute the monitored cross-entropy and prediction metrics on a fixed cohort."""
+    from python_modules.core.test_metric_reporting import history_metric_names, test_metric_rows
+    from trust_study import _labels
+
+    p, y = _labels(probabilities, labels)
+    names = history_metric_names(history)
+    values = selected_metrics(p, y, [name for name in names if name != "loss"])
+    log_p = np.log(np.clip(p, np.finfo(p.dtype).tiny, 1.))
+    smoothing = settings.get("label_smoothing", 0.)
+    values["loss"] = float(-(1 - smoothing) * log_p[np.arange(len(y)), y].mean()
+                           - smoothing * log_p.mean())
+    return test_metric_rows(names, values, model=model, condition=condition)
+
+
 class GroupState(nn.Module):
     """Independent optimisation state, not part of the inference CNN."""
     def __init__(self,n,device):
