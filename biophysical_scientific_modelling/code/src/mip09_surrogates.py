@@ -177,7 +177,8 @@ def fit_operator(model,inputs,targets,train,val,*,epochs=35,batch_size=16,seed=9
             figure_path = preview_path(figure_dir, f"05_{tag}", epoch, index=index if len(preview_selection)>1 else None)
             i=val[index]
             with torch.no_grad():pred=m(z[i:i+1].to(device))[0].cpu().numpy()
-            preview_field(inputs[i,:,4],inputs[i,:,0],targets[i],pred,figure_path,epoch)
+            preview_field(inputs[i,:,4],inputs[i,:,0],targets[i],pred,figure_path,epoch,
+                          figsize=cfg.get("preview_figsize", (10, 3.5)))
     h,selected,seconds=fit_epochs(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[inputs[train],targets[train],inputs[val],targets[val],train,val,mean,std],
         epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview if output_dir else None,amp_safe=not isinstance(model,FNO1d),loaders=(dl,))
     return model,mean,std,h,selected,seconds
@@ -231,7 +232,8 @@ def fit_pinn(model,parameters,x,targets,train,val,*,physics_weight=.1,epochs=60,
             figure_path = preview_path(figure_dir, f"05_{tag}", epoch, index=index if len(preview_selection)>1 else None)
             i=val[index]
             with torch.no_grad():pred=m(p[i:i+1],grid[None])[0].cpu().numpy()
-            preview_field(x,raw[i,:,0],targets[i],pred,figure_path,epoch)
+            preview_field(x,raw[i,:,0],targets[i],pred,figure_path,epoch,
+                          figsize=cfg.get("preview_figsize", (10, 3.5)))
     return (model,*fit_epochs(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[parameters[train],targets[train],parameters[val],targets[val],x,train,val,physics_weight,collocation,scale],
         epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview if output_dir else None,amp_safe=False,physics=True))
 

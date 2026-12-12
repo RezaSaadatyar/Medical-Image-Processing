@@ -12,10 +12,28 @@ from scipy.integrate import trapezoid
 from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save
-from core.history import save_history_plot as history_plot
+from core.history import save_history_plot
 from core.training_config import training_identity_options
+from mip09_common import save_checkpoint
 
 FIELD_METRICS=("rmse","relative_l2","linf","residual_rmse","bc_max_error","integral_error")
+
+
+def history_plot(history, path, title=None, *, figsize=None, shared_labels=True, **options):
+    """Plot all recorded epochs with one shared epoch label by default."""
+    save_history_plot(history, path, title, figsize=figsize, shared_labels=shared_labels, **options)
+
+
+def report_fit(name, model, history, selected, configuration, output_dir, *, figsize=None):
+    """Save selected weights and history, and return the Validation selection record."""
+    output_dir = Path(output_dir)
+    monitor = configuration["monitor"]
+    selected_row = next(row for row in history if row["epoch"] == selected)
+    history_plot(history, output_dir / f"05_{name}_history.png", name, figsize=figsize)
+    save_checkpoint(output_dir / f"05_{name}_checkpoint.pt", model,
+                    dict(configuration, selected_epoch=selected))
+    return dict(model=name, selected_epoch=selected, validation_mse=selected_row["validation_mse"],
+                monitor=monitor, monitor_value=selected_row[monitor])
 
 
 def metric_names(names, allowed=FIELD_METRICS):
@@ -76,6 +94,9 @@ def fit_epochs(model, opt, options, *, train_epoch, evaluate, identity, epochs, 
     PINN training additionally records the composite objective and collocation loss.
     """
     cfg=dict(options or {});rng=np.random.default_rng(seed)
+    total = cfg.get("epochs", epochs)
+    if total < 1:
+        raise ValueError("Positive epoch budget required.")
     names=metric_names(cfg.get("metrics",FIELD_METRICS))
     monitor=cfg.get("monitor","val_loss");mode=cfg.get("mode","min")
     if not monitor.startswith("val_"):raise ValueError("Independent validation monitor required.")
@@ -85,14 +106,12 @@ def fit_epochs(model, opt, options, *, train_epoch, evaluate, identity, epochs, 
     scaler=torch.amp.GradScaler("cuda",enabled=amp)
     callbacks=list(cfg.get("callbacks",[]))
     if preview is not None and cfg.get("preview_every",1):
-        def safe_preview(m,e):
-            was=m.training;m.eval()
-            try:preview(m,e)
-            finally:m.train(was)
-        callbacks.append(PredictionVisualizer(safe_preview,cfg.get("preview_every",1)))
+        callbacks.append(PredictionVisualizer(preview, cfg.get("preview_every", 1),
+                                             last_epoch=total, after_epoch_callbacks=True))
     path=Path(checkpoint) if checkpoint is not None else None
     signature=dict(data=fingerprint(identity),architecture=repr(model),seed=seed,device=str(device),
-        source=source_id(),torch=str(torch.__version__),options=training_identity_options(cfg))
+        source=source_id(),torch=str(torch.__version__),
+        options=training_identity_options(cfg, exclude=("preview_figsize",)))
     keys={"epoch","lr","elapsed_seconds","train_loss","val_loss","train_mse","val_mse","validation_mse"}
     keys.update(prefix+n for prefix in ("train_","val_") for n in names)
     if physics:keys.update(("train_objective","scaled_physics_mse","train_scaled_physics_mse","val_scaled_physics_mse"))
@@ -109,8 +128,7 @@ def fit_epochs(model, opt, options, *, train_epoch, evaluate, identity, epochs, 
             scaler.unscale_(opt);nn.utils.clip_grad_norm_(model.parameters(),cfg["gradient_clip"])
         scaler.step(opt);scaler.update()
         return float(loss.detach())
-    total=cfg.get("epochs",epochs);start=perf_counter()
-    if total<1:raise ValueError("Positive epoch budget required.")
+    start=perf_counter()
     for epoch in session.epochs(total):
         tick=perf_counter();model.train();train_log=train_epoch(update,rng);model.eval()
         with torch.no_grad():tr=evaluate("train",names);va=evaluate("validation",names)
@@ -120,8 +138,10 @@ def fit_epochs(model, opt, options, *, train_epoch, evaluate, identity, epochs, 
         session.record(row,total)
         if session.stop_training:break
     selected=session.finish()
-    if path:atomic_torch_save({"epoch":selected,"state_dict":{k:v.detach().cpu() for k,v in model.state_dict().items()},
-                                "configuration":signature},path.with_suffix(".best.pt"))
+    if session.path:
+        atomic_torch_save({"epoch": selected,
+                           "state_dict": {k: v.detach().cpu() for k, v in model.state_dict().items()},
+                           "configuration": signature}, session.path.with_suffix(".best.pt"))
     return session.history,selected,perf_counter()-start
 
 
@@ -134,9 +154,9 @@ def loss_for(cfg):
     return {"mse":nn.MSELoss(),"mae":nn.L1Loss(),"smooth_l1":nn.SmoothL1Loss()}[cfg.get("loss","mse")]
 
 
-def preview_field(x,forcing,reference,prediction,path,epoch):
+def preview_field(x,forcing,reference,prediction,path,epoch,*,figsize=(10,3.5)):
     import matplotlib.pyplot as plt
-    fig,axes=plt.subplots(1,2,figsize=(10,3.5))
+    fig,axes=plt.subplots(1,2,figsize=figsize)
     axes[0].plot(x,forcing);axes[0].set(xlabel="x",ylabel="Forcing",title="Fixed validation input")
     axes[1].plot(x,reference,label="Reference");axes[1].plot(x,prediction,"--",label="Prediction")
     axes[1].set(xlabel="x",ylabel="u",title=f"Epoch {epoch}");axes[1].legend()
