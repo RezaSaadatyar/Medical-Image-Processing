@@ -12,7 +12,41 @@ from pathology_instances import instance_metrics, morphology, radial_targets, re
 from pathology_spatial import spatial_edges, diversity, moran_i, spatial_null
 from pathology_spectral import unmix, fit_affine, apply_affine, align_spectrum, match_centres, tilt_forward, tilt_reconstruct
 from pathology_v9_models import InstanceNet, MaskedMIL, TinyPatchEncoder, ImageBag, TissueGraphNet, instance_loss, synthetic_bags
-from pathology_v9_eval import ece, patch_features
+from pathology_v9_eval import (STAGE04_INPUTS, SYNTHETIC_ROSTER, ece, patch_features,
+    reconcile_synthetic_validation, verify_stage04_provenance, write_stage04_provenance)
+
+
+def test_stage04_provenance_detects_mixed_weights(tmp_path):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python_modules"))
+    for name in STAGE04_INPUTS:
+        (tmp_path / name).write_text(name)
+    with pytest.warns(UserWarning, match="no fit provenance"):
+        verify_stage04_provenance(tmp_path)
+    write_stage04_provenance(tmp_path)
+    verify_stage04_provenance(tmp_path)
+    (tmp_path / "04_synthetic_models.pt").write_bytes(b"another fit")
+    with pytest.raises(ValueError, match="provenance mismatch"):
+        verify_stage04_provenance(tmp_path)
+
+
+def test_reconcile_validation_requires_every_method_to_cover_every_unit():
+    data = {
+        "valid": np.array([[True, True], [True, False]]),
+        "instance_labels": np.array([[0, 1], [0, 0]]), "target": np.array([1, 0]),
+        "split": np.array(["val", "val"]), "donor_id": np.array(["a", "b"]),
+    }
+    rows = []
+    for task, models in SYNTHETIC_ROSTER.items():
+        units = [("a-patch-0", "a", 0), ("a-patch-1", "a", 1), ("b-patch-0", "b", 0)] if task == "patch" else [
+            ("a", "a", 1), ("b", "b", 0),
+        ]
+        rows.extend(dict(task=task, model=model, unit_id=unit, donor_id=donor, label=label, score=.5)
+                    for model in models for unit, donor, label in units)
+    predictions = pd.DataFrame(rows)
+    reconcile_synthetic_validation(predictions, data)
+    # Every donor still appears, but one method has a missing patch.
+    with pytest.raises(ValueError, match="Incomplete or duplicate"):
+        reconcile_synthetic_validation(predictions.iloc[1:], data)
 
 
 def test_perfect_instances_and_morphometry():

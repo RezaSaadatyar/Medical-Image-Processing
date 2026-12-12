@@ -12,7 +12,7 @@ from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save
 from core.history import save_history_plot
 from pathology_metrics import metrics as binary_metrics
-from core.training_config import training_identity_options
+from core.training_config import preview_examples, preview_path, retain_epoch_previews, training_identity_options
 
 BINARY_METRICS=("accuracy","ap","auroc","balanced_accuracy","f1","sensitivity","specificity","precision","brier")
 INSTANCE_METRICS=("dice","iou","precision","recall","distance_mae","radial_mae")
@@ -131,18 +131,8 @@ def settings_for_export(settings):
 
 
 def validation_preview(batches, config, output_dir, tag, draw):
-    from core.training_config import preview_examples, preview_path
-
+    """Build a fixed preview and clean obsolete figures after a successful run."""
     indices, directory = preview_examples(len(batches), config, output_dir)
-    if output_dir is not None and not config.get("resume_training", False):
-        directories = {Path(output_dir)}
-        if directory is not None:
-            directories.add(directory)
-        for target in directories:
-            for old_image in target.glob(f"{tag}_preview_*.png"):
-                old_image.unlink()
-    if not indices:
-        return None
     wanted = set(indices)
 
     def show(model, epoch):
@@ -153,7 +143,13 @@ def validation_preview(batches, config, output_dir, tag, draw):
             if index == max(wanted):
                 break
 
-    return show
+    def finish(history):
+        retain_epoch_previews(directory, tag,
+                              {1, history[-1]["epoch"]} if indices else set(),
+                              indices=indices if len(indices) > 1 else (None,),
+                              output_dir=output_dir)
+
+    return show if indices else None, finish
 
 
 def binary_preview(model,forward,batch,device,path,epoch,*,figsize=(9,3)):
@@ -198,10 +194,10 @@ def train_binary(model,train_batches,val_batches,forward,device,epochs=5,*,optio
             total+=float(criterion(z,y))*len(y);n+=len(y);ys.extend(y.cpu().tolist());ps.extend(z.float().sigmoid().cpu().tolist())
         if not n:raise ValueError("Empty evaluation input.")
         return dict(loss=total/n,**{k:v for k,v in binary_metrics(ys,ps,names=names).items() if k in names})
-    train_preview = None
+    train_preview = finish_preview = None
     # Private data adapters keep the caller's existing export restriction.
     if output_dir is not None:
-        train_preview = validation_preview(
+        train_preview, finish_preview = validation_preview(
             val_batches, cfg, output_dir, tag,
             lambda m, e, batch, target: binary_preview(
                 m, forward, unpack(batch), device, target, e,
@@ -215,6 +211,8 @@ def train_binary(model,train_batches,val_batches,forward,device,epochs=5,*,optio
     loaders=tuple(v for v in (train_batches,val_batches) if isinstance(v,torch.utils.data.DataLoader))
     h,selected=run_epochs(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[identity,{k:v for k,v in model.state_dict().items()}],names=names,
         device=device,epochs=epochs,monitor="val_ap",mode="max",checkpoint=checkpoint,preview=train_preview,loaders=loaders,tag=tag)
+    if finish_preview is not None:
+        finish_preview(h)
     return [dict(r,loss=r["train_loss"],validation_ap=r["val_ap"],training_seconds=r["elapsed_seconds"],selected_epoch=selected) for r in h]
 
 
@@ -253,6 +251,8 @@ def fit_instances(model,train_loader,val_loader,device,*,options,identity,checkp
         fig.tight_layout()
         if path is not None:fig.savefig(path)
         plt.show();plt.close(fig)
-    preview = validation_preview(val_loader, cfg, output_dir, tag, draw)
-    return run_epochs(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=identity,names=names,device=device,
+    preview, finish_preview = validation_preview(val_loader, cfg, output_dir, tag, draw)
+    history, selected = run_epochs(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=identity,names=names,device=device,
         epochs=8,monitor="val_loss",mode="min",checkpoint=checkpoint,preview=preview,loaders=(train_loader,val_loader),tag=tag)
+    finish_preview(history)
+    return history, selected

@@ -56,7 +56,8 @@ settings.update(
 
 - To continue a compatible interrupted run, enable `resume_training=True` in the model cell and keep its trusted local checkpoint. Epoch-boundary state includes model, optimizer, scaler, callback states, history, random streams and best-model selection. The fingerprint checks data, architecture, configuration and the producing source revision. A checkpoint that already stopped early stays stopped. Best-model weights and latest training state are stored separately.
 - Local training checkpoints and completed estimator caches use `MEDICAL_IMAGE_CACHE/mip10_refactored` (default base `/content/medical_image_cache`). Optional WILDS checkpoints use its private cache. Use persistent trusted storage to resume across sessions. The resume switch in a classical estimator cell restores a compatible completed fit. Interrupted batch solvers restart from their initial state.
-- Stage 04 now exports `04_architectures.json` with the encoder/MIL configurations so Stage 07 can reconstruct the matching models. Regenerate Stage 04 outputs with this version before running Stage 07; old outputs without that file are not compatible. The optional real-data branches remain opt-in and private images, weights and patient-linked artifacts must not be publicly exported.
+- Stage 07 requires `04_architectures.json` from Stage 04 to reconstruct the matching encoders and MIL heads. The optional real-data branches remain opt-in and private images, weights and patient-linked artifacts must not be publicly exported.
+- New synthetic Stage 04 exports include `04_synthetic_provenance.json` to tie fitted weights, data, architecture and Validation evidence to one run. Stage 07 verifies the hashes and checks each method's Validation units, donors and labels. Legacy exports with an architecture file but without the provenance record load with a warning.
 
 ## 4. Running and Reviewing the Study
 

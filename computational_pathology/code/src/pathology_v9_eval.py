@@ -1,13 +1,88 @@
 # ==================== Presented by: Reza Saadatyar (2026) ====================
 """Shared patch descriptors, batch construction and optional licensed encoders."""
 
+import json
+from pathlib import Path
+from uuid import uuid4
+from warnings import warn
+
 import numpy as np
+import pandas as pd
 import torch
 from skimage.feature import hog
 from PIL import Image
 
+STAGE04_INPUTS = (
+    "04_synthetic_bags.npz", "04_synthetic_models.pt", "04_synthetic_patch_logistic.joblib",
+    "04_synthetic_selection.csv", "04_synthetic_validation_predictions.csv", "04_architectures.json",
+)
+STAGE04_PROVENANCE = "04_synthetic_provenance.json"
+SYNTHETIC_ROSTER = {
+    "patch": ("handcrafted", "cnn", "vit"),
+    "bag": ("mean", "max", "attention", "position_attention"),
+}
+
 
 # ============== 01. Shared Synthetic Patch and Batch Interfaces ==============
+
+def reconcile_synthetic_validation(validation, data):
+    """Verify every method against its full Validation unit, donor and label reference."""
+    from pathology_metrics import reconcile
+
+    mask, labels = data["valid"], data["instance_labels"]
+    is_validation = data["split"] == "val"
+    donors = data["donor_id"]
+    rows, columns = np.where(mask & is_validation[:, None])
+    references = {
+        "patch": pd.DataFrame({
+            "unit_id": [f"{donors[i]}-patch-{j}" for i, j in zip(rows, columns, strict=True)],
+            "patient": donors[rows], "label": labels[rows, columns],
+        }),
+        "bag": pd.DataFrame({
+            "unit_id": donors[is_validation], "patient": donors[is_validation],
+            "label": data["target"][is_validation],
+        }),
+    }
+    if set(validation.task) != set(references):
+        raise ValueError("Unexpected synthetic Validation tasks.")
+    for task, reference in references.items():
+        prediction = validation.loc[validation.task.eq(task)].rename(columns={"donor_id": "patient"})
+        reconcile(prediction, reference, SYNTHETIC_ROSTER[task], "unit_id")
+
+
+def _stage04_digests(output_dir):
+    from core.checkpoint import checkpoint_digest
+
+    digests = {}
+    for name in STAGE04_INPUTS:
+        with (Path(output_dir) / name).open("rb") as stream:
+            digests[name] = checkpoint_digest(stream)
+    return digests
+
+
+def write_stage04_provenance(output_dir):
+    """Bind the complete synthetic Stage 04 handoff after writing its components."""
+    path = Path(output_dir) / STAGE04_PROVENANCE
+    contents = {"schema": "mip10.stage04.v1", "sha256": _stage04_digests(output_dir)}
+    temporary = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
+    try:
+        temporary.write_text(json.dumps(contents, indent=2), encoding="utf-8")
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def verify_stage04_provenance(output_dir):
+    """Reject mixed Stage 04 files before consuming any model or threshold."""
+    path = Path(output_dir) / STAGE04_PROVENANCE
+    if not path.is_file():
+        warn("Legacy Stage 04 artifacts have no fit provenance. Regenerate Stage 04 to verify the handoff.",
+             stacklevel=2)
+        return
+    expected = json.loads(path.read_text(encoding="utf-8"))
+    if expected.get("schema") != "mip10.stage04.v1" or expected.get("sha256") != _stage04_digests(output_dir):
+        raise ValueError("Stage 04 provenance mismatch. Restore all artifacts from the same run.")
+
 
 def patch_features(arr):
     rows=[]
