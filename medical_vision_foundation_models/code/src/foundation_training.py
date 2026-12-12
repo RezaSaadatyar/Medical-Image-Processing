@@ -9,13 +9,19 @@ from torch import nn
 from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save
-from core.history import plot_history
+from core.history import save_history_plot
 from core.training_config import training_identity_options
 
 CLASS_METRICS=("accuracy","balanced_accuracy","macro_f1","macro_precision","macro_recall")
 TASK_METRICS={"classification":CLASS_METRICS,"denoising":("mse","mae"),"mae":("masked_mse","masked_mae"),
               "contrastive":("view_cosine",),"distillation":("view_cosine",),
               "segmentation":("dice","iou","precision","recall")}
+
+
+def history_plot(history, path, title=None, *, figsize=None):
+    """Plot every logged epoch, with a shared Epoch label."""
+    save_history_plot(history, path, title, figsize=figsize, shared_labels=True)
+
 
 def objective(task, model, x, y, cfg):
     from vision_study import augment
@@ -114,11 +120,14 @@ def train_loop(model,images,labels,device,loss_fn=None,epochs=3,batch=32,lr=.001
         else:result={k:sums[k]/count for k in names}
         return dict(loss=total/count,**result)
     path=Path(checkpoint) if checkpoint else None
-    if output and not cfg.get("resume_training",False):
-        for old in Path(output).glob(f"{tag}_preview_*.png"):old.unlink()
     from core.training_config import preview_examples, preview_path
     indices, figure_dir = preview_examples(len(va), cfg, output)
-    if preview is None and figure_dir is not None and indices:
+    if not cfg.get("resume_training", False):
+        targets = {Path(folder) for folder in (output, figure_dir) if folder is not None}
+        for folder in targets:
+            for old in folder.glob(f"{tag}_preview_*.png"):
+                old.unlink()
+    if preview is None and indices and (output is not None or figure_dir is not None):
         def draw(m, e, index):
             import matplotlib.pyplot as plt
             from vision_study import augment
@@ -126,7 +135,7 @@ def train_loop(model,images,labels,device,loss_fn=None,epochs=3,batch=32,lr=.001
             x,y=prepare(va[index:index+1], vy[index:index+1])
             im=x[0,0].detach().cpu()
             if im.ndim==3:im=im[im.shape[0]//2]
-            fig,axs=plt.subplots(1,3,figsize=(9,3))
+            fig,axs=plt.subplots(1,3,figsize=cfg.get("preview_figsize", (9, 3)))
             axs[0].imshow(im,cmap="gray");axs[0].set_title("Fixed validation input")
             if task=="classification":
                 p=m(x).softmax(1)[0].cpu();axs[1].bar(range(len(p)),p)
@@ -137,7 +146,8 @@ def train_loop(model,images,labels,device,loss_fn=None,epochs=3,batch=32,lr=.001
                 else:
                     z,t,mask=m.reconstruct(x,cfg.get("mask_ratio",.75))
                     a=t.clone();a[mask]=0;b=t.clone();b[mask]=z[mask]
-                    a=unpatchify(a,28,28,m.patch_size);b=unpatchify(b,28,28,m.patch_size)
+                    height, width = x.shape[-2:]
+                    a=unpatchify(a,height,width,m.patch_size);b=unpatchify(b,height,width,m.patch_size)
                 for ax,img,title in zip(axs[1:],(a,b),("Corrupted / masked","Reconstructed")):
                     ax.imshow(img[0,0].cpu(),cmap="gray",vmin=0,vmax=1);ax.set_title(title);ax.axis("off")
             elif task=="segmentation":
@@ -152,23 +162,26 @@ def train_loop(model,images,labels,device,loss_fn=None,epochs=3,batch=32,lr=.001
                 axs[2].plot(enc(x)[0].cpu(),label="input");axs[2].plot(enc(a)[0].cpu(),label="view");axs[2].legend()
                 axs[2].set_title("Representation")
             axs[0].axis("off");fig.suptitle(f"{tag} | epoch {e}");fig.tight_layout()
-            fig.savefig(preview_path(figure_dir, tag, e, index=index if len(indices)>1 else None),bbox_inches="tight");plt.show();plt.close(fig)
+            filename = preview_path(figure_dir, tag, e, index=index if len(indices)>1 else None)
+            if filename is not None:
+                fig.savefig(filename, bbox_inches="tight")
+            plt.show()
+            plt.close(fig)
 
         def preview(m, epoch):
             for index in indices:
                 draw(m, epoch, index)
     callbacks=list(cfg.get("callbacks",[]))
-    if preview and indices:
+    if preview and indices and cfg.get("preview_every", 1):
         def show(m,e):
-            was=m.training;m.eval()
             with fixed_rng(),torch.no_grad():preview(m,e)
-            m.train(was)
-        callbacks.append(PredictionVisualizer(show,cfg.get("preview_every",1)))
+        callbacks.append(PredictionVisualizer(show, cfg.get("preview_every", 1),
+                                             last_epoch=epochs, after_epoch_callbacks=True))
     keys={"epoch","lr","elapsed_seconds","train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]}
     source={p.name:sha256(p.read_bytes()).hexdigest() for p in Path(__file__).parent.glob("*.py")}
     ident=dict(task=task,source=source,architecture=repr(model),initial=state_id(model),data=[digest(a) for a in (images,labels,va,vy)],
                identity=identity,custom_objective=objective_fn is not None,device=str(device),torch=str(torch.__version__),batch=batch,lr=lr,min_batch=min_batch,
-               config=training_identity_options(cfg))
+               config=training_identity_options(cfg, exclude=("history_figsize", "preview_figsize")))
     session=EpochSession(model,opt,rng,path,ident,monitor=cfg.get("monitor","val_loss"),mode=cfg.get("monitor_mode","min"),
         log_keys=keys,resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
         reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",2),
@@ -193,11 +206,11 @@ def train_loop(model,images,labels,device,loss_fn=None,epochs=3,batch=32,lr=.001
         session.record(row,epochs)
         if session.stop_training:break
     selected=session.finish();model.eval()
-    if path:atomic_torch_save({"epoch":selected,"model":model.state_dict()},path.with_suffix(".best.pt"))
+    if session.path:
+        atomic_torch_save({"epoch": selected, "model": model.state_dict()}, session.path.with_suffix(".best.pt"))
     rows=[dict(r,mean_batch_loss=r["train_loss"],selected_epoch=selected) for r in session.history]
     if output:
-        import matplotlib.pyplot as plt
-        fig=plot_history(rows,title=tag);fig.savefig(Path(output)/f"{tag}_history.png",bbox_inches="tight");plt.show();plt.close(fig)
+        history_plot(rows, Path(output) / f"{tag}_history.png", tag, figsize=cfg.get("history_figsize"))
     return rows,dict(seconds=sum(r["elapsed_seconds"] for r in rows),trainable=sum(p.numel() for p in params),
                      total=sum(p.numel() for p in model.parameters()),peak_cuda_bytes=torch.cuda.max_memory_allocated(device) if device.type=="cuda" else None,
                      device=str(device),batch=batch,epochs=len(rows),lr=lr,selected_epoch=selected)

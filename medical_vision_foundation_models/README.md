@@ -38,14 +38,18 @@ Synthetic examples are not clinical evidence. Model and processor revisions, dif
 
 ## 7. Configurable and resumable training
 
-All six notebooks have editable experiment settings. Learned stages use
+Run shared setup and inputs first. Each learned model and readout has a
+separate execution cell. Comparison and export cells collect the named
+results. Edit the architecture and training settings in the target model
+cell. Learned stages use
 [`foundation_training.py`](code/src/foundation_training.py), which delegates
 checkpointing and callbacks to the shared repository `core.epoch_session`.
-Models are implemented once in the source modules. For example, in Notebook 02:
+Models are implemented once in the source modules. For example, before
+constructing the model in Notebook 02:
 
 ```python
 MAE_OPTIONS.update(dim=64, depth=3, heads=4, dropout=0.1)
-TRAINING_OVERRIDES["02_tiny_mae"] = dict(
+settings.update(
     epochs=20, batch_size=16, lr=0.0005,
     metrics=["masked_mse", "masked_mae"],
     early_stopping={"patience": 5},
@@ -66,16 +70,19 @@ TRAINING_OVERRIDES["02_tiny_mae"] = dict(
   and folds a singleton tail into the preceding batch (at least two pairs).
   The fixed stochastic evaluation seed makes masking and corruption reproducible.
 - Loss, optimizer, LR, metric subsets, callbacks, clipping, AMP, batch size, epochs,
-  checkpoint interval/retention and preview interval are externally configurable.
+  checkpoint interval/retention and preview size are configurable per model.
   Denoising and MAE allow MSE or MAE, classification uses cross-entropy with optional
   label smoothing, contrastive uses NT-Xent and distillation the teacher objective,
   and mask loss has configurable BCE/Dice weights. The default monitor is
   validation loss; changing it requires a recorded metric and correct min/max mode.
   Early stopping and LR reduction are disabled unless configured.
-- Logs, CSV histories, dynamic train/validation curves and fixed validation
-  previews are generated on execution. Optional official DINO adaptation reports
-  aggregate histories but does not export its model weights to the stage ZIP.
-  Distillation evaluation never updates teacher or centre state.
+- History figures show all logged Training and Validation epochs with one
+  shared Epoch label. Fixed Validation examples are previewed on the first and
+  last completed epochs, including an early stopping epoch. Use
+  `preview_count=0` to omit previews, or set `preview_figsize` and
+  `history_figsize` in the model cell. Optional official DINO adaptation
+  exports aggregate history and stores weights in the local runtime.
+  Distillation evaluation uses the saved teacher and centre state.
 - Before this refactor the teaching neural experiments used final-epoch weights
   and prompt model training had no validation. Now the selected validation
   checkpoint is restored. Prompt validation uses independent synthetic seeds
@@ -84,13 +91,14 @@ TRAINING_OVERRIDES["02_tiny_mae"] = dict(
   organ representation evaluation; candidate selection uses validation macro F1.
   Stage 05's case-average spatial metrics are distinct from global pixel metrics
   used during training. Report physical HD95 only with known spacing.
-- Enable `resume_training=True` for an individual compatible experiment in
-  `TRAINING_OVERRIDES` and retain its trusted local latest checkpoint. Epoch count
+- Enable `resume_training=True` in an individual model cell and retain its
+  compatible trusted local latest checkpoint. Epoch count
   means the desired total. Model (including teacher and centre), optimizer,
   scaler, callback counters, training history and RNG state are restored. Best
   weights are separate from the latest optimizer state. Changing architecture,
   data, loss, batch size or callback identity rejects resume. An early-stopped
-  checkpoint remains stopped. Exact replay may depend on hardware/software versions.
+  checkpoint remains stopped. The source fingerprint binds a checkpoint to
+  its producing revision. Exact replay may depend on hardware/software versions.
 - The local cache is `MEDICAL_IMAGE_CACHE/mip11_refactored` (default
   `/content/medical_image_cache`). Choose persistent authorised storage for
   cross-session resume. No mid-batch recovery is promised. Stage 06's classical
