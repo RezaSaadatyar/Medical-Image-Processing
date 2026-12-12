@@ -49,16 +49,19 @@ Calibration, coverage, selective risk, OOD separation, lesion detection, attribu
 
 ## 7. Keras-inspired configurable experiments
 
-All six notebooks now expose editable settings for the applicable architecture,
-objective, metrics, experiment budget, resampling and visualisation. Neural
-training in 03–05 uses [trust_training.py](code/src/trust_training.py) with the
-repository-wide `core.epoch_session` callback/checkpoint mechanism.
+Run setup and shared inputs first, then the cell for the model or method
+you want to inspect. Comparison and export cells use the outputs of the
+named methods. Edit matched architecture and split settings in their shared
+cells, and per-model metrics, callbacks and resume settings in the model
+cell. Neural training in 03–05 uses [trust_training.py](code/src/trust_training.py)
+with the shared `core.epoch_session` callback and checkpoint mechanism.
 
 Example for Notebook 04 (Group DRO):
 
 ```python
-MODEL_OPTIONS.update(widths=[16, 32, 48], normalization="batch", dropout=0.25)
-TRAINING_OVERRIDES["04_dro"] = dict(
+architecture.update(widths=[16, 32, 48], normalization="batch", dropout=0.25)
+# Edit the settings in the Group DRO cell before its call to train_model.
+settings.update(
     epochs=20, batch_size=64, lr=0.001, dro_eta=0.1,
     metrics=["accuracy", "balanced_accuracy", "macro_f1", "auroc", "nll"],
     restore_best=True, monitor="val_loss", monitor_mode="min",
@@ -83,7 +86,10 @@ TRAINING_OVERRIDES["04_dro"] = dict(
   precision/recall/F1 use both ordered classes, absent support uses zero
   division policy; AUROC/AP are undefined on a one-class subgroup. Brier is
   summed over both classes, and ECE uses ten equal-width confidence bins.
-  History plots and fixed selection previews are generated at runtime.
+  History plots show every logged epoch with a shared Epoch label. Fixed
+  Selection examples are previewed only at the first and last completed
+  epochs, including an early stopping epoch. Set `preview_count=0` to omit
+  previews or use `preview_figsize` and `history_figsize` to set figure sizes.
 - Default `restore_best=False` preserves the original fixed-budget neural
   comparisons. Best validation state is separately saved, and
   `restore_best=True` selects it for final scoring. Early stopping and scheduling
@@ -95,19 +101,21 @@ TRAINING_OVERRIDES["04_dro"] = dict(
   shuffled-label control both train and selection labels are independently
   permuted; genuine validation labels must not select the negative control.
   Calibration and conformal roles never select neural checkpoints.
-- For compatible continuation enable `resume_training=True` in the specific
-  experiment's override. Checkpoints include epoch, model, optimiser, AMP
+- For compatible continuation enable `resume_training=True` in the target
+  model cell. Checkpoints include epoch, model, optimiser, AMP
   scaler, history, callback states, RNG and Group DRO weights. The latest
   state is separate from the best weights. A missing or incompatible neural
-  state is rejected; epoch count is the desired total, and an early-stopped
+  state is rejected, including checkpoints with a different producing source
+  fingerprint. Epoch count is the desired total, and an early-stopped
   checkpoint stays stopped. Use trusted persistent local storage:
   `MEDICAL_IMAGE_CACHE/mip12_refactored` (default base
   `/content/medical_image_cache`). Mid-batch recovery and cross-device bitwise
   replay are not promised.
-- Batch solvers in 01/02/03/05 support completed-estimator reuse via
-  `RESUME_ESTIMATORS=True`, including logistic candidates, Platt/isotonic,
-  temperature, quantile regressors and concept probes. A mismatched cache
-  is rejected; a solver interrupted before completed save must restart.
+- Batch solvers in 01/02/03/05 support completed-estimator reuse via a
+  local switch in the corresponding cell. This applies to logistic candidates,
+  temperature, Platt and isotonic calibrators, quantile regressors and concept
+  probes. An interrupted solver restarts from its initial state. Platt and
+  isotonic calibration now have separate cache files.
   No fake learning epochs are added to calibration, statistical, inference,
   attribution, or deterministic fidelity procedures.
 - Test metric selection preserves any columns required by scientific evidence.

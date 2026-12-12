@@ -302,15 +302,28 @@ def temperature(z,y,log_bounds=(-3,3)):
     return float(np.exp(result.x))
 
 
-def binary_calibrators(z,y,C=1000,max_iter=1000):
-    """Binary Platt and isotonic fits; callers supply calibration only."""
+def _binary_margin(z, y):
     z=np.asarray(z); y=np.asarray(y)
     if z.shape!=(len(y),2) or set(y)!={0,1}:
         raise ValueError('Two ordered logits and both binary classes required')
-    margin=z[:,1]-z[:,0]
-    platt=LogisticRegression(C=C,max_iter=max_iter).fit(margin[:,None],y)
-    iso=IsotonicRegression(out_of_bounds='clip').fit(margin,y)
-    return platt,iso
+    return z[:,1] - z[:,0], y
+
+
+def platt_calibrator(z, y, C=1000, max_iter=1000):
+    """Fit binary logistic calibration on the ordered positive-class margin."""
+    margin, labels = _binary_margin(z, y)
+    return LogisticRegression(C=C, max_iter=max_iter).fit(margin[:, None], labels)
+
+
+def isotonic_calibrator(z, y):
+    """Fit monotone binary calibration on the same margin."""
+    margin, labels = _binary_margin(z, y)
+    return IsotonicRegression(out_of_bounds='clip').fit(margin, labels)
+
+
+def binary_calibrators(z,y,C=1000,max_iter=1000):
+    """Fit both calibrators for callers using the paired interface."""
+    return platt_calibrator(z, y, C, max_iter), isotonic_calibrator(z, y)
 
 
 def policy(p,y,threshold):

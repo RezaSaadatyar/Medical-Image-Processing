@@ -10,7 +10,7 @@ from torch.nn import functional as F
 from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save
-from core.history import plot_history
+from core.history import save_history_plot
 from trust_models import TinyCNN,tensor_images,group_dro_weights,irm_penalty
 from core.training_config import training_identity_options
 
@@ -84,6 +84,8 @@ def train_model(x,y,device="cpu",seed=731,epochs=5,environment=None,method="erm"
     if method=="irm" and cfg.get("label_smoothing",0.):raise ValueError("IRM penalty requires unsmoothed CE.")
     device=torch.device(device);torch.manual_seed(seed)
     rng=np.random.default_rng(seed);model=TinyCNN(**architecture).to(device)
+    if cfg.get("print_model", False):
+        print(model)
     opt_cls={"adam":torch.optim.Adam,"adamw":torch.optim.AdamW,"sgd":torch.optim.SGD}[cfg.get("optimizer","adam")]
     opt=opt_cls(model.parameters(),lr=cfg.get("lr",.002),**cfg.get("optimizer_kwargs",{}))
     amp=bool(cfg.get("mixed_precision",False) and device.type=="cuda")
@@ -106,27 +108,34 @@ def train_model(x,y,device="cpu",seed=731,epochs=5,environment=None,method="erm"
         return dict(loss=total/len(b),**selected_metrics(np.concatenate(parts),b.cpu().numpy(),names))
     path=Path(checkpoint) if checkpoint else None
     callbacks=list(cfg.get("callbacks",[]))
-    if output_dir and not cfg.get("resume_training",False):
-        for old in Path(output_dir).glob(f"{tag}_preview_*.png"):old.unlink()
     from core.training_config import preview_examples, preview_path
     indices, figure_dir = preview_examples(len(vv), cfg, output_dir, default_count=4)
-    if indices and figure_dir is not None:
+    if not cfg.get("resume_training", False):
+        for directory in {Path(folder) for folder in (output_dir, figure_dir) if folder is not None}:
+            for old in directory.glob(f"{tag}_preview_*.png"):
+                old.unlink()
+    if indices and (output_dir is not None or figure_dir is not None):
         def preview(m,e):
             import matplotlib.pyplot as plt
-            was=m.training;m.eval()
             with torch.no_grad():p=m(vv[indices]).softmax(1).cpu().numpy()
-            n=len(p);fig,axs=plt.subplots(1,n,figsize=(3*n,3),squeeze=False)
+            n = len(p)
+            fig, axs = plt.subplots(1, n, figsize=cfg.get("preview_figsize") or (3*n, 3), squeeze=False)
             for i, (index, ax) in enumerate(zip(indices, axs[0], strict=True)):
                 ax.imshow(vx[index],cmap="gray",vmin=0,vmax=1)
                 ax.set_title(f"True {vy[index]} / predicted {p[i].argmax()}\nConfidence {p[i].max():.2f}");ax.axis("off")
             fig.suptitle(f"{tag} | fixed development examples | epoch {e}");fig.tight_layout()
-            fig.savefig(preview_path(figure_dir, tag, e),bbox_inches="tight");plt.show();plt.close(fig);m.train(was)
-        callbacks.append(PredictionVisualizer(preview,cfg.get("preview_every",1)))
+            path = preview_path(figure_dir, tag, e)
+            if path is not None:
+                fig.savefig(path, bbox_inches="tight")
+            plt.show()
+            plt.close(fig)
+        callbacks.append(PredictionVisualizer(preview, cfg.get("preview_every", 1),
+                                             last_epoch=epochs, after_epoch_callbacks=True))
     config=dict(method=method,seed=seed,architecture=architecture,device=str(device),torch=str(torch.__version__),
         source={p.name:sha256(p.read_bytes()).hexdigest() for p in Path(__file__).parent.glob("*.py")},
         arrays=[digest(a) for a in (x,y,vx,vy)],environment=digest(environment) if environment is not None else None,
         batch_size=batch_size,identity=identity,custom_loss=loss_fn is not None,
-        options=training_identity_options(cfg))
+        options=training_identity_options(cfg, exclude=("history_figsize", "preview_figsize", "print_model")))
     keys={"epoch","lr","elapsed_seconds","objective","steps","train_loss","val_loss",*["train_"+k for k in names],*["val_"+k for k in names]}
     session=EpochSession(model,opt,rng,path,config,monitor=cfg.get("monitor","val_loss"),mode=cfg.get("monitor_mode","min"),
         log_keys=keys,resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
@@ -168,9 +177,11 @@ def train_model(x,y,device="cpu",seed=731,epochs=5,environment=None,method="erm"
         session.record(row,epochs)
         if session.stop_training:break
     best=session.finish();model.eval()
-    if path:atomic_torch_save(dict(epoch=best,model=session.best.state,architecture=architecture),path.with_suffix(".best.pt"))
+    if session.path:
+        atomic_torch_save(dict(epoch=best, model=session.best.state, architecture=architecture),
+                          session.path.with_suffix(".best.pt"))
     history=[dict(r,best_epoch=best,selected_epoch=best if cfg.get("restore_best",False) else len(session.history)) for r in session.history]
     if output_dir:
-        import matplotlib.pyplot as plt
-        fig=plot_history(history,title=tag);fig.savefig(Path(output_dir)/f"{tag}_history.png",bbox_inches="tight");plt.show();plt.close(fig)
+        save_history_plot(history, Path(output_dir) / f"{tag}_history.png", tag,
+                          figsize=cfg.get("history_figsize"), shared_labels=True)
     return model,history
