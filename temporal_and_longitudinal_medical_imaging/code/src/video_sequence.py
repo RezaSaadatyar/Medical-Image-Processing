@@ -289,7 +289,7 @@ def fit_phase(data,kind,causal,device,checkpoint,epochs=4,n_classes=3,seed=63,*,
             m.eval()
             with torch.no_grad():p=int(m(x,v,t)[0][0,j].argmax())
             preview_panels([x[0,j,0].cpu()],["Validation frame"],f"{kind} | epoch {epoch} | reference {data['phase'][i,j]}, prediction {p}",
-                figure_path)
+                figure_path, figsize=cfg.get("preview_figsize"))
     # Only development arrays enter the checkpoint identity.
     keep=data["split"]!="test"
     identity={k:fingerprint(v[keep]) for k,v in data.items() if isinstance(v,np.ndarray) and v.ndim and len(v)==len(keep)}
@@ -315,3 +315,24 @@ def check_causality(model,x,valid,times,cut):
     changed=model(altered,valid,new_times)[0][:,:cut]
     return float((original-changed).abs().max())
 
+
+
+def inspect_phase_architecture(kind, causal, data, device, *, model_kwargs=None, cut=8):
+    """Check architecture dimensions and future-frame dependence on Training clips."""
+    ids = np.flatnonzero(data["split"] == "train")[:2]
+    if not len(ids):
+        raise ValueError("Architecture checks require Training clips.")
+    images = torch.from_numpy(data["images"][ids]).to(device)
+    valid = torch.from_numpy(data["valid"][ids]).to(device)
+    times = torch.from_numpy(np.nan_to_num(data["time_s"][ids])).float().to(device)
+    model = VideoPhaseModel(kind, causal=causal, **(model_kwargs or {})).to(device).eval()
+    with torch.inference_mode():
+        logits, features = model(images, valid, times)
+    difference = check_causality(model, images, valid, times, cut)
+    if causal and difference > 1e-5:
+        raise RuntimeError(f"Future-frame dependence in {kind}: {difference}")
+    return {
+        "model": kind, "causal": causal, "parameters": sum(p.numel() for p in model.parameters()),
+        "logits_shape": str(tuple(logits.shape)), "features_shape": str(tuple(features.shape)),
+        "future_perturbation_max": difference,
+    }

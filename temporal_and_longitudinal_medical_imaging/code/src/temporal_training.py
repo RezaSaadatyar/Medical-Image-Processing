@@ -54,15 +54,16 @@ def fit_model(name,cache,train_rows,val_rows,device,*,options=None):
             ref.extend(y.cpu().numpy()*100);pred.extend(z.cpu().numpy()*100)
         return total/seen,metrics(ref,pred)
     # Private cine images are never written into publishable stage outputs.
-    from core.training_config import preview_examples, preview_path
-    preview_selection, figure_dir = preview_examples(len(val_rows), cfg, None)
+    from core.training_config import preview_examples
+    preview_selection, _ = preview_examples(len(val_rows), cfg, None)
     def preview(m, epoch):
         for index in preview_selection:
             x,y,_=next(iter(loader(cache,val_rows[index:index+1],batch=1)))
             m.eval()
             with torch.no_grad():p=float(m(x.to(device))[0])*100
             preview_panels([x[0,0,0],x[0,x.shape[1]//2,0],x[0,-1,0]],["First","Middle","Last"],
-                           f"{name} | epoch {epoch} | reference EF {float(y[0])*100:.1f}, prediction {p:.1f}")
+                           f"{name} | epoch {epoch} | reference EF {float(y[0])*100:.1f}, prediction {p:.1f}",
+                           figsize=cfg.get("preview_figsize"))
     history=train_task(model,opt,device,cache/"checkpoints"/f"{name}.pt",cfg,epochs=EPOCHS,seed=seed,
         identity=dict(model=name,protocol=protocol(),rows=[(r,file_hash(cache/"prepared"/r["file"])) for r in [*train_rows,*val_rows]]),
         names=names,monitor="mae_pp",mode="min",train_epoch=train_epoch,evaluate=evaluate,preview=preview,
@@ -80,3 +81,14 @@ def restore_model(name,cache,device):
     model.load_state_dict(obj["state_dict"])
     return model.to(device).eval()
 
+
+
+def score_cine_candidate(name, cache, rows, device, *, training_mean=None, conditions=("clean",)):
+    """Score one frozen EF model or the Train-only mean on each declared condition."""
+    if name == "train_mean":
+        if training_mean is None:
+            raise ValueError("The baseline requires the Training EF mean.")
+        return pd.concat([mean_prediction(training_mean, rows, c) for c in conditions], ignore_index=True)
+    model = restore_model(name, cache, device)
+    return pd.concat([predict(model, name, cache, rows, device, c)
+                      for c in conditions], ignore_index=True)

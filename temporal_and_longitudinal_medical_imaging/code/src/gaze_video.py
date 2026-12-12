@@ -290,7 +290,7 @@ def fit_aux(records,mode,device,checkpoint,n_classes=3,n_tools=1,epochs=4,seed=6
             # Synthetic panels may be exported; private data only displayed, never stage-exported.
             preview_panels([x[0,j,0].cpu(),ref.cpu(),heat[0,j].sigmoid().cpu()],["Frame","Reference auxiliary","Predicted heatmap"],
                 f"{mode} | epoch {epoch} | phase reference {d['phase'][j]}, prediction {int(phase[0,j].argmax())}",
-                figure_path if "path" not in row else None)
+                figure_path if "path" not in row else None, figsize=cfg.get("preview_figsize"))
     identity=[dict(procedure_id=r["procedure_id"],split=r["split"],data=file_hash(r["path"]) if "path" in r else fingerprint(r["data"])) for r in records if r["split"]!="test"]
     h=train_task(model,opt,device,checkpoint,cfg,epochs=epochs,seed=seed,
         identity=dict(records=identity,mode=mode,n_classes=n_classes,n_tools=n_tools),
@@ -314,3 +314,17 @@ def future_invariance(model,x,v,cut):
     b=model(y,v)[0][:,:cut]
     return float((a-b).abs().max())
 
+
+
+def hold_previous_frames(records, stride=5):
+    """Build a deterministic causal perturbation for already loaded synthetic clips."""
+    if stride < 2:
+        raise ValueError("Frame hold requires a stride of at least two.")
+    changed = []
+    for record in records:
+        data = dict(record["data"])
+        frames = data["images"].copy()
+        for index in range(stride - 1, int(data["valid"].sum()), stride):
+            frames[index] = frames[index - 1]
+        changed.append({**record, "data": {**data, "images": frames}})
+    return changed

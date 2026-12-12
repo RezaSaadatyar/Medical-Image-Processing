@@ -11,8 +11,45 @@ import matplotlib.pyplot as plt
 from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save
-from core.history import save_history_plot as report_history
+from core.history import save_history_plot
 from core.training_config import training_identity_options
+
+def training_options(callback_names, *, metrics, preview_count=1, preview_figsize=None,
+                     patience=5, **overrides):
+    """Map editable callback names to shared task settings."""
+    enabled = set(callback_names)
+    if unknown := enabled - {"csv_logger", "prediction_preview", "early_stopping", "lr_scheduler"}:
+        raise ValueError(f"Unknown temporal callbacks: {', '.join(sorted(unknown))}")
+    options = dict(
+        checkpoint_dir=None, resume_from=None, preview_seed=None, preview_dir=None,
+        metrics=list(metrics), early_stopping={"patience": patience} if "early_stopping" in enabled else None,
+        reduce_lr={"patience": 3, "factor": .5} if "lr_scheduler" in enabled else None,
+        callbacks=[], preview_every=int("prediction_preview" in enabled), preview_endpoints=True,
+        preview_count=preview_count, preview_figsize=preview_figsize, resume_training=False,
+        checkpoint_every=1, checkpoint_keep=2, mixed_precision=False, verbose=True,
+    )
+    if "csv_logger" not in enabled:
+        options["csv_logger"] = False
+    return {**options, **overrides}
+
+
+def report_history(history, path, title=None, *, columns=2, figsize=None, show=True):
+    """Plot recorded Training and Validation channels using one shared Epoch label."""
+    return save_history_plot(
+        history, path, title, show=show, columns=columns, figsize=figsize, shared_labels=True,
+        metric_labels={"macro_f1": "Macro F1", "segment_f1_at_50": "Segment F1 @ 0.50",
+                       "mae_pp": "MAE (pp)", "rmse_pp": "RMSE (pp)",
+                       "pck_at_05_diagonal": "PCK @ 5% diagonal", "epe": "Endpoint error (px)"},
+    )
+
+
+def collect_results(results, order, label="model"):
+    """Require complete results before building shared comparison tables."""
+    missing = [key for key in order if key not in results]
+    if missing:
+        raise ValueError(f"Complete these {label} cells before comparing: {', '.join(missing)}")
+    return [results[key] for key in order]
+
 
 def seed_all(seed):
     random.seed(seed);np.random.seed(seed);torch.manual_seed(seed)
@@ -51,10 +88,16 @@ def train_task(model,opt,device,checkpoint,cfg,*,epochs,seed,identity,names,moni
     amp=bool(cfg.get("mixed_precision",False) and torch.device(device).type=="cuda")
     scaler=torch.amp.GradScaler("cuda",enabled=amp)
     callbacks=list(cfg.get("callbacks",[]))
+    total=cfg.get("epochs",epochs)
+    endpoints = cfg.get("preview_endpoints", False)
     if preview and cfg.get("preview_every",1):
-        callbacks.append(PredictionVisualizer(preview,cfg.get("preview_every",1)))
+        callbacks.append(PredictionVisualizer(
+            preview, cfg.get("preview_every", 1), last_epoch=total if endpoints else None,
+            after_epoch_callbacks=endpoints,
+        ))
     config=dict(identity=identity,seed=seed,metrics=names,device=str(device),torch=str(torch.__version__),
-        options=training_identity_options(cfg))
+        options=training_identity_options(
+            cfg, exclude=("preview_endpoints", "preview_figsize", "preview_count") if endpoints else ()))
     session=EpochSession(model,opt,rng,checkpoint.with_suffix(".latest.pt"),config,
         monitor="val_"+monitor,mode=mode,log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
         resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
@@ -70,7 +113,6 @@ def train_task(model,opt,device,checkpoint,cfg,*,epochs,seed,identity,names,moni
             scaler.unscale_(opt);nn.utils.clip_grad_norm_(model.parameters(),cfg["max_grad_norm"])
         scaler.step(opt);scaler.update()
         return float(loss.detach())
-    total=cfg.get("epochs",epochs)
     for epoch in session.epochs(total):
         model.train();loss=train_epoch(update,epoch,rng)
         model.eval()
@@ -85,8 +127,8 @@ def train_task(model,opt,device,checkpoint,cfg,*,epochs,seed,identity,names,moni
     return pd.DataFrame(session.history)
 
 
-def preview_panels(arrays,labels,title,path=None):
-    fig,axes=plt.subplots(1,len(arrays),figsize=(3.3*len(arrays),3.7),squeeze=False,layout="constrained")
+def preview_panels(arrays, labels, title, path=None, *, figsize=None):
+    fig,axes=plt.subplots(1,len(arrays),figsize=figsize or (3.3*len(arrays),3.7),squeeze=False,layout="constrained")
     for ax,arr,label in zip(axes.flat,arrays,labels):
         arr=np.asarray(arr)
         if arr.ndim==3:arr=arr[arr.shape[0]//2]

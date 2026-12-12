@@ -118,3 +118,45 @@ def trajectory(fields,points):
         result.append(points.copy())
     return np.asarray(result)
 
+
+
+def prepare_motion_cases(pairs):
+    """Freeze the shared valid support from the block-matching baseline."""
+    prepared = {}
+    for kind, seed, first, second, reference, valid in pairs:
+        blocks = block_flow(first, second)
+        common = valid & np.isfinite(blocks).all(-1)
+        if not common.any():
+            raise RuntimeError(f"No common valid motion region: {kind}, seed {seed}.")
+        prepared[kind, seed] = first, second, reference, valid, common, blocks
+    return prepared
+
+
+def motion_method_evidence(cases, method, *, predictor=None):
+    """Score one method on the identical shared support and return its fields."""
+    import pandas as pd
+
+    records, fields = [], {}
+    for (kind, seed), (first, second, reference, valid, common, blocks) in cases.items():
+        if method == "identity":
+            flow = np.zeros_like(reference)
+        elif method == "oracle":
+            flow = reference
+        elif method == "block_ssd":
+            flow = blocks
+        elif method == "farneback":
+            flow = farneback(first, second)
+        elif method == "cnn" and predictor is not None:
+            flow = predictor(first, second)
+        else:
+            raise ValueError(f"Unavailable motion predictor: {method}.")
+        determinant = jacobian(flow)
+        keep = common & np.isfinite(determinant)
+        records.append({
+            "seed": seed, "experiment": kind, "method": method, "unit": "pixel",
+            **field_metrics(flow, reference, common),
+            "reference_coverage": float(common.sum() / valid.sum()),
+            "nonpositive_jacobian_fraction": float((determinant[keep] <= 0).mean()) if keep.any() else np.nan,
+        })
+        fields[kind, seed] = flow
+    return pd.DataFrame(records), fields

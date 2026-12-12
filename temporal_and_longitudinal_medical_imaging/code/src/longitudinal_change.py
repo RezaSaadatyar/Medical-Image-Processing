@@ -202,7 +202,7 @@ def fit_change(rows,device,checkpoint,epochs=5,seed=66,*,options=None,output_dir
             a,b,y,v=pair_tensors(val[index:index+1],device);m.eval()
             with torch.no_grad():z=m(a,b).sigmoid()
             preview_panels([q[0,0].cpu() for q in (a,b,y,z)],["Baseline","Aligned follow-up","Reference change","Prediction"],
-                f"Change | epoch {epoch}",figure_path)
+                f"Change | epoch {epoch}", figure_path, figsize=cfg.get("preview_figsize"))
     h=train_task(model,opt,device,checkpoint,cfg,epochs=epochs,seed=seed,identity=fingerprint([train,val]),
         names=names,monitor="dice",mode="max",train_epoch=train_epoch,evaluate=evaluate,preview=preview,
         best_metadata=dict(dim=dim,model_kwargs=cfg.get("model_kwargs",{})))
@@ -236,3 +236,59 @@ def evaluate_nifti_pair(record,threshold):
     return {**score,"elapsed_days":elapsed_days(record["baseline_day"],record["followup_day"]),
             "affine_jacobian":float(np.linalg.det(x[:3,:3]))}
 
+
+
+def select_subtraction_threshold(rows, thresholds):
+    """Fit the shared subtraction threshold from registered Validation maps only."""
+    validation = [(row, subtract_maps(row)) for row in rows if row["split"] == "val"]
+    scores = {
+        threshold: float(np.mean([
+            change_metrics(aligned >= threshold, row["reference_change"], valid)["dice"]
+            for row, (_, aligned, valid, _) in validation
+        ]))
+        for threshold in thresholds
+    }
+    selected = max(scores, key=scores.get)
+    return selected, scores
+
+
+def subtraction_evidence(cohorts, thresholds, method):
+    """Score only the requested classical method on the frozen Test pairs."""
+    if method not in {"unregistered", "registered"}:
+        raise ValueError(f"Unknown subtraction method: {method}.")
+    records = []
+    for family, rows in cohorts.items():
+        for row in rows:
+            if row["split"] != "test":
+                continue
+            raw, aligned, valid, shift = subtract_maps(row)
+            difference = raw if method == "unregistered" else aligned
+            records.append({
+                "family": family, "subject_id": row["subject_id"], "method": method,
+                "stable_control": row["stable_control"],
+                "shift_error_axis": float(np.linalg.norm(shift + row["true_shift_axis"])),
+                **change_metrics(difference >= thresholds[family], row["reference_change"], valid),
+            })
+    return pd.DataFrame(records)
+
+
+def physical_change_records(cohorts, *, intensity_threshold=.6):
+    """Measure physical size and daily rate changes at a prespecified threshold."""
+    records = []
+    for family, rows in cohorts.items():
+        for row in rows:
+            if row["split"] != "test":
+                continue
+            days = elapsed_days(row["day0"], row["day1"])
+            reference = measure_change(row["mask0"], row["mask1_fixed"], row["spacing_axis"], days)
+            estimate = measure_change(row["first"] > intensity_threshold,
+                                      row["second"] > intensity_threshold, row["spacing_axis"], days)
+            records.append({
+                "family": family, "subject_id": row["subject_id"], "stable_control": row["stable_control"],
+                "reference_signed_change": reference["signed_change"],
+                "estimated_signed_change": estimate["signed_change"],
+                "error": estimate["signed_change"] - reference["signed_change"],
+                "reference_rate": reference["change_per_day"], "estimated_rate": estimate["change_per_day"],
+                "unit": reference["unit"], "elapsed_days": days,
+            })
+    return pd.DataFrame(records)
