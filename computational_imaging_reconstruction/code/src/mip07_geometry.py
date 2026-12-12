@@ -159,5 +159,6 @@ def fit_completion(model,train,val,tensors,device,*,options=None,epochs=4,seed=2
             figure_path = preview_path(figure_dir, tag, epoch, index=index if len(preview_selection)>1 else None)
             with torch.no_grad():s,o,d,prob=prediction(val[index])
             k=s.shape[-3]//2
-            preview_image([a[0,0,k].cpu().numpy() for a in (s,d,prob)],["Sparse","Reference","Prediction"],figure_path)
+            preview_image([a[0,0,k].cpu().numpy() for a in (s,d,prob)],["Sparse","Reference","Prediction"],figure_path,
+                epoch=epoch, figsize=cfg.get("preview_figsize"))
     return fit_task(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[train,val],names=names,epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview)

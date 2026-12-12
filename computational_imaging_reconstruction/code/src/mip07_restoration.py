@@ -6,6 +6,7 @@ from skimage.restoration import denoise_bilateral, denoise_nl_means, denoise_tv_
 import torch
 from torch import nn
 from pathlib import Path
+from mip07_operators import wavelet_prox
 from mip07_training import fit_task, optimizer_for, metric_names, image_metrics, average, preview_image, norm
 
 
@@ -33,12 +34,26 @@ def wiener_periodic(y,sigma=1.,lam=.01):
 
 
 # =============================== 04. Classical ===============================
-def classical(z,shape,*,gaussian_sigma=1.,median_size=3,bilateral_color=.06,bilateral_spatial=2,nlm_h=.06,tv_weight=.04,wiener_sigma=1.,wiener_lambda=.01):
-    up=interpolate(z,shape)
-    return {'bicubic':up,'gaussian':gaussian_filter(up,gaussian_sigma), 'median':median_filter(up,median_size),
-            'bilateral':denoise_bilateral(up,sigma_color=bilateral_color,sigma_spatial=bilateral_spatial,channel_axis=None),
-            'nlm':denoise_nl_means(up,h=nlm_h,fast_mode=True,channel_axis=None),
-            'tv':denoise_tv_chambolle(up,weight=tv_weight),'wiener_proxy':wiener_periodic(up,wiener_sigma,wiener_lambda)}
+def classical(z, shape, *, method=None, gaussian_sigma=1., median_size=3,
+              bilateral_color=.06, bilateral_spatial=2, nlm_h=.06, tv_weight=.04,
+              wiener_sigma=1., wiener_lambda=.01, haar_threshold=.045):
+    """Run one restoration method, or return the original baseline dictionary."""
+    up = interpolate(z, shape)
+    methods = {
+        'bicubic': lambda: up,
+        'gaussian': lambda: gaussian_filter(up, gaussian_sigma),
+        'median': lambda: median_filter(up, median_size),
+        'bilateral': lambda: denoise_bilateral(up, sigma_color=bilateral_color,
+                                              sigma_spatial=bilateral_spatial, channel_axis=None),
+        'nlm': lambda: denoise_nl_means(up, h=nlm_h, fast_mode=True, channel_axis=None),
+        'tv': lambda: denoise_tv_chambolle(up, weight=tv_weight),
+        'wiener_proxy': lambda: wiener_periodic(up, wiener_sigma, wiener_lambda),
+    }
+    if method is None:
+        return {name: restore() for name, restore in methods.items()}
+    if method == 'Haar_denoise':
+        return wavelet_prox(z if z.shape == shape else up, haar_threshold, detail_only=True)
+    return methods[method]()
 
 
 # ============================ 05. Restorationnet =============================
@@ -81,6 +96,7 @@ def fit_regressor(model,train,val,epochs=5,batch=8,seed=2026,device="cpu",*,opti
             figure_path = preview_path(figure_dir, tag, epoch, index=index if len(preview_selection)>1 else None)
             x,y=val;m.eval()
             with torch.no_grad():p=m(x[index:index+1].to(device))[0,0].cpu().numpy()
-            preview_image([x[index,0].numpy(),y[index,0].numpy(),p],["Input","Reference","Prediction"],figure_path)
+            preview_image([x[index,0].numpy(),y[index,0].numpy(),p],["Input","Reference","Prediction"],figure_path,
+                epoch=epoch, figsize=cfg.get("preview_figsize"))
     hist=fit_task(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[train,val],names=names,epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview)
     return [dict(r,train_mse=r["train_loss"],validation_mse=r["val_loss"]) for r in hist] if cfg.get("loss","mse")=="mse" else hist

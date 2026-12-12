@@ -2,7 +2,6 @@
 from core.training_config import make_optimizer
 from pathlib import Path
 from hashlib import sha256
-import random
 import numpy as np
 import pandas as pd
 import torch
@@ -10,10 +9,42 @@ from torch import nn
 from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save, capture_rng, restore_rng
-from core.history import save_history_plot as report_history
-from mip07_common import fidelity,show_images
+from core.history import save_history_plot
+from mip07_common import fidelity
 import matplotlib.pyplot as plt
 from core.training_config import training_identity_options
+
+
+def training_settings(*, metrics, epochs, early_stopping=None, reduce_lr=None,
+                      callbacks=(), resume_training=False, resume_from=None,
+                      preview_count=1, preview_figsize=(9, 3), **options):
+    """Build editable options for one model with first/last epoch previews."""
+    return {
+        "metrics": tuple(metrics),
+        "epochs": epochs,
+        "early_stopping": early_stopping,
+        "reduce_lr": reduce_lr,
+        "callbacks": list(callbacks),
+        "resume_training": resume_training,
+        "resume_from": resume_from,
+        "preview_seed": None,
+        "preview_every": 1,
+        "preview_count": preview_count,
+        "preview_figsize": preview_figsize,
+        "preview_endpoints": True,
+        "checkpoint_every": 1,
+        "checkpoint_keep": 2,
+        "mixed_precision": False,
+        **options,
+    }
+
+
+def report_history(history, path, title=None, *, columns=2, figsize=None,
+                   shared_labels=True, **options):
+    """Plot all epoch metrics with one common Epoch axis label."""
+    save_history_plot(history, path, title, columns=columns, figsize=figsize,
+                      shared_labels=shared_labels, **options)
+
 
 def fingerprint(value):
     if isinstance(value,torch.Tensor):value=value.detach().cpu().numpy()
@@ -65,12 +96,19 @@ def fit_task(model,opt,cfg,*,train_epoch,evaluate,identity,names,epochs,seed,dev
              checkpoint=None,preview=None,monitor="loss",mode="min",fixed_budget=False,extra=None,amp_safe=True):
     """Train with independent development evaluation; preserve task selection semantics."""
     rng=np.random.default_rng(seed);callbacks=list(cfg.get("callbacks",[]))
+    total=cfg.get("epochs",epochs)
     if preview and cfg.get("preview_every",1):
+        preview_seed = cfg.get("preview_seed")
+
         def safe_preview(m,epoch):
-            was=m.training; m.eval()
-            try:preview(m,epoch)
-            finally:m.train(was)
-        callbacks.append(PredictionVisualizer(safe_preview,cfg.get("preview_every",1)))
+            # EpochSession isolates the callback RNG from optimisation.
+            torch.manual_seed(seed if preview_seed is None else preview_seed)
+            preview(m, epoch)
+        endpoints = cfg.get("preview_endpoints", False)
+        callbacks.append(PredictionVisualizer(
+            safe_preview, cfg.get("preview_every", 1),
+            last_epoch=total if endpoints else None, after_epoch_callbacks=endpoints,
+        ))
     if fixed_budget and cfg.get("early_stopping") is not None:
         raise ValueError("Fixed-budget experiment has no early-stopping selection; use an explicit alternative protocol.")
     if cfg.get("mixed_precision",False) and not amp_safe:raise ValueError("AMP is not supported for this physics/adversarial loop.")
@@ -78,7 +116,8 @@ def fit_task(model,opt,cfg,*,train_epoch,evaluate,identity,names,epochs,seed,dev
     scaler=torch.amp.GradScaler("cuda",enabled=amp)
     path=Path(checkpoint) if checkpoint is not None else None
     config=dict(identity=fingerprint(identity),architecture=repr(model),seed=seed,device=str(device),torch=str(torch.__version__),
-        metrics=names,fixed_budget=fixed_budget,options=training_identity_options(cfg))
+        metrics=names,fixed_budget=fixed_budget,options=training_identity_options(
+            cfg, exclude=("preview_endpoints", "preview_figsize", "preview_count")))
     session=EpochSession(model,opt,rng,path.with_suffix(".latest.pt") if path else None,config,
         monitor="val_"+monitor,mode=mode,log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
         resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
@@ -95,7 +134,6 @@ def fit_task(model,opt,cfg,*,train_epoch,evaluate,identity,names,epochs,seed,dev
             scaler.unscale_(opt);nn.utils.clip_grad_norm_(model.parameters(),cfg["max_grad_norm"])
         scaler.step(opt);scaler.update()
         return float(loss.detach())
-    total=cfg.get("epochs",epochs)
     for epoch in session.epochs(total):
         model.train();loss=train_epoch(update,epoch,rng)
         model.eval()
@@ -116,11 +154,22 @@ def fit_task(model,opt,cfg,*,train_epoch,evaluate,identity,names,epochs,seed,dev
     if path:atomic_torch_save(dict(epoch=len(session.history) if fixed_budget else selected,state_dict={k:v.detach().cpu() for k,v in model.state_dict().items()},configuration=config),path)
     return session.history
 
-def preview_image(arrays,labels,path):
-    arrays=[np.abs(a) if np.iscomplexobj(a) else a for a in arrays]
-    if path is not None:show_images(arrays,labels,path)
-    else:
-        fig,axes=plt.subplots(1,len(arrays),squeeze=False)
-        for ax,a,label in zip(axes.flat,arrays,labels):ax.imshow(a,cmap="gray");ax.set_title(label);ax.axis("off")
-        plt.show();plt.close(fig)
+def preview_image(arrays, labels, path, *, epoch=None, figsize=None):
+    """Show the same validation examples at each selected epoch."""
+    if figsize is None:
+        figsize = (3.2 * len(arrays), 3)
+    fig, axes = plt.subplots(1, len(arrays), figsize=figsize, squeeze=False)
+    try:
+        for ax, array, label in zip(axes.flat, arrays, labels):
+            ax.imshow(np.abs(array) if np.iscomplexobj(array) else array, cmap="gray")
+            ax.set_title(label)
+            ax.axis("off")
+        if epoch is not None:
+            fig.suptitle(f"Validation · epoch {epoch}")
+        fig.tight_layout()
+        if path is not None:
+            fig.savefig(path, dpi=160)
+        plt.show()
+    finally:
+        plt.close(fig)
 

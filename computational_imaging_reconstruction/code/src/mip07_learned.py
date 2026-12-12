@@ -138,7 +138,8 @@ def fit_unrolled(model,train,val,epochs=5,device="cpu",seed=2026,self_supervised
             with torch.no_grad():_,x=evaluate_item(item);base=adjoint(y[None],s[None],mask[None])[0]
             panels=[base.cpu().numpy(),x.cpu().numpy()];labels=["Acquired adjoint","Prediction"]
             if not self_supervised:panels.insert(1,target.cpu().numpy());labels.insert(1,"Reference")
-            preview_image(panels,labels,figure_path)
+            preview_image(panels,labels,figure_path,
+                epoch=epoch, figsize=cfg.get("preview_figsize"))
     return fit_task(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[[[t for j,t in enumerate(item) if j!=3] for item in group] for group in (train,val)] if self_supervised else [train,val],names=names,epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview,amp_safe=False)
 
 def fit_equilibrium(model,train,val,device="cpu",epochs=15,seed=2026,*,options=None,checkpoint=None,output_dir=None):
@@ -157,7 +158,8 @@ def fit_equilibrium(model,train,val,device="cpu",epochs=15,seed=2026,*,options=N
             figure_path = preview_path(figure_dir, "05_equilibrium", epoch, index=index if len(preview_selection)>1 else None)
             b,t=val[index];m.eval()
             with torch.no_grad():p=m(b.to(device)).cpu().numpy()
-            preview_image([b.cpu().numpy(),t.cpu().numpy(),p],["Adjoint","Reference","Equilibrium"],figure_path)
+            preview_image([b.cpu().numpy(),t.cpu().numpy(),p],["Adjoint","Reference","Equilibrium"],figure_path,
+                epoch=epoch, figsize=cfg.get("preview_figsize"))
     return fit_task(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[train,val],names=names,epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview,fixed_budget=True,amp_safe=False)
 
 # ======================== 13. Implicitmriequilibrium =========================

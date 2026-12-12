@@ -112,7 +112,8 @@ def fit_generator(model,x,c,validation,epochs=5,batch=8,device="cpu",*,options=N
         if not preview_selection:
             return
         with torch.no_grad():samples=sample_generated(m,vc[preview_selection],vx.shape[-1])
-        preview_image([im[0].cpu().numpy() for im in samples],[f"Conditional draw {i+1}" for i in range(len(samples))],preview_path(figure_dir, tag, epoch))
+        preview_image([im[0].cpu().numpy() for im in samples],[f"Conditional draw {i+1}" for i in range(len(samples))],preview_path(figure_dir, tag, epoch),
+            epoch=epoch, figsize=cfg.get("preview_figsize"))
     return fit_task(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[x,c,vx,vc],names=names,epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview)
 
 def fit_gan(model,x,c,epochs=5,batch=8,device="cpu",*,validation=None,options=None,checkpoint=None,output_dir=None,tag="06_gan",seed=2026):
@@ -154,7 +155,8 @@ def fit_gan(model,x,c,epochs=5,batch=8,device="cpu",*,validation=None,options=No
         if not preview_selection:
             return
         with torch.no_grad():samples=sample_generated(m,vc[preview_selection],vx.shape[-1])
-        preview_image([im[0].cpu().numpy() for im in samples],[f"GAN draw {i+1}" for i in range(len(samples))],preview_path(figure_dir, tag, epoch))
+        preview_image([im[0].cpu().numpy() for im in samples],[f"GAN draw {i+1}" for i in range(len(samples))],preview_path(figure_dir, tag, epoch),
+            epoch=epoch, figsize=cfg.get("preview_figsize"))
     history=fit_task(model,go,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[x,c,vx,vc],names=names,epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview,fixed_budget=True,extra={"discriminator_optimizer":do},amp_safe=False)
     return [dict(r,discriminator_loss=r["train_discriminator_loss"],generator_loss=r["train_generator_loss"]) for r in history]
 

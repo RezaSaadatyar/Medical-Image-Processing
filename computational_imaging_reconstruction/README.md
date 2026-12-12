@@ -59,21 +59,25 @@ An adjoint is not an inverse, a small observed residual does not constrain the n
 ## Reusable training configuration and resume (refactored)
 
 Stages 04–07 use the shared repository `core.epoch_session` lifecycle via
-[`mip07_training.py`](code/src/mip07_training.py). Edit `TRAINING` and
-`MODEL_OVERRIDES` in the setup cell, rather than rewriting the training loop.
-For example in stage 04:
+[`mip07_training.py`](code/src/mip07_training.py). Run the shared data and
+split cell, then run the cell for the method you want to review. Each model
+cell contains its architecture, training options, figures and any
+method-specific evaluation. The comparison cells collect results from the
+named methods. The synthetic augmentation classifier uses the conditional
+VAE trained earlier in stage 06.
+
+The options in a model cell can be edited directly. For example, stage 04
+supports this configuration:
 
 ```python
-MODEL_OVERRIDES = {
-    "04_restoration": {
-        "epochs": 10, "lr": 0.001, "batch": 8,
-        "model_kwargs": {"width": 24, "depth": 3, "normalization": "group", "dropout": 0.1},
-        "metrics": ["rmse", "ssim", "psnr"],
-        "loss": "mae",
-        "early_stopping": {"patience": 4},
-        "reduce_lr": {"factor": 0.5, "patience": 2},
-    }
-}
+model = RestorationNet(width=24, depth=3, normalization="group", dropout=0.1)
+options = training_settings(
+    epochs=10, batch=8, lr=0.001, loss="mae",
+    metrics=("rmse", "ssim", "psnr"),
+    early_stopping={"patience": 4},
+    reduce_lr={"factor": 0.5, "patience": 2},
+    preview_count=1, preview_figsize=(9, 3),
+)
 ```
 
 Each model has its own configuration: restoration uses image fidelity metrics;
@@ -85,9 +89,13 @@ or privacy guarantees), with GAN discriminator and generator objectives
 separate. Geometry uses Dice, unobserved voxel error and Brier score. A primary
 task metric is always logged in addition to loss. Validation is independent;
 the existing held-out test protocol remains in the final evaluation cells.
-Every trainable method has epoch logs, CSV and dynamic history plots, and
-fixed development sample previews before and during training. Existing test
-tables and visualisations retain their task-specific meaning.
+Every trainable method logs Training and Validation metrics at each epoch
+and saves a CSV and a history plot with a shared Epoch label. Prediction
+previews show the same Validation examples at the first and last completed
+epochs, including the epoch that triggers early stopping. Set
+`preview_count=0` to disable those images or change `preview_figsize` and
+`history_figsize` to resize the figures. Held-out metrics are reported
+separately.
 
 Set `resume_training=True` for a matching method only, keeping the data,
 architecture, objective and callback configuration identical. Set a larger
