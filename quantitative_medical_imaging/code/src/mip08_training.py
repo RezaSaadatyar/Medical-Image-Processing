@@ -6,7 +6,7 @@ import joblib
 import numpy as np
 import matplotlib.pyplot as plt
 from mip08_common import error_summary
-from core.training_config import training_identity_options
+from core.training_config import retain_epoch_previews, training_identity_options
 
 DEFAULT_METRICS = ("bias","mae","rmse")
 
@@ -17,7 +17,9 @@ def parameter_metrics(names, lower, upper, parameters=("T1","T2")):
     if len(set(names)) != len(names) or set(names)-set(DEFAULT_METRICS):
         raise ValueError("Select unique metrics from bias, mae, rmse.")
     lower, upper = np.asarray(lower), np.asarray(upper)
-    if lower.shape != upper.shape or lower.shape != (len(parameters),) or np.any(upper<=lower):
+    if (lower.shape != upper.shape or lower.shape != (len(parameters),)
+            or not np.isfinite(lower).all() or not np.isfinite(upper).all()
+            or np.any(upper <= lower)):
         raise ValueError("Invalid parameter bounds.")
     result = {}
     for j, label in enumerate(parameters):
@@ -27,6 +29,21 @@ def parameter_metrics(names, lower, upper, parameters=("T1","T2")):
                                      lower[j]+(upper[j]-lower[j])*z[:,j])[name]
             result[f"{label}_{name}_s"] = metric
     return result
+
+
+def validate_fingerprints(pair, lower, upper, split, *, feature_count=None):
+    """Require aligned finite signals and targets representable by the inverse."""
+    signals, targets = map(np.asarray, pair)
+    if (signals.ndim != 2 or min(signals.shape) == 0
+            or targets.shape != (len(signals), len(lower))):
+        raise ValueError(f"{split} requires a nonempty signal matrix and matching parameter targets.")
+    if feature_count is not None and signals.shape[1] != feature_count:
+        raise ValueError(f"{split} needs {feature_count} excitation values per signal.")
+    if not np.isfinite(signals).all() or not np.isfinite(targets).all():
+        raise ValueError(f"{split} signals and targets must be finite.")
+    if np.any((targets < lower) | (targets > upper)):
+        raise ValueError(f"{split} targets fall outside the configured parameter bounds.")
+    return signals, targets
 
 
 def selected_errors(reference, estimate, metrics=DEFAULT_METRICS):
@@ -102,6 +119,9 @@ def fit_inverse(model, train, validation, lower, upper, *, options, device, seed
     epochs = cfg.get("epochs", 40)
     lower,upper=np.asarray(lower),np.asarray(upper)
     metric_map=parameter_metrics(cfg.get("metrics",DEFAULT_METRICS),lower,upper)
+    train = validate_fingerprints(train, lower, upper, "Training")
+    validation = validate_fingerprints(validation, lower, upper, "Validation",
+                                       feature_count=train[0].shape[1])
     batch=int(cfg.get("batch_size",64))
     if batch<1:raise ValueError("Positive batch size required.")
     def loader(pair,shuffle):
@@ -126,16 +146,8 @@ def fit_inverse(model, train, validation, lower, upper, *, options, device, seed
     if cfg.get("early_stopping") is not None:callbacks.append(EarlyStopping(**dict({"monitor":monitor,"mode":mode},**cfg["early_stopping"])))
     if cfg.get("reduce_lr") is not None:callbacks.append(ReduceLROnPlateau(**dict({"monitor":monitor,"mode":mode},**cfg["reduce_lr"])))
     indices, figure_dir = preview_examples(len(validation[0]), cfg, output_dir, default_count=4)
-    if not cfg.get("resume_training", False):
-        # Only remove previews owned by this model when starting a new run.
-        directories = {Path(output_dir)}
-        if figure_dir is not None:
-            directories.add(figure_dir)
-        for directory in directories:
-            for old in directory.glob("02_inverse_preview_*.png"):
-                old.unlink()
     if indices:
-        preview_validation = tuple(np.asarray(values)[indices] for values in validation)
+        preview_validation = tuple(values[indices] for values in validation)
 
         def show(model, epoch):
             regression_preview(model, *preview_validation, lower, upper, figure_dir, epoch,
@@ -156,6 +168,9 @@ def fit_inverse(model, train, validation, lower, upper, *, options, device, seed
     hist=trainer.fit(tl,vl,epochs=epochs)
     # The shared checkpoint callback restores the selected model before Test.
     atomic_torch_save(best.state, latest.with_name("02_inverse_state.pt"))
+    # An endpoint from a shorter run becomes an intermediate figure after extension.
+    endpoints = {1, int(hist["epoch"].iloc[-1])} if indices else set()
+    retain_epoch_previews(figure_dir, "02_inverse", endpoints, output_dir=output_dir)
     if not hist.empty:
         save_history_plot(hist, Path(output_dir) / "02_training.png", "qMRI inverse metrics",
                           figsize=cfg.get("history_figsize"), shared_labels=True)

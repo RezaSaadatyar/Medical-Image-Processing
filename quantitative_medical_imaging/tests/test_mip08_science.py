@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'code' / 'src'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'python_modules'))
 
 from mip08_common import (biomarker, write_registry, read_authorised_npz,
     frame_average, bounded_fit, error_summary, FIELDS, SCHEMA)
@@ -28,6 +29,30 @@ from mip08_vascular import (oct_thickness, vessel_features, tortuosity,
 from mip08_normative import (allometry, agreement, icc_absolute_single,
     subject_slope, conditional_intervals, gaussian_site_posterior,
     synthetic_population, fit_location_scale, location_scale_predict, support_flag)
+from mip08_training import validate_fingerprints
+from core.training_config import retain_epoch_previews
+
+
+def test_inverse_rejects_misaligned_and_unrepresentable_targets():
+    lower, upper = np.array([.4, .03]), np.array([2.3, .22])
+    signals = np.ones((2, 4))
+    targets = np.array([[1., .1], [1.5, .15]])
+    validate_fingerprints((signals, targets), lower, upper, "Validation", feature_count=4)
+    with pytest.raises(ValueError, match="matching parameter targets"):
+        validate_fingerprints((signals, targets[:1]), lower, upper, "Validation")
+    with pytest.raises(ValueError, match="outside"):
+        validate_fingerprints((signals, targets + 3), lower, upper, "Training")
+
+
+def test_extending_run_keeps_only_current_endpoint_previews(tmp_path):
+    for name in ("02_inverse_preview_001.png", "02_inverse_preview_004.png", "02_inverse_preview_004_002.png",
+                 "02_inverse_preview_008.png", "02_inverse_preview_008_002.png",
+                 "02_inverse_preview_archive.png"):
+        (tmp_path / name).touch()
+    retain_epoch_previews(tmp_path, "02_inverse", {1, 8})
+    assert {path.name for path in tmp_path.iterdir()} == {
+        "02_inverse_preview_001.png", "02_inverse_preview_008.png", "02_inverse_preview_archive.png",
+    }
 
 
 def test_affine_volume_roi_and_calibration():

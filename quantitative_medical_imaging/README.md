@@ -80,6 +80,10 @@ an early stopping epoch. Set `preview_count=0` to omit them. Edit
 `preview_figsize`, `history_figsize`, and `test_figsize` in the model cell.
 Test predictions and recovery metrics are saved separately. Batch
 normalization requires at least two samples per training batch.
+Training and Validation fingerprint matrices must use the same number of
+excitations, and their T1/T2 targets must lie within the model's finite bounds.
+After a successful continuation, stage outputs retain previews for the first
+and last completed epochs of the extended run.
 
 To continue a compatible run, set `TRAINING["resume_training"]=True` and
 optionally increase the total `epochs`. Keep data, model, metrics, loss,
