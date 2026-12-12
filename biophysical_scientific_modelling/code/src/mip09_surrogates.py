@@ -12,6 +12,7 @@ from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
 from mip09_common import field_errors
+from core.training_config import preview_examples, preview_path, retain_epoch_previews
 
 
 # ============================= 01. Input Contract ============================
@@ -32,6 +33,23 @@ def validate_family(family):
     errors=np.sqrt(np.mean((y-exact)**2,axis=1))
     if np.max(errors)>.02: raise ValueError('Solver-reference error too large for this dimensionless teaching family.')
     return {role:np.flatnonzero(s==role) for role in ('train','validation','test','ood')}
+
+
+def validate_case_splits(train, held, n_cases):
+    """Reject repeated, overlapping and out-of-range independent case indices."""
+    def indices(values, split):
+        values = np.asarray(values)
+        if (values.ndim != 1 or values.size == 0 or values.dtype.kind not in "iu"
+                or np.any(values < 0) or np.any(values >= n_cases)):
+            raise ValueError(f"{split} needs nonempty, in-range integer case indices.")
+        if len(np.unique(values)) != len(values):
+            raise ValueError(f"{split} contains repeated case indices.")
+        return values.astype(np.intp, copy=False)
+
+    train, held = indices(train, "Training"), indices(held, "Held-out evaluation")
+    if np.intersect1d(train, held).size:
+        raise ValueError("Training and held-out evaluation case indices overlap.")
+    return train, held
 
 
 # ============================= 02. Neural Models =============================
@@ -80,6 +98,9 @@ class SpectralConv(nn.Module):
     """Truncated rFFT multiplier on the final spatial dimension."""
     def __init__(self,width,modes):
         super().__init__(); self.modes=modes; self.weight=nn.Parameter(torch.randn(width,width,modes,dtype=torch.cfloat)/width)
+    def extra_repr(self):
+        return f"modes={self.modes}"
+
     def forward(self,x):
         spec=torch.fft.rfft(x,dim=-1); m=min(self.modes,spec.shape[-1]); out=spec.new_zeros(x.shape[0],x.shape[1],spec.shape[-1]); out[:,:,:m]=torch.einsum('bim,iom->bom',spec[:,:,:m],self.weight[:,:,:m]); return torch.fft.irfft(out,n=x.shape[-1],dim=-1)
 
@@ -96,6 +117,9 @@ class FNO1d(nn.Module):
         self.norms=nn.ModuleList([nn.BatchNorm1d(width) if normalization=="batch" else nn.GroupNorm(1,width) if normalization=="group" else nn.Identity() for _ in range(depth)])
         self.act=activation_for(activation)();self.dropout=nn.Dropout1d(dropout)
         self.project=nn.Sequential(nn.Linear(width,width),activation_for(activation)(),nn.Linear(width,1))
+    def extra_repr(self):
+        return f"padding_fraction={self.padding_fraction}"
+
     def forward(self,a):
         x=self.lift(a).transpose(1,2);n=x.shape[-1];x=nn.functional.pad(x,(0,max(1,int(n*self.padding_fraction))))
         for spec,local,norm in zip(self.spectral,self.local,self.norms):x=self.dropout(self.act(norm(spec(x)+local(x))))
@@ -155,10 +179,14 @@ def pinn_residual(model,parameters,x):
 def fit_operator(model,inputs,targets,train,val,*,epochs=35,batch_size=16,seed=902,device="cpu",lr=1e-3,
                  options=None,checkpoint=None,output_dir=None,tag="operator"):
     from mip09_training import fit_epochs,optimizer_for,loss_for,field_metrics,preview_field
-    if set(train)&set(val) or not len(train) or not len(val):raise ValueError("Independent train and validation cases required.")
-    cfg=dict(options or {});model=model.to(device);a=torch.as_tensor(inputs,dtype=torch.float32);y=torch.as_tensor(targets,dtype=torch.float32)
+    inputs, targets = np.asarray(inputs), np.asarray(targets)
+    train, val = validate_case_splits(train, val, len(targets))
+    cfg=dict(options or {})
+    cfg.setdefault("batch_size", batch_size)
+    cfg.setdefault("lr", lr)
+    model=model.to(device);a=torch.as_tensor(inputs,dtype=torch.float32);y=torch.as_tensor(targets,dtype=torch.float32)
     mean=a[train].mean((0,1));std=a[train].std((0,1),unbiased=False).clamp_min(1e-6);z=(a-mean)/std
-    dl=DataLoader(TensorDataset(z[train],y[train]),batch_size=cfg.get("batch_size",batch_size),shuffle=True,generator=torch.Generator().manual_seed(seed))
+    dl=DataLoader(TensorDataset(z[train],y[train]),batch_size=cfg["batch_size"],shuffle=True,generator=torch.Generator().manual_seed(seed))
     opt=optimizer_for(model,cfg,lr);criterion=loss_for(cfg)
     def train_epoch(update,rng):
         losses=[];sizes=[]
@@ -170,8 +198,9 @@ def fit_operator(model,inputs,targets,train,val,*,epochs=35,batch_size=16,seed=9
         pred=model(z[idx].to(device));target=y[idx].to(device)
         return dict(loss=float(criterion(pred,target)),mse=float(nn.functional.mse_loss(pred,target)),
                     **{k:v for k,v in field_metrics(pred.cpu().numpy(),targets[idx],inputs[idx],names).items() if k!="mse"})
-    from core.training_config import preview_examples, preview_path
     preview_selection, figure_dir = preview_examples(len(val), cfg, output_dir)
+    if output_dir is None and figure_dir is None:
+        preview_selection = []
     def preview(m, epoch):
         for index in preview_selection:
             figure_path = preview_path(figure_dir, f"05_{tag}", epoch, index=index if len(preview_selection)>1 else None)
@@ -180,7 +209,11 @@ def fit_operator(model,inputs,targets,train,val,*,epochs=35,batch_size=16,seed=9
             preview_field(inputs[i,:,4],inputs[i,:,0],targets[i],pred,figure_path,epoch,
                           figsize=cfg.get("preview_figsize", (10, 3.5)))
     h,selected,seconds=fit_epochs(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[inputs[train],targets[train],inputs[val],targets[val],train,val,mean,std],
-        epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview if output_dir else None,amp_safe=not isinstance(model,FNO1d),loaders=(dl,))
+        epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview if preview_selection else None,amp_safe=not isinstance(model,FNO1d),loaders=(dl,))
+    retain_epoch_previews(figure_dir, f"05_{tag}",
+                          {1, h[-1]["epoch"]} if preview_selection else set(),
+                          indices=preview_selection if len(preview_selection) > 1 else (None,),
+                          output_dir=output_dir)
     return model,mean,std,h,selected,seconds
 
 
@@ -195,8 +228,11 @@ def predict_operator(model,inputs,mean,std,device='cpu'):
 def fit_pinn(model,parameters,x,targets,train,val,*,physics_weight=.1,epochs=60,seed=902,device="cpu",
              options=None,checkpoint=None,output_dir=None,tag="pinn"):
     from mip09_training import fit_epochs,optimizer_for,loss_for,field_metrics,preview_field
+    parameters, x, targets = np.asarray(parameters), np.asarray(x), np.asarray(targets)
+    train, val = validate_case_splits(train, val, len(targets))
     cfg=dict(options or {});physics_weight=cfg.get("physics_weight",physics_weight)
-    if set(train)&set(val) or not len(train) or not len(val) or physics_weight<0:raise ValueError("Invalid split or residual weight.")
+    if not np.isfinite(physics_weight) or physics_weight < 0:
+        raise ValueError("Expected a finite nonnegative residual weight.")
     model=model.to(device);p=torch.as_tensor(parameters,dtype=torch.float32,device=device);grid=torch.as_tensor(x,dtype=torch.float32,device=device);y=torch.as_tensor(targets,dtype=torch.float32,device=device)
     opt=optimizer_for(model,cfg,.002);criterion=loss_for(cfg);batch_size=cfg.get("batch_size",16);collocation=cfg.get("collocation_points",24);scale=cfg.get("residual_scale",20.)
     if min(batch_size,collocation,scale)<=0:raise ValueError("Invalid PINN batch or collocation configuration.")
@@ -225,8 +261,9 @@ def fit_pinn(model,parameters,x,targets,train,val,*,physics_weight=.1,epochs=60,
             _,res=pinn_residual(model,p[idx],grid.expand(len(idx),-1))
         result["scaled_physics_mse"]=float((res.detach()/scale).square().mean())
         return result
-    from core.training_config import preview_examples, preview_path
     preview_selection, figure_dir = preview_examples(len(val), cfg, output_dir)
+    if output_dir is None and figure_dir is None:
+        preview_selection = []
     def preview(m, epoch):
         for index in preview_selection:
             figure_path = preview_path(figure_dir, f"05_{tag}", epoch, index=index if len(preview_selection)>1 else None)
@@ -234,8 +271,17 @@ def fit_pinn(model,parameters,x,targets,train,val,*,physics_weight=.1,epochs=60,
             with torch.no_grad():pred=m(p[i:i+1],grid[None])[0].cpu().numpy()
             preview_field(x,raw[i,:,0],targets[i],pred,figure_path,epoch,
                           figsize=cfg.get("preview_figsize", (10, 3.5)))
-    return (model,*fit_epochs(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[parameters[train],targets[train],parameters[val],targets[val],x,train,val,physics_weight,collocation,scale],
-        epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview if output_dir else None,amp_safe=False,physics=True))
+    history, selected, seconds = fit_epochs(
+        model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,
+        identity=[parameters[train],targets[train],parameters[val],targets[val],x,train,val,physics_weight,collocation,scale],
+        epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,
+        preview=preview if preview_selection else None,amp_safe=False,physics=True,
+    )
+    retain_epoch_previews(figure_dir, f"05_{tag}",
+                          {1, history[-1]["epoch"]} if preview_selection else set(),
+                          indices=preview_selection if len(preview_selection) > 1 else (None,),
+                          output_dir=output_dir)
+    return model, history, selected, seconds
 
 
 def predict_pinn(model,parameters,x,device='cpu'):
@@ -264,7 +310,7 @@ def gp_baseline(parameters,targets,train,evaluation,*,length_scale=1.5,noise=1e-
     from sklearn.gaussian_process.kernels import RBF, WhiteKernel
     from sklearn.preprocessing import StandardScaler
     x=np.asarray(parameters,float); y=np.asarray(targets,float)
-    if set(train)&set(evaluation): raise ValueError('GP evaluation overlaps fitting cases.')
+    train, evaluation = validate_case_splits(train, evaluation, len(y))
     def fit():
         scale=StandardScaler().fit(x[train]);gp=GaussianProcessRegressor(kernel=RBF(length_scale)+WhiteKernel(noise),optimizer=None,normalize_y=True)
         gp.fit(scale.transform(x[train]),y[train]);return scale,gp

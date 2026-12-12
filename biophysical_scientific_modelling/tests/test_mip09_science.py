@@ -17,6 +17,20 @@ from mip09_radiotherapy import dose_grid, check_ct_frame, rasterise_contours, re
 from mip09_inverse import logistic, reaction_diffusion, observation_operator, direct_fit, forward_grid, grid_posterior, posterior_predictive, local_sensitivity
 
 
+def test_surrogates_require_distinct_in_range_case_indices():
+    pytest.importorskip("torch")
+    from mip09_surrogates import validate_case_splits
+
+    train, held = validate_case_splits([0, 2], [1], 3)
+    assert train.tolist() == [0, 2] and held.tolist() == [1]
+    with pytest.raises(ValueError, match="overlap"):
+        validate_case_splits([0, 2], [2], 3)
+    with pytest.raises(ValueError, match="in-range"):
+        validate_case_splits([-1], [2], 3)
+    with pytest.raises(ValueError, match="repeated"):
+        validate_case_splits([0, 0], [2], 3)
+
+
 def test_ode_convergence_and_undefined_relative_error():
     errors={}
     for method in ('euler','rk4'):

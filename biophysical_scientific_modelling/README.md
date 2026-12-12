@@ -100,7 +100,9 @@ state. History plots show all logged epochs under one shared Epoch label.
 Previews show fixed Validation fields at the first and last completed epochs,
 including an early stopping epoch. Set `preview_count=0` to hide them or
 edit `preview_figsize`, `history_figsize`, and `test_figsize` to size the
-figures in the model cell.
+figures in the model cell. An extended run updates the saved endpoint set
+after successful training. Train, Validation and GP evaluation inputs use
+distinct in-range case indices.
 `TEST_METRICS` selects the summary while retaining comprehensive scientific
 case-level evidence and analytic-vs-numerical comparisons.
 
