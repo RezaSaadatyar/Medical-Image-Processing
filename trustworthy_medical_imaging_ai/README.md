@@ -49,16 +49,19 @@ Calibration, coverage, selective risk, OOD separation, lesion detection, attribu
 
 ## 7. Keras-inspired configurable experiments
 
-All six notebooks now expose editable settings for the applicable architecture,
-objective, metrics, experiment budget, resampling and visualisation. Neural
-training in 03–05 uses [trust_training.py](code/src/trust_training.py) with the
-repository-wide `core.epoch_session` callback/checkpoint mechanism.
+Run setup and shared inputs first, then the cell for the model or method
+you want to inspect. Comparison and export cells use the outputs of the
+named methods. Edit matched architecture and split settings in their shared
+cells, and per-model metrics, callbacks and resume settings in the model
+cell. Neural training in 03–05 uses [trust_training.py](code/src/trust_training.py)
+with the shared `core.epoch_session` callback and checkpoint mechanism.
 
 Example for Notebook 04 (Group DRO):
 
 ```python
-MODEL_OPTIONS.update(widths=[16, 32, 48], normalization="batch", dropout=0.25)
-TRAINING_OVERRIDES["04_dro"] = dict(
+architecture.update(widths=[16, 32, 48], normalization="batch", dropout=0.25)
+# Edit the settings in the Group DRO cell before its call to train_model.
+settings.update(
     epochs=20, batch_size=64, lr=0.001, dro_eta=0.1,
     metrics=["accuracy", "balanced_accuracy", "macro_f1", "auroc", "nll"],
     restore_best=True, monitor="val_loss", monitor_mode="min",
@@ -83,7 +86,10 @@ TRAINING_OVERRIDES["04_dro"] = dict(
   precision/recall/F1 use both ordered classes, absent support uses zero
   division policy; AUROC/AP are undefined on a one-class subgroup. Brier is
   summed over both classes, and ECE uses ten equal-width confidence bins.
-  History plots and fixed selection previews are generated at runtime.
+  History plots show every logged epoch with a shared Epoch label. Fixed
+  Selection examples are previewed only at the first and last completed
+  epochs, including an early stopping epoch. Set `preview_count=0` to omit
+  previews or use `preview_figsize` and `history_figsize` to set figure sizes.
 - Default `restore_best=False` preserves the original fixed-budget neural
   comparisons. Best validation state is separately saved, and
   `restore_best=True` selects it for final scoring. Early stopping and scheduling
@@ -95,29 +101,51 @@ TRAINING_OVERRIDES["04_dro"] = dict(
   shuffled-label control both train and selection labels are independently
   permuted; genuine validation labels must not select the negative control.
   Calibration and conformal roles never select neural checkpoints.
-- For compatible continuation enable `resume_training=True` in the specific
-  experiment's override. Checkpoints include epoch, model, optimiser, AMP
+- For compatible continuation enable `resume_training=True` in the target
+  model cell. Checkpoints include epoch, model, optimiser, AMP
   scaler, history, callback states, RNG and Group DRO weights. The latest
   state is separate from the best weights. A missing or incompatible neural
-  state is rejected; epoch count is the desired total, and an early-stopped
+  state is rejected, including checkpoints with a different producing source
+  fingerprint. Epoch count is the desired total, and an early-stopped
   checkpoint stays stopped. Use trusted persistent local storage:
   `MEDICAL_IMAGE_CACHE/mip12_refactored` (default base
   `/content/medical_image_cache`). Mid-batch recovery and cross-device bitwise
   replay are not promised.
-- Batch solvers in 01/02/03/05 support completed-estimator reuse via
-  `RESUME_ESTIMATORS=True`, including logistic candidates, Platt/isotonic,
-  temperature, quantile regressors and concept probes. A mismatched cache
-  is rejected; a solver interrupted before completed save must restart.
+- Batch solvers in 01/02/03/05 support completed-estimator reuse via a
+  local switch in the corresponding cell. This applies to logistic candidates,
+  temperature, Platt and isotonic calibrators, quantile regressors and concept
+  probes. An interrupted solver restarts from its initial state. Platt and
+  isotonic calibration now have separate cache files.
   No fake learning epochs are added to calibration, statistical, inference,
   attribution, or deterministic fidelity procedures.
 - Test metric selection preserves any columns required by scientific evidence.
   Conformal coverage/size, reliability, OOD, attribution, repeatability and
-  physical fidelity retain their task-specific definitions. Configuration
+  physical fidelity retain their task-specific definitions. Conformal scoring
+  checks the class and interval inputs and preserves legitimately unbounded
+  prediction intervals. Configuration
   is saved alongside each stage's provenance. The integrated evidence now
   checks actual shared-reference identity as well as code revision; old or
-  mismatched shared-reference evidence requires review. Independent tasks
+  mismatched shared-reference evidence requires review. It rejects summaries
+  that claim an observation for a missing or non-finite value. Independent tasks
   are not combined into a universal trust score.
 
 Regenerate stages 01–06 under one pinned revision and configuration. All
 newly added tests and training code remain unexecuted: only static source
 and notebook structure have been reviewed.
+
+## Notebook run order and dependencies
+
+Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
+
+| Notebook | Required upstream inputs | Main output or downstream use |
+| --- | --- | --- |
+| [01. Scientific evaluation and medical imaging metrics](code/notebooks/01_scientific_evaluation_and_medical_imaging_metrics.ipynb) | None | `01_reference.npz` and split roles for 02–06 |
+| [02. Calibration and selective prediction](code/notebooks/02_model_calibration_and_selective_prediction.ipynb) | 01 · reference logits and declared roles | Calibration and referral-policy evidence |
+| [03. Uncertainty, ensembles and conformal prediction](code/notebooks/03_bayesian_uncertainty_ensembles_and_conformal_prediction.ipynb) | 01 · fixed reference cohort and roles | Held-out uncertainty, classification and conformal reports |
+| [04. Domain generalisation and silent failures](code/notebooks/04_domain_generalisation_shift_and_silent_failure_detection.ipynb) | 01 · reference cohort; domain training uses its own independent data | Held-out domain and failure-detection evidence |
+| [05. Explainability and counterfactuals](code/notebooks/05_explainability_counterfactuals_and_causal_image_understanding.ipynb) | 01 · reference images, labels and roles | Held-out predictions and explanation controls |
+| [06. Fidelity, robustness and integrated evaluation](code/notebooks/06_imaging_fidelity_robustness_and_integrated_evaluation.ipynb) | 01 · reference artefact; 02–05 · optional named evidence sets | Integrated evidence and fidelity/robustness comparisons |
+
+### Training metrics in held-out reports
+
+Notebooks 03–05 inherit the selected classifier metrics for member, domain and attribution-control Test reports. Conformal coverage, shift-detection and attribution scores remain separately reported under the applicable protocols.

@@ -102,3 +102,20 @@ def preview_path(directory, stem, epoch, *, index=None):
     """Use collision-free paths when showing more than one example."""
     suffix = "" if index is None else f"_{index:03d}"
     return directory / f"{stem}_preview_{epoch:03d}{suffix}.png" if directory is not None else None
+
+
+def retain_epoch_previews(directory, stem, epochs, *, indices=(None,), output_dir=None):
+    """Keep current previews in their chosen directory and clear stale stage copies."""
+    from pathlib import Path
+
+    prefix = f"{stem}_preview_"
+    keep = {preview_path(Path("."), stem, epoch, index=index).name
+            for epoch in epochs for index in indices}
+    current = Path(directory).resolve() if directory is not None else None
+    export = Path(output_dir).resolve() if output_dir is not None else None
+    for folder in {current, export} - {None}:
+        for path in folder.glob(f"{prefix}*.png"):
+            pieces = path.stem.removeprefix(prefix).split("_")
+            if ((folder != current or path.name not in keep) and len(pieces) in (1, 2)
+                    and all(piece.isdecimal() for piece in pieces)):
+                path.unlink(missing_ok=True)

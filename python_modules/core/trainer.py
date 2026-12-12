@@ -24,9 +24,10 @@ class Trainer:
                  batch_adapter=None, train_mode=None, gradient_clip=None,
                  mixed_precision=False, verbose=True, evaluation_loss=None,
                  resume_checkpoint=None, resume_training=False, checkpoint_every=1,
-                 experiment_id=None, checkpoint_keep=1, resume_from=None):
+                 experiment_id=None, checkpoint_keep=1, resume_from=None, loss_identity=None):
         self.model, self.loss, self.optimizer = model.to(device), loss, optimizer
         self.evaluation_loss = evaluation_loss if evaluation_loss is not None else loss
+        self.loss_identity = loss_identity
         self.device = torch.device(device)
         self.metrics, self.callbacks = dict(metrics), list(callbacks)
         if any(k in ("loss", "epoch", "lr", "elapsed_seconds") or not k for k in self.metrics):
@@ -54,11 +55,13 @@ class Trainer:
         self.experiment_id = experiment_id
 
     def _signature(self):
+        loss = self.loss_identity if self.loss_identity is not None else repr(self.loss)
+        evaluation_loss = loss if self.evaluation_loss is self.loss else repr(self.evaluation_loss)
         return experiment_signature({
             "experiment": self.experiment_id, "model": repr(self.model),
             "state_shapes": [(k, list(v.shape), str(v.dtype)) for k,v in self.model.state_dict().items()],
             "optimizer": type(self.optimizer).__qualname__,
-            "loss": repr(self.loss), "evaluation_loss": repr(self.evaluation_loss),
+            "loss": loss, "evaluation_loss": evaluation_loss,
             "metrics": list(self.metrics), "amp": self.amp,
             "clip": self.gradient_clip, "device": str(self.device),
             "callbacks": [(type(c).__qualname__, c.configuration()) for c in self.callbacks],

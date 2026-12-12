@@ -132,6 +132,12 @@ class EpochSession:
         for callback in self.callbacks:
             with self._preserve_rng():
                 callback.on_epoch_end(self, logs)
+        # Reporting hooks can inspect the final stop decision before weights are restored.
+        for callback in self.callbacks:
+            complete = getattr(callback, "on_epoch_complete", None)
+            if complete is not None:
+                with self._preserve_rng():
+                    complete(self, logs)
         if self.path and (logs["epoch"] % self.save_every == 0 or logs["epoch"] == total or self.stop_training):
             payload = dict(version=1,signature=self.signature,run_id=self.run_id,epoch=logs["epoch"],history=self.history,
                 global_step=self.global_step,steps_since_resume=self.steps_since_resume,

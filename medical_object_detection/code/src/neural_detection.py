@@ -221,12 +221,18 @@ def fit_detector(name, cache, train_rows, val_rows, device, *, options=None, out
                 path = preview_path(figure_dir, f"{stage:02d}_{name}", epoch,
                                     index=index if len(indices) > 1 else None)
                 preview_boxes(cache, sample, prediction, threshold=threshold,
-                              title=f"{name} | Validation | epoch {epoch}", path=path)
+                              title=f"{name} | Validation | epoch {epoch}", path=path,
+                              figsize=cfg.get("preview_figsize", (12, 4)))
 
-        callbacks.append(PredictionVisualizer(preview, cfg.get("preview_every", 1)))
+        endpoints = cfg.get("preview_endpoints", False)
+        callbacks.append(PredictionVisualizer(
+            preview, cfg.get("preview_every", 1), last_epoch=epochs if endpoints else None,
+            after_epoch_callbacks=endpoints))
     identity=dict(model=name,protocol=protocol(),revision=revision,
         train=train_rows,val=val_rows,device=str(device),torch=str(torch.__version__),
-        options=training_identity_options(cfg),
+        options=training_identity_options(
+            cfg, exclude=("preview_endpoints", "preview_figsize", "preview_count")
+            if cfg.get("preview_endpoints") else ()),
         metrics=names)
     session=EpochSession(model,optimiser,rng,cache/"checkpoints"/f"{name}.latest.pt",identity,
         monitor="val_ap_50_95",log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},

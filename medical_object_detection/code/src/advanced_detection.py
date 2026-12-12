@@ -93,6 +93,21 @@ def make_image_predictor(name, cache, device):
     return predict
 
 
+def score_frozen_detector(name, cache, rows, device, corruption=None):
+    """Score one saved detector with its original input and prediction adapters."""
+    if name == "hog_sliding":
+        from classical_detection import predict_classical, restore_classical
+
+        return predict_classical(restore_classical(cache), cache, rows, corruption=corruption)
+    if name == "yolo11n":
+        from yolo_detection import score_yolo
+
+        return score_yolo(cache, rows, device, corruption=corruption)
+    from neural_detection import score_detector
+
+    return score_detector(name, cache, rows, device, corruption=corruption)
+
+
 def score_tiled(name, cache, rows, device, tile=192, overlap=48):
     """Tile the prepared common grid, resize each crop, recover global boxes."""
     from detection_data import read_image

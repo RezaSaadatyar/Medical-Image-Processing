@@ -1,9 +1,11 @@
 # ==================== Presented by: Reza Saadatyar (2026) ====================
 """Shared case-sampled training, sliding-window inference and validation selection."""
 
-from core.training_config import (make_optimizer as build_optimizer, preview_examples,
-                                  preview_path, training_identity_options)
+from core.training_config import make_optimizer as build_optimizer, training_identity_options
 from pathlib import Path
+from shutil import copyfile
+from tempfile import TemporaryDirectory
+from uuid import uuid4
 import random
 import time
 import json
@@ -14,13 +16,12 @@ import torch
 from torch import nn
 from seg_data import cases,cache_root,spacing_zyx,native_mask_metrics
 from seg_metrics import binary_metrics
-from seg_models import make_model,final_logits
+from seg_models import make_model, final_logits, model_cost
 from seg_losses import loss_value
 from core.epoch_session import EpochSession
-from core.checkpoint import array_identity, atomic_torch_save
-from core.callbacks import PredictionVisualizer
+from core.checkpoint import array_identity, atomic_torch_save, checkpoint_digest
 from core.history import plot_history
-from seg_reporting import metric_names, average_metrics, preview_mask, evaluate_epoch
+from seg_reporting import evaluate_epoch, make_mask_preview, metric_names, preview_mask
 
 # ================= 01. Controlled sampling and configuration =================
 def seed_all(seed):
@@ -31,6 +32,24 @@ def specification(model,mode="2d",width=12,loss="bce_dice",tag=None,**kwargs):
     return dict(dict(model=model,mode=mode,width=width,loss=loss,tag=tag or model,
                 patch=[32,64,64],epochs=3,steps=24,batch=2 if mode!="3d" else 1,
                 lr=.001,seed=2026), **kwargs)
+
+
+def match_candidate_widths(shape):
+    """Match the published architecture comparison to a width-12 U-Net."""
+    base_cost, _ = model_cost(make_model(specification("unet")), shape)
+    widths, rows = {}, []
+    for name in ("unet", "unetpp", "resunet", "attention_unet", "resunetpp"):
+        candidates = []
+        for width in ((12,) if name == "unet" else (8, 12, 16, 20)):
+            mac, parameters = model_cost(make_model(specification(name, width=width)), shape)
+            candidates.append((abs(mac - base_cost), width, mac, parameters))
+        _, width, mac, parameters = min(candidates)
+        widths[name] = width
+        rows.append({"model": name, "width": width, "mac_proxy": mac,
+                     "parameters": parameters, "ratio_to_unet": mac / base_cost})
+    widths["unetpp_no_ds"] = widths["unetpp"]
+    widths["resunetpp_no_aspp"] = widths["resunetpp"]
+    return widths, pd.DataFrame(rows)
 
 def stack_slices(volume,z,mode):
     if mode=="2d": return volume[z:z+1]
@@ -91,7 +110,40 @@ def checkpoint_path(root,protocol,stage,tag):
     return folder/f"{stage:02d}_{tag}.pt"
 
 # ================ 03. Validation-selected checkpoint training ================
-def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, output_dir=None):
+def load_development_cases(root, manifest, protocol):
+    """Load the shared case split once for independent model cells."""
+    training = list(cases(root, manifest, protocol, "train"))
+    validation = list(cases(root, manifest, protocol, "validation"))
+    if not training or not validation:
+        raise ValueError("Empty development partition.")
+    return training, validation
+
+
+def segmentation_options(callback_names, *, metrics=None, preview_count=1, preview_seed=None,
+                         preview_figsize=(12, 3.5), early_stopping_patience=5, **settings):
+    """Translate a model cell's callback choices into reusable training options."""
+    known = {"csv_logger", "prediction_preview", "early_stopping", "lr_scheduler"}
+    callbacks = set(callback_names)
+    if unknown := callbacks - known:
+        raise ValueError(f"Unknown segmentation callback names: {', '.join(sorted(unknown))}")
+    return {
+        "metrics": metrics,
+        "csv_logger": "csv_logger" in callbacks,
+        "preview_every": int("prediction_preview" in callbacks),
+        "preview_endpoints": True,
+        "preview_count": preview_count,
+        "preview_seed": preview_seed,
+        "preview_figsize": preview_figsize,
+        "preview_dir": None,
+        "early_stopping": {"patience": early_stopping_patience} if "early_stopping" in callbacks else None,
+        "reduce_lr": {"patience": 3, "factor": .5} if "lr_scheduler" in callbacks else None,
+        "checkpoint_keep": 2,
+        **settings,
+    }
+
+
+def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, output_dir=None,
+                  development_cases=None, model_factory=make_model):
     options = dict(options or {})
     names = metric_names(options.get("metrics"))
     training_options = {**options, **{k: spec[k] for k in (
@@ -109,10 +161,10 @@ def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, outp
         raise RuntimeError("Select a GPU runtime for neural segmentation training.")
     seed_all(spec["seed"])
     rng=np.random.default_rng(spec["seed"])
-    training=list(cases(root,manifest,protocol,"train"))
-    validation=list(cases(root,manifest,protocol,"validation"))
-    if not training or not validation: raise ValueError("Empty development partition.")
-    model=make_model(spec).to(device)
+    if development_cases is None:
+        development_cases = load_development_cases(root, manifest, protocol)
+    training, validation = development_cases
+    model = model_factory(spec).to(device)
     opt=make_optimizer(model,spec)
     precision=spec.get("precision","amp_fp16")
     if precision not in {"amp_fp16","fp32"}:
@@ -124,19 +176,13 @@ def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, outp
     scaler=torch.amp.GradScaler("cuda",enabled=amp)
     path=checkpoint_path(root,protocol,stage,spec["tag"])
     callbacks=list(options.get("callbacks", ()))
-    selected, preview_dir = preview_examples(len(validation), {
-        "preview_every": 0, **options,
-    }, output_dir)
-    if selected:
-        def preview(candidate, epoch):
-            for index in selected:
-                case, x, y, _ = validation[index]
-                probability = predict_volume(candidate, x, spec, device)
-                path = preview_path(preview_dir, f"{stage:02d}_{spec['tag']}", epoch,
-                                    index=index if len(selected) > 1 else None)
-                preview_mask(x, y, probability, .5,
-                             title=f"{spec['tag']} | {case} | epoch {epoch}", path=path)
-        callbacks.append(PredictionVisualizer(preview, options["preview_every"]))
+    preview = make_mask_preview(
+        validation, options, f"{stage:02d}_{spec['tag']}",
+        lambda candidate, image: predict_volume(candidate, image, spec, device),
+        epochs=spec["epochs"], output_dir=output_dir,
+    )
+    if preview is not None:
+        callbacks.append(preview)
     session=EpochSession(model,opt,rng,path.with_suffix(".latest.pt"),
         {"spec":training_identity_options(spec),"protocol":protocol,
          **({"loss_id": options["loss_id"]} if custom_loss is not None else {}),
@@ -222,12 +268,51 @@ def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, outp
                 torch_version=str(torch.__version__),numpy_version=np.__version__,
                 git_commit=subprocess.run(["git","-C",str(root),"rev-parse","HEAD"],
                               capture_output=True,text=True,check=True).stdout.strip())
-    atomic_torch_save(best_state,path)
-    if output_dir is not None:
-        atomic_torch_save(best_state,output_dir/f"{stage:02d}_weight_{spec['tag']}.pt")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=path.parent) as folder:
+        staged = Path(folder) / path.name
+        atomic_torch_save(best_state, staged)
+        with staged.open("rb") as stream:
+            record["checkpoint_sha256"] = checkpoint_digest(stream)
+        if output_dir is not None:
+            # The stage ZIP must contain the exact checkpoint recorded in the manifest.
+            destination = output_dir / f"{stage:02d}_weight_{spec['tag']}.pt"
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            temporary = destination.with_name(f".{destination.name}.{uuid4().hex}.tmp")
+            try:
+                copyfile(staged, temporary)
+                temporary.replace(destination)
+            finally:
+                temporary.unlink(missing_ok=True)
+        staged.replace(path)
     del model,opt
     if device.type=="cuda": torch.cuda.empty_cache()
     return record,pd.DataFrame(history),final
+
+def export_programme(results, tags, stage, output_dir):
+    """Write the complete model comparison consumed by the held-out notebook."""
+    missing = [tag for tag in tags if tag not in results]
+    if missing:
+        print("Run the remaining model cells before exporting:", ", ".join(missing))
+        return None
+    records, histories, validations = zip(*(results[tag] for tag in tags))
+    history = pd.concat(histories, ignore_index=True)
+    validation = pd.concat(validations, ignore_index=True)
+    prefix = f"{stage:02d}"
+    (output_dir / f"{prefix}_model_config.json").write_text(json.dumps(records, indent=2))
+    history.to_csv(output_dir / f"{prefix}_training_history.csv", index=False)
+    validation.to_csv(output_dir / f"{prefix}_validation_metrics.csv", index=False)
+    return list(records), history, validation
+
+
+def save_validation_example(root, manifest, protocol, record, device, validation_case, path):
+    """Save the selected checkpoint's example without adding a training preview."""
+    model = load_candidate(root, manifest, protocol, record, device)
+    _, image, reference, _ = validation_case
+    probability = predict_volume(model, image, record, device)
+    preview_mask(image, reference, probability, record["threshold"], path=path,
+                 slice_index=image.shape[0] // 2, show=False, figsize=(11, 3))
+
 
 def fit_programme(root,manifest,protocol,specs,device,stage,output_dir,*,options=None):
     records=[];histories=[];metrics=[]
@@ -258,8 +343,16 @@ def load_candidate(root,manifest,protocol,record,device):
     path=checkpoint_path(root,protocol,record["stage"],record["tag"])
     if not path.is_file():
         raise FileNotFoundError(f"Restore local-only checkpoint {path} or rerun its producing stage.")
+    with path.open("rb") as stream:
+        expected_digest = record.get("checkpoint_sha256")
+        if expected_digest is not None:
+            if checkpoint_digest(stream) != expected_digest:
+                raise ValueError(f"Checkpoint differs from the recorded fit for {record['tag']}. "
+                                 "Restore its matching stage ZIP or rerun the producing stage.")
+            stream.seek(0)
+        state = torch.load(stream, map_location=device, weights_only=True)
     model=make_model(record).to(device)
-    model.load_state_dict(torch.load(path,map_location=device,weights_only=True))
+    model.load_state_dict(state)
     model.eval()
     return model
 

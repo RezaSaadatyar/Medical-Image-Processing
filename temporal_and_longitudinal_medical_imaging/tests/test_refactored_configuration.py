@@ -7,9 +7,16 @@ sys.path[:0]=[str(ROOT/"python_modules"),str(ROOT/"temporal_and_longitudinal_med
 from temporal_models import build_model
 from video_sequence import VideoPhaseModel,check_causality
 from gaze_video import GazePhaseModel
-from temporal_core import select_metrics
+from temporal_core import require_development_groups, select_metrics
 
 class ConfigTests(unittest.TestCase):
+    def test_development_group_splits(self):
+        require_development_groups([("a", "train"), ("a", "train"), ("b", "val")], "Procedure")
+        with self.assertRaisesRegex(ValueError, "multiple partitions"):
+            require_development_groups([("a", "train"), ("b", "val"), ("a", "test")], "Procedure")
+        with self.assertRaisesRegex(ValueError, "both contain observations"):
+            require_development_groups([("a", "train")], "Procedure")
+
     def test_configured_regressor(self):
         m=build_model("cnn_gru",channels=(8,16),recurrent_layers=2,dropout=.1)
         self.assertEqual(tuple(m(torch.zeros(2,16,1,32,32)).shape),(2,))

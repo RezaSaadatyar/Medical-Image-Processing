@@ -2,6 +2,8 @@
 """Offline checks on controlled geometry and model shapes; no data downloads."""
 
 from pathlib import Path
+from tempfile import TemporaryDirectory
+import json
 import sys
 import unittest
 
@@ -20,10 +22,35 @@ from registration_geometry import (voxel_to_world_affine, apply_affine, lps_ras,
     resample_affine, field_landmark_tre_mm, inverse_consistency_mm, integrate_velocity,
     ncc, mutual_information)
 from registration_anatomy import physical_volume_mm3, mask_to_mesh, mesh_qc
+from registration_experiment import load_spatial
+from core.checkpoint import experiment_signature
+from hashlib import sha256
 
 
 # ==================== 01. Synthetic Geometry and Sampling ====================
 class RegistrationTests(unittest.TestCase):
+    def test_cached_spatial_field_requires_matching_input(self):
+        with TemporaryDirectory() as directory:
+            cache = Path(directory)
+            (cache / "prepared").mkdir()
+            (cache / "spatial_v9").mkdir()
+            source = cache / "prepared" / "case.npz"
+            original = b"original prepared file"
+            source.write_bytes(original)
+            row = {"file": source.name, "case_id": "case", "split": "test"}
+            signature = experiment_signature({
+                "model": "identity", "row": row, "condition": "clean", "config": {},
+                "file": sha256(original).hexdigest(), "checkpoint": None,
+            })
+            field = np.zeros((3, 2, 2, 2))
+            np.savez(cache / "spatial_v9" / "06_test_case_identity.npz",
+                     field_zyx=field, metadata_json=json.dumps({"signature": signature}))
+            _, cached = load_spatial(cache, "06", row, "identity")
+            np.testing.assert_array_equal(cached["field_zyx"], field)
+            source.write_bytes(b"another prepared file")
+            with self.assertRaisesRegex(ValueError, "Incompatible cached registration"):
+                load_spatial(cache, "06", row, "identity")
+
     def test_identity_and_integer_translation(self):
         x = np.arange(64,dtype=np.float32).reshape(4,4,4)
         u = identity_field(x.shape)

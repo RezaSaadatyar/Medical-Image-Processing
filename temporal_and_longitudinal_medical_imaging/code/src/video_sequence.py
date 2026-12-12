@@ -222,6 +222,24 @@ def predict_frames(model,data,partition,device):
                                 "observation_delay_s":0. if model.causal or model.kind=="frame" else float(times[-1]-clock)})
     return pd.DataFrame(records)
 
+
+def preview_test_phase(data, predictions, *, name, path, figsize=(5, 4)):
+    """Display the held-out frame associated with an existing prediction row."""
+    from temporal_core import preview_panels
+
+    row = predictions.sort_values(["procedure_id", "frame"]).iloc[0]
+    indices = np.flatnonzero((data["split"] == "test") & (data["procedure_id"] == row.procedure_id))
+    frame = int(row.frame)
+    if len(indices) != 1 or not data["valid"][indices[0], frame]:
+        raise ValueError("Test frame identity does not match the prediction.")
+    index = indices[0]
+    if data["phase"][index, frame] != row.reference:
+        raise ValueError("Test frame reference does not match the prediction.")
+    preview_panels([data["images"][index, frame, 0]], ["Held-out input frame"],
+                   f"{name} | Test | reference {row.reference} | prediction {row.prediction}",
+                   path, figsize=figsize)
+
+
 def edit_score(reference,prediction):
     """Normalised Levenshtein similarity between collapsed segment labels."""
     a=[v[0] for v in segments(reference)]
@@ -255,6 +273,9 @@ def procedure_metrics(table,n_classes=3):
 
 # ======================== 04. Train and Select Models ========================
 def fit_phase(data,kind,causal,device,checkpoint,epochs=4,n_classes=3,seed=63,*,options=None,output_dir=None):
+    from temporal_core import require_development_groups
+
+    require_development_groups(zip(data["procedure_id"], data["split"], strict=True), "Procedure")
     cfg=dict(options or {});seed=cfg.get("seed",seed);seed_all(seed)
     names=select_metrics(cfg,("accuracy","macro_f1","segment_f1_at_50","edit_score"),"macro_f1")
     model=VideoPhaseModel(kind,n_classes,causal,**cfg.get("model_kwargs",{})).to(device)
@@ -289,7 +310,7 @@ def fit_phase(data,kind,causal,device,checkpoint,epochs=4,n_classes=3,seed=63,*,
             m.eval()
             with torch.no_grad():p=int(m(x,v,t)[0][0,j].argmax())
             preview_panels([x[0,j,0].cpu()],["Validation frame"],f"{kind} | epoch {epoch} | reference {data['phase'][i,j]}, prediction {p}",
-                figure_path)
+                figure_path, figsize=cfg.get("preview_figsize"))
     # Only development arrays enter the checkpoint identity.
     keep=data["split"]!="test"
     identity={k:fingerprint(v[keep]) for k,v in data.items() if isinstance(v,np.ndarray) and v.ndim and len(v)==len(keep)}
@@ -315,3 +336,24 @@ def check_causality(model,x,valid,times,cut):
     changed=model(altered,valid,new_times)[0][:,:cut]
     return float((original-changed).abs().max())
 
+
+
+def inspect_phase_architecture(kind, causal, data, device, *, model_kwargs=None, cut=8):
+    """Check architecture dimensions and future-frame dependence on Training clips."""
+    ids = np.flatnonzero(data["split"] == "train")[:2]
+    if not len(ids):
+        raise ValueError("Architecture checks require Training clips.")
+    images = torch.from_numpy(data["images"][ids]).to(device)
+    valid = torch.from_numpy(data["valid"][ids]).to(device)
+    times = torch.from_numpy(np.nan_to_num(data["time_s"][ids])).float().to(device)
+    model = VideoPhaseModel(kind, causal=causal, **(model_kwargs or {})).to(device).eval()
+    with torch.inference_mode():
+        logits, features = model(images, valid, times)
+    difference = check_causality(model, images, valid, times, cut)
+    if causal and difference > 1e-5:
+        raise RuntimeError(f"Future-frame dependence in {kind}: {difference}")
+    return {
+        "model": kind, "causal": causal, "parameters": sum(p.numel() for p in model.parameters()),
+        "logits_shape": str(tuple(logits.shape)), "features_shape": str(tuple(features.shape)),
+        "future_perturbation_max": difference,
+    }

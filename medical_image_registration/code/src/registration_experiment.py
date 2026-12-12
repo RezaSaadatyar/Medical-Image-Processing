@@ -29,29 +29,72 @@ def perturb(case,condition):
     return result
 
 # ================ 02. Per-Case Evaluation and Reconciliation =================
-def evaluate_candidate(name,cache,rows,device=None,condition="clean",stage=None,*,settings=None,resume=False,metrics=None,output_dir=None,trace=False):
+def _weights_digest(name, cache):
+    return (file_fingerprint(cache / "checkpoints_v9" / f"{name}.pt")
+            if name in MODELS[5:] else None)
+
+
+def _field_signature(name, cache, row, condition, settings, weights_digest):
+    return experiment_signature({
+        "model": name, "row": row, "condition": condition, "config": settings or {},
+        "file": file_fingerprint(cache / "prepared" / row["file"]),
+        "checkpoint": weights_digest,
+    })
+
+
+def _spatial_path(cache, stage, row, name):
+    return cache / "spatial_v9" / f"{stage}_{row['split']}_{row['case_id']}_{name}.npz"
+
+
+def _check_spatial_metadata(archive, path, signature):
+    metadata = json.loads(str(archive["metadata_json"]))
+    if metadata.get("signature") != signature:
+        raise ValueError(f"Incompatible cached registration: {path}. Rerun its producing method cell.")
+    return metadata
+
+
+def load_spatial(cache, stage, row, name, *, settings=None, arrays=("field_zyx",)):
+    """Read a clean field only if its input, settings and fitted weights still match."""
+    path = _spatial_path(cache, stage, row, name)
+    signature = _field_signature(name, cache, row, "clean", settings, _weights_digest(name, cache))
+    with np.load(path, allow_pickle=False) as archive:
+        metadata = _check_spatial_metadata(archive, path, signature)
+        return metadata, {key: archive[key] for key in arrays}
+
+
+def evaluate_candidate(name,cache,rows,device=None,condition="clean",stage=None,*,settings=None,
+                       resume=False,metrics=None,output_dir=None,trace=False,
+                       preview_figsize=(14, 7),show_preview=True):
     if name not in MODELS:
         raise ValueError(name)
+    weights_digest = _weights_digest(name, cache)
+    trace_requested = trace and name in MODELS[1:5]
     if name in MODELS[5:]:
-        from learning_registration import restore_model,score_model
+        from learning_registration import restore_model, score_model, registration_objective
+        import torch
         model = restore_model(name,cache,device)
     records=[];traces=[]
     for index,row in enumerate(rows):
         case=perturb(load_case(cache,row),condition)
         transform=None
         values=None
-        signature=experiment_signature({"model":name,"row":row,"condition":condition,
-            "config":settings or {},"file":file_fingerprint(cache/"prepared"/row["file"]),
-            "checkpoint":file_fingerprint(cache/"checkpoints_v9"/f"{name}.pt") if name in MODELS[5:] else None})
-        path=cache/"spatial_v9"/f"{stage}_{row['split']}_{row['case_id']}_{name}.npz"
+        field = None
+        signature = _field_signature(name, cache, row, condition, settings, weights_digest)
+        path = _spatial_path(cache, stage, row, name)
         if resume and stage is not None and condition=="clean" and path.exists():
             with np.load(path,allow_pickle=False) as saved:
-                metadata=json.loads(str(saved["metadata_json"]))
-                if metadata.get("signature")!=signature:raise ValueError(f"Incompatible cached registration: {path}")
-                field=saved["field_zyx"];elapsed=float(metadata["registration_seconds"])
-                traces.extend(metadata.get("iteration_trace",[]))
-            print("Restored completed registration:",row["case_id"],name)
-        else:
+                metadata = _check_spatial_metadata(saved, path, signature)
+                recorded = metadata.get("iteration_trace", [])
+                if not trace_requested or metadata.get("trace_recorded") or recorded:
+                    field = saved["field_zyx"]
+                    elapsed = float(metadata["registration_seconds"])
+                    if trace_requested:
+                        traces.extend(recorded)
+            if field is not None:
+                print("Restored completed registration:", row["case_id"], name)
+            else:
+                print("Recomputing registration to record optimizer iterations:", row["case_id"], name)
+        if field is None:
             local_trace=[]
             def on_iteration(value):
                 local_trace.append(dict({k:(None if isinstance(v,float) and not np.isfinite(v) else v) for k,v in value.items()},model=name,case_id=row["case_id"],split=row["split"]))
@@ -59,22 +102,31 @@ def evaluate_candidate(name,cache,rows,device=None,condition="clean",stage=None,
                 field,elapsed=score_model(model,case,device)
             else:
                 field,elapsed,transform=classical_field(name,case,return_transform=True,settings=settings,
-                    callback=on_iteration if trace else None)
+                    callback=on_iteration if trace_requested else None)
             traces.extend(local_trace)
             if stage is not None and condition=="clean":
                 values=evaluate_field(case,field)
                 save_spatial(cache,stage,row,case,name,field,values,transform,
-                    signature=signature,elapsed=elapsed,trace=local_trace)
+                    signature=signature,elapsed=elapsed,trace=local_trace,trace_recorded=trace_requested)
         if values is None:values=evaluate_field(case,field)
         # Keep the full scientific evidence; configured metrics control reporting.
         selected=registration_metrics(case,field,metrics)
+        evaluation_objective = {}
+        if stage == "06" and name in MODELS[5:] and model.objective_settings is not None:
+            with torch.inference_mode():
+                loss, similarity, smooth, inverse, _ = registration_objective(
+                    model, case, device, model.objective_settings,
+                )
+            evaluation_objective = dict(loss=float(loss), similarity_loss=float(similarity),
+                                        smoothness=float(smooth), inverse_mm2=float(inverse))
         records.append({"model":name,"case_id":row["case_id"],"split":row["split"],
-                        "condition":condition,"registration_seconds":elapsed,**values,**selected})
+                        "condition":condition,"registration_seconds":elapsed,**values,**selected,**evaluation_objective})
         print(f"{name} | case {index+1}/{len(rows)} ({row['case_id']}) | "+
               " | ".join(f"{k}: {v:.5g}" for k,v in selected.items()),flush=True)
         if index==0 and output_dir is not None and stage is not None:
             preview_registration(case,field,title=f"{name} | {row['split']} | case {row['case_id']}",
-                path=output_dir/f"{stage}_{row['split']}_{name}_prediction.png")
+                path=output_dir/f"{stage}_{row['split']}_{name}_prediction.png",
+                figsize=preview_figsize,show=show_preview)
     if traces and output_dir is not None and stage is not None:
         pd.DataFrame(traces).to_csv(output_dir/f"{stage}_{name}_iteration_trace.csv",index=False)
     return pd.DataFrame(records)
@@ -91,6 +143,14 @@ def reconcile(table,rows,models):
         raise ValueError("Undefined Dice prevents complete comparison.")
     return table
 
+
+def collect_candidate_results(results, rows, models):
+    """Require every independent model cell before producing comparative evidence."""
+    missing = [name for name in models if name not in results]
+    if missing:
+        raise ValueError("Run these registration cells before comparing: " + ", ".join(missing))
+    return reconcile(pd.concat([results[name] for name in models], ignore_index=True), rows, models)
+
 def summary(table):
     return table.groupby("model",sort=False).agg(
         cases=("case_id","size"),mean_dice=("dice","mean"),
@@ -106,12 +166,14 @@ def summary(table):
 
 
 # ========== 03. Local Spatial Artefacts and Reverse-map Evaluation ===========
-def save_spatial(cache, stage, row, case, name, field, metrics, transform=None, *, signature=None, elapsed=None, trace=None):
+def save_spatial(cache, stage, row, case, name, field, metrics, transform=None, *,
+                 signature=None, elapsed=None, trace=None, trace_recorded=False):
     """Cache original-data arrays outside Git; store numeric QC with provenance."""
     import json
-    path = cache/"spatial_v9"/f"{stage}_{row['split']}_{row['case_id']}_{name}.npz"
+    path = _spatial_path(cache, stage, row, name)
     meta = geometry_metadata(case, row["case_id"], name, SOURCE_URL, row["split"])
-    meta.update(signature=signature,registration_seconds=elapsed,iteration_trace=trace or [])
+    meta.update(signature=signature,registration_seconds=elapsed,iteration_trace=trace or [],
+                trace_recorded=trace_recorded)
     meta["qc"] = {k: (None if isinstance(v, float) and not np.isfinite(v) else v)
                   for k,v in metrics.items()}
     extras = {}
@@ -152,4 +214,13 @@ def evaluate_inverse(name, cache, row, forward, device=None, *, settings=None):
             "inverse_median_mm":float(np.median(residual)) if residual.size else np.nan,
             "inverse_p95_mm":float(np.percentile(residual,95)) if residual.size else np.nan,
             "inverse_valid_fraction":coverage}
+
+
+def cached_inverse_evidence(name, cache, rows, stage, device=None, *, settings=None):
+    """Measure inverse consistency for the requested model's saved forward fields."""
+    results = []
+    for row in rows:
+        _, saved = load_spatial(cache, stage, row, name, settings=settings)
+        results.append(evaluate_inverse(name, cache, row, saved["field_zyx"], device, settings=settings))
+    return pd.DataFrame(results)
 

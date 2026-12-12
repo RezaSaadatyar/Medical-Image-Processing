@@ -6,6 +6,7 @@ import sys
 import numpy as np
 import pytest
 import torch
+import pandas as pd
 
 STUDY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(STUDY.parents[1] / "python_modules"))
@@ -14,11 +15,36 @@ from seg_data import phantom, spacing_zyx, prepare_manifest, validate_manifest
 from seg_metrics import binary_metrics, instance_metrics, probability_metrics
 from seg_models import make_model, final_logits
 from seg_losses import loss_value
+import seg_training
+from core.checkpoint import checkpoint_digest
 from seg_training import specification, sample_batch, stack_slices
 from seg_instances import synthetic_field, radial_targets, scribble_mask, boxes_from_instances
 from seg_reliability import temperature_fit, component_size_detection
 
 torch.set_num_threads(1)
+
+
+def test_semantic_checkpoint_matches_record(tmp_path, monkeypatch):
+    path = tmp_path / "candidate.pt"
+    model = torch.nn.Linear(2, 2)
+    torch.save(model.state_dict(), path)
+    with path.open("rb") as stream:
+        digest = checkpoint_digest(stream)
+    monkeypatch.setattr(seg_training, "checkpoint_path", lambda *args: path)
+    monkeypatch.setattr(seg_training, "make_model", lambda record: torch.nn.Linear(2, 2))
+    manifest = pd.DataFrame({"case_id": ["case-1"], "split": ["validation"]})
+    protocol = {"source": "synthetic", "shape": [4, 4, 4]}
+    record = {
+        "source": protocol["source"], "grid": protocol["shape"], "stage": 2, "tag": "candidate",
+        "case_assignments": manifest.to_dict("records"), "checkpoint_sha256": digest,
+    }
+    restored = seg_training.load_candidate(tmp_path, manifest, protocol, record, "cpu")
+    assert torch.equal(restored.weight, model.weight)
+    with torch.no_grad():
+        model.weight.add_(1)
+    torch.save(model.state_dict(), path)
+    with pytest.raises(ValueError, match="Checkpoint differs from the recorded fit"):
+        seg_training.load_candidate(tmp_path, manifest, protocol, record, "cpu")
 
 
 def test_overlap_empty_and_physical_distance():

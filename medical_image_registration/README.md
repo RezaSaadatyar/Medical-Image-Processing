@@ -38,8 +38,8 @@ This source-only revision has not executed notebooks, training or tests. The sou
 - Notebook 02: configure classical rigid/affine/B-spline/Demons parameters in CLASSICAL_SETTINGS. Notebooks 03 and 06 restore the same settings. Optional native iteration traces are saved by case, optimizer stage and resolution level (not neural epochs).
 - Notebook 04: TRAINING and MODEL_OVERRIDES provide metric selection, image similarity loss, smoothness/inverse weights, optimizer, learning rate, epochs, callbacks, early stopping, scheduling, mixed precision, preview interval and checkpoint retention. The models support configurable depth/channels, normalization (group/batch/none), dropout, attention heads/layers/token grid, displacement limit and integration steps. Default objective remains image-only; masks are monitoring/Validation selection evidence, never training loss inputs.
 - Epoch logs contain sampled training objective, full-case Train/Validation metrics, Validation objective and components. Dice remains mandatory for the prespecified selection rule. Surface distances are in mm on the prepared grid. No invented landmark TRE is reported for the real cohort. The added full-case inference and surface calculations increase runtime.
-- Resume uses trusted local latest epoch-boundary checkpoints with optimizer, callback, scaler, RNG, history and prepared-file fingerprints. Best inference weights remain separate. Set resume_training=True with compatible existing state; epochs is the total budget. Classical RESUME_CASES restores compatible completed fields only, not interrupted SimpleITK optimization. Notebook 05 ATLAS supports completed analytic atlas reuse; there are no artificial epochs.
-- Actual fixed/moving/registered images, propagated reference masks and Jacobian panels are displayed and saved. Test only runs in the declared held-out assessment. Notebook 06 validates the stage evidence hashes, classical settings and best-weight hashes before Test.
+- Resume uses trusted local latest epoch-boundary checkpoints with optimizer, callback, scaler, RNG, history and prepared-file fingerprints. Best inference weights remain separate. Set resume_training=True with compatible existing state; epochs is the total budget. Classical case reuse restores compatible completed fields. If tracing is enabled and no trace was recorded, the classical optimizer runs again to collect it. Notebook 05 ATLAS supports completed analytic atlas reuse; there are no artificial epochs.
+- Actual fixed/moving/registered images, propagated reference masks and Jacobian panels are displayed and saved. Test only runs in the declared held-out assessment. Notebook 06 validates the stage evidence hashes, classical settings and best-weight hashes before Test. Cached forward fields are checked against the same prepared case, settings and fitted weights before inverse and spatial QC.
 - Use the new cache directory for refactored runs. Preserve trusted checkpoints and permitted source arrays locally across sessions; stage ZIPs contain compact evidence, not raw arrays or training states.
 
 ## 4. Running and Reviewing the Study
@@ -70,3 +70,19 @@ The comparison includes identity, rigid, affine, B-spline, Demons, compact CNN, 
 - [VoxelMorph](https://arxiv.org/abs/1809.05231), [TransMorph](https://arxiv.org/abs/2111.10480) and [probabilistic diffeomorphic registration](https://arxiv.org/abs/1805.04605), as method references rather than reproduced published results.
 - [PyTorch grid_sample](https://pytorch.org/docs/stable/generated/torch.nn.functional.grid_sample.html) and [scikit-image Marching Cubes](https://scikit-image.org/docs/stable/api/skimage.measure.html#skimage.measure.marching_cubes).
 
+## Notebook run order and dependencies
+
+Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
+
+| Notebook | Required upstream inputs | Main output or downstream use |
+| --- | --- | --- |
+| [01. 3D geometry and spatial transforms](code/notebooks/01_three_dimensional_geometry_spatial_transforms_and_resampling.ipynb) | None | Case manifest and prepared registration pairs |
+| [02. Rigid and affine registration](code/notebooks/02_rigid_and_affine_medical_image_registration.ipynb) | 01 · manifest and prepared pairs | Global Validation results, classical settings and known-transform evidence |
+| [03. Deformable and multimodal registration](code/notebooks/03_deformable_multimodal_and_multiscale_registration.ipynb) | 01 · prepared pairs; 02 · global Validation evidence and settings | Deformable Validation evidence |
+| [04. Learning-based registration](code/notebooks/04_learning_based_registration_and_diffeomorphic_models.ipynb) | 01 · prepared pairs; 02 and 03 · Validation evidence for comparison | Fitted weights, Validation evidence and metric profiles |
+| [05. Volumetric anatomy and atlas analysis](code/notebooks/05_volumetric_anatomy_surface_reconstruction_and_spatial_atlases.ipynb) | 01 · manifest and prepared pairs | Mesh quality and synthetic atlas evidence |
+| [06. Final registration evaluation](code/notebooks/06_registration_and_volumetric_analysis_evaluation.ipynb) | 01–04 · compatible prepared pairs, Validation evidence and learned weights; 05 · atlas and mesh checks | Held-out case metrics and spatial evidence |
+
+### Training metrics in held-out reports
+
+Notebook 04 records metric lists with the matching checkpoint and Validation provenance. Notebook 06 uses these lists and reconstructs the objectives for new checkpoints that record their objective settings. Old checkpoints can still be evaluated with the original field metrics.

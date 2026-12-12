@@ -5,6 +5,8 @@ import hashlib
 import json
 import random
 import time
+from uuid import uuid4
+from warnings import warn
 import numpy as np
 import pandas as pd
 import torch
@@ -12,6 +14,7 @@ from torch import nn
 from models.cnn import conv_feature_layers
 from PIL import Image
 from probe_protocol import metrics, probe, subset
+from core.checkpoint import checkpoint_digest
 
 SEED = 42
 MODELS = {"dino": "facebook/dinov2-small", "mae": "facebook/vit-mae-base"}
@@ -149,8 +152,15 @@ def save_bank(path, features, labels, ids, provenance):
     if features.ndim != 2 or not np.isfinite(features).all():
         raise ValueError("Expected a finite N by D feature matrix.")
     meta = dict(provenance,dimension=int(features.shape[1]),dtype=str(features.dtype))
-    np.savez_compressed(path,X=features,y=labels,ids=np.asarray(ids,dtype=str),
-                        provenance=json.dumps(meta,sort_keys=True))
+    path = Path(path)
+    temporary = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
+    try:
+        with temporary.open("wb") as stream:
+            np.savez_compressed(stream, X=features, y=labels, ids=np.asarray(ids, dtype=str),
+                                provenance=json.dumps(meta, sort_keys=True))
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def read_bank(path, expected_ids, expected_labels):
@@ -164,11 +174,25 @@ def read_bank(path, expected_ids, expected_labels):
     return X,meta
 
 
-def stage_features(model, name, stage, splits, meta, device, output, extra=None):
+def verify_bank_checkpoint(path, provenance):
+    """Check local weights against the fit that produced the feature bank."""
+    expected = provenance.get("checkpoint_sha256")
+    if expected is None:
+        warn(f"{Path(path).name}: legacy feature bank has no checkpoint digest.", stacklevel=2)
+        return
+    with Path(path).open("rb") as stream:
+        if checkpoint_digest(stream) != expected:
+            raise ValueError(f"Checkpoint and feature bank come from different fits: {path}.")
+
+
+def stage_features(model, name, stage, splits, meta, device, output, extra=None, *, checkpoint=None):
     provenance = {"source":meta,"encoder":name,"pooling":"global",
                   "processor":"RGB, bilinear 28, [0,1]","revision":"local checkpoint",
                   "pretraining_overlap":"not applicable to local training; split audit only"}
     provenance.update(extra or {})
+    if checkpoint is not None:
+        with Path(checkpoint).open("rb") as stream:
+            provenance["checkpoint_sha256"] = checkpoint_digest(stream)
     for split,(images,y,ids) in splits.items():
         save_bank(output/f"{stage:02d}_{name}_{split}.npz",
                   extract(model,images,device),y,ids,provenance)

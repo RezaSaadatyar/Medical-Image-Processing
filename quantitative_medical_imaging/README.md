@@ -48,17 +48,19 @@ A calibrated measurement, a model-derived parameter and a physiological interpre
 
 ## 7. Configurable measurement and learning workflows
 
-Each notebook has an editable `CONFIG` block immediately after setup. The
-defaults retain the original physical acquisition, synthetic generation and
-measurement protocol. Actual configuration is written to a stage-prefixed
-JSON file at registry export. The biomarker schema and unit-labelled QC,
-uncertainty and independent test comparisons remain unchanged.
+Run the shared setup and data cells first, then the cell for the method
+you want to inspect. The comparison cells use outputs from their named
+methods. Shared acquisition and measurement settings live in `CONFIG`.
+Model-specific settings live in the corresponding model cell. Actual
+configuration, physical units, QC and uncertainty are recorded in the
+stage outputs. Independent noise streams make individual experiments
+repeatable when run in a different order.
 
 Notebook 02 uses the repository's shared `core.trainer.Trainer` and
 `core.callbacks` through [mip08_training.py](code/src/mip08_training.py).
-The bounded T1/T2 regressor supports externally specified hidden widths,
-activation, batch/layer/no normalization and dropout; its two sigmoid outputs
-retain the existing physical scaling. For example:
+The bounded T1/T2 regressor has configurable hidden widths, activation,
+normalization and dropout. Edit `MODEL` and `TRAINING` in the **Bounded PyTorch
+inverse MLP** cell. For example:
 
 ```python
 MODEL = dict(hidden=(64,32,16), activation="silu", normalization="layer", dropout=.1)
@@ -71,10 +73,17 @@ The default objective is scaled MSE. Metrics (bias, MAE, RMSE) are calculated
 on complete epoch predictions for each physical parameter in seconds; loss
 is not a physical-unit error. The selected validation checkpoint is restored
 before independent Test evaluation. Epoch logs include elapsed time and LR;
-CSV history and plots follow the chosen metric list, and fixed development
-fingerprint/parameter previews can be enabled or disabled. Test predictions
-and recovery metrics are saved separately. Batch normalization requires at
-least two samples per training batch.
+CSV history and plots follow the chosen metric list over every logged epoch,
+with one shared Epoch label on the history plot. The prediction previews show
+the same Validation samples at the first and last completed epochs, including
+an early stopping epoch. Set `preview_count=0` to omit them. Edit
+`preview_figsize`, `history_figsize`, and `test_figsize` in the model cell.
+Test predictions and recovery metrics are saved separately. Batch
+normalization requires at least two samples per training batch.
+Training and Validation fingerprint matrices must use the same number of
+excitations, and their T1/T2 targets must lie within the model's finite bounds.
+After a successful continuation, stage outputs retain previews for the first
+and last completed epochs of the extended run.
 
 To continue a compatible run, set `TRAINING["resume_training"]=True` and
 optionally increase the total `epochs`. Keep data, model, metrics, loss,
@@ -83,13 +92,15 @@ optimizer, scaler, callbacks, history, RNG), retained epoch checkpoints and
 selected weights are saved separately in the local
 `MEDICAL_IMAGE_CACHE/mip08_refactored` directory (default
 `/content/medical_image_cache`). Use persistent trusted storage if changing
-Colab sessions; do not load untrusted pickle/PyTorch files. Resume is at an
-epoch boundary, not a partially completed batch.
+Colab sessions. Resume restores state at an epoch boundary and checks the
+fingerprint of the producing source. Checkpoints from before this source
+revision require their producing revision.
 
 Notebook 03's random forest and Notebook 07's allometry, ridge, spline
-location/scale, Gaussian process and site-base estimators support
-`RESUME_ESTIMATORS=True` to restore a fully completed fit. A configuration,
-data, source and library-version fingerprint rejects incompatible caches.
+location/scale, Gaussian process and site-base estimators each have a
+`resume_…` switch in their own cell to restore a fully completed fit. A
+configuration, data, source and library-version fingerprint rejects
+incompatible caches.
 These are batch estimators: interrupted fits restart, and no synthetic
 epochs, early stopping, or fictional validation curves are added. The forest
 uses the original train/test comparison without a new validation split;
@@ -100,3 +111,21 @@ solvers restart from their initial state rather than simulate epoch resume.
 
 All source changes were reviewed statically; notebooks, models, scientific
 experiments and tests remain unexecuted.
+
+## Notebook run order and dependencies
+
+Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
+
+| Notebook | Required upstream inputs | Main output or downstream use |
+| --- | --- | --- |
+| [01. Quantitative features and radiomics](code/notebooks/01_quantitative_features_radiomics.ipynb) | None | Feature extraction and repeatability evidence |
+| [02. Quantitative MRI fingerprinting](code/notebooks/02_quantitative_mri_fingerprinting.ipynb) | None | Held-out inverse estimates and configured Test metrics |
+| [03. Diffusion MRI and tractography](code/notebooks/03_diffusion_mri_tractography_connectomics.ipynb) | None | Diffusion, tracks and connectivity comparisons |
+| [04. PET kinetics and multitracer analysis](code/notebooks/04_pet_kinetics_multitracer.ipynb) | None | Tracer-model fitting and recovery evidence |
+| [05. Perfusion and haemodynamics](code/notebooks/05_perfusion_haemodynamics_reactivity.ipynb) | None | Perfusion and reactivity simulations |
+| [06. Retinal and spectral quantification](code/notebooks/06_retinal_microvascular_spectral_quantification.ipynb) | None | Microvascular and spectral reference comparisons |
+| [07. Normative anatomy and reliability](code/notebooks/07_normative_anatomy_biomarker_reliability.ipynb) | None | Normative and biomarker reliability estimates |
+
+### Training metrics in held-out reports
+
+Notebook 02 evaluates the held-out fingerprint loader with the same Trainer, configured metric functions and loss used for Training and Validation. See `02_test_selected_metrics.csv`. The other notebooks use their own physical reference measurements.

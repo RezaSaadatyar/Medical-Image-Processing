@@ -43,7 +43,8 @@ The ranked 2D candidates are HOG, Faster R-CNN, SSD300, RetinaNet, YOLO11n and D
 - Notebooks 04/05 expose SPATIAL, SPATIAL_OVERRIDES and ARCHITECTURES for heatmap/coordinate networks. The default architecture and objective are unchanged. Coordinate error and PCK are pixel-grid metrics; volumetric Dice/IoU are voxel diagnostics, not lesion sensitivity or physical localization error. Native point-level metrics remain in the separate final evaluation. Gaze monitoring uses the primary channel only.
 - Dynamic curves and actual input/reference/prediction panels are saved and displayed. The held-out Test stage only uses frozen Validation selections. Detection has no meaningful pixel-level accuracy or specificity; use AP, precision, recall, F1 and FROC.
 - Set resume_training=True only with an existing compatible trusted local latest checkpoint. Custom PyTorch loops restore model, optimizer, scaler, callback state, complete history and global/DataLoader RNG; epochs is the total planned count. Best inference weights are separate. Retain the local cache on persistent storage; stage ZIPs do not carry trusted training states.
-- YOLO uses its native trainer, native metrics and native callbacks. Resume is supported only for compatible interrupted native checkpoints that still contain optimizer state; an already finished/stripped checkpoint cannot be resumed exactly. Set YOLO_OPTIONS separately. No claim of exact RNG recovery for native YOLO.
+- YOLO uses its native trainer, native metrics and native callbacks. Every fresh run gets its own local directory and the resume record points to that directory. Use `resume_training=True` in the YOLO cell for a compatible interrupted native checkpoint that still contains optimizer state. Exact RNG recovery is unavailable for native YOLO.
+- Validation exports from Notebooks 01–03 include a companion `.checkpoint.json` file with the digests of the predictions and fitted checkpoint. Notebook 05 checks the pair before choosing operating thresholds. Older tables still load with a provenance warning.
 - Defaults leave early stopping and scheduling disabled, and retain original training budgets. Additional full development-set inference at each epoch increases runtime. Changing model settings creates a different experiment; record them and regenerate upstream/downstream evidence.
 
 
@@ -72,3 +73,18 @@ AP, proposal recall, PCK and physical-distance metrics answer distinct questions
 
 Data and third-party weights remain subject to their own terms. Kvasir-SEG is intended for research and education; seek appropriate permission for other uses. Ultralytics software/weights have separate [AGPL-3.0 or enterprise licensing](https://www.ultralytics.com/license). Do not redistribute third-party assets by default. See the [scientific document](RESEARCH_METHODS_AND_EVIDENCE.md) for references.
 
+## Notebook run order and dependencies
+
+Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
+
+| Notebook | Required upstream inputs | Main output or downstream use |
+| --- | --- | --- |
+| [01. Detection foundations and classical localisation](code/notebooks/01_detection_foundations_and_classical_localisation.ipynb) | None | 2D box manifest, fitted HOG artefact and Validation predictions |
+| [02. Two-stage detection](code/notebooks/02_two_stage_and_region_based_detection.ipynb) | 01 · box manifest and prepared data | Faster R-CNN weights and Validation predictions with metric profile |
+| [03. One-stage and transformer detection](code/notebooks/03_one_stage_and_transformer_detection.ipynb) | 01 · box manifest and prepared data | SSD, RetinaNet, YOLO and DETR weights and Validation predictions with metric profiles |
+| [04. Landmarks and volumetric detection](code/notebooks/04_landmarks_keypoints_and_volumetric_detection.ipynb) | None for the synthetic 2D and 3D studies | Landmark and volume Test predictions and metrics |
+| [05. Robustness and final comparison](code/notebooks/05_small_object_robustness_and_comparative_evaluation.ipynb) | 01–03 · box manifest, matching Validation predictions and fitted weights; gaze controls are independent | Frozen box Test and synthetic gaze Test reports |
+
+### Training metrics in held-out reports
+
+Notebook 05 inherits the live detector metric list and confidence threshold from the matching Validation prediction metadata. Its original operating points remain frozen on Validation. The spatial and gaze reports reuse their corresponding Validation objective and metric calculations. Native YOLO losses and fixed post-processing metrics remain in their own reports.

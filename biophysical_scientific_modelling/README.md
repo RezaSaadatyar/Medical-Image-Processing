@@ -60,22 +60,23 @@ Numerical agreement with analytic references demonstrates behaviour for the stat
 
 ## Configurable study and resumable scientific learning
 
-Every notebook now exposes an editable `CONFIG` block. The default
-manufactured references, physical units, split roles, mesh/solver interfaces,
-boundary conditions and original estimator protocols are retained. The actual
-configuration is exported beside the stage's numerical evidence. Changes to
-stage 01 or 02 must be followed by a fresh compatible downstream input archive
-for stage 05 or 03 respectively.
+Run setup and shared inputs first. Each method has an execution cell, and
+comparison cells collect the results of the methods they name. Edit common
+physical inputs and discretisations in `CONFIG` and each model's settings in
+its own cell. The stage outputs record the configuration, physical units,
+reference and split roles. Changes to stage 01 or 02 require a fresh compatible
+input archive for stage 05 or 03 respectively.
 
 Stage 05 uses [mip09_training.py](code/src/mip09_training.py) and the shared
-repository `core.epoch_session.EpochSession`. Model options are per architecture
-(MLP, CNN, FNO, DeepONet, Chain GNN, and the data-only/physics PINN pair).
-For example:
+repository `core.epoch_session.EpochSession`. The MLP, CNN, FNO, DeepONet,
+chain GNN and both PINNs have independent cells. Each cell selects a model
+on Validation and evaluates that selected model on Test and OOD. For example,
+edit the CNN cell's dictionaries before constructing and fitting its model:
 
 ```python
-MODEL_OPTIONS["cnn"].update(width=48, depth=3, kernel_size=3,
-                            normalization="batch", dropout=.1)
-TRAINING_OVERRIDES["cnn"] = dict(
+architecture.update(width=48, depth=3, kernel_size=3,
+                    normalization="batch", dropout=.1)
+settings.update(
     epochs=60, optimizer="adamw", lr=.001, loss="mse",
     metrics=["rmse","relative_l2","bc_max_error"],
     early_stopping={"patience":8}, reduce_lr={"patience":4,"factor":.5})
@@ -94,26 +95,48 @@ use smooth activations and point-local normalisation; dropout and AMP are
 not exposed for the higher-derivative model. FNO FFT also disallows AMP.
 Other compatible real-valued models can use CUDA AMP and gradient clipping.
 
-Each method has separate dynamic history plots, CSV history, fixed validation
-field previews, best weights and latest training state. Test and OOD fields
-remain final independent evaluations, never used to select the model.
+Each method saves a history plot and CSV, best weights and latest training
+state. History plots show all logged epochs under one shared Epoch label.
+Previews show fixed Validation fields at the first and last completed epochs,
+including an early stopping epoch. Set `preview_count=0` to hide them or
+edit `preview_figsize`, `history_figsize`, and `test_figsize` to size the
+figures in the model cell. An extended run updates the saved endpoint set
+after successful training. Train, Validation and GP evaluation inputs use
+distinct in-range case indices.
 `TEST_METRICS` selects the summary while retaining comprehensive scientific
 case-level evidence and analytic-vs-numerical comparisons.
 
-Set `TRAINING_OVERRIDES[method]["resume_training"]=True` with identical
+Set `settings["resume_training"]=True` in the model cell with identical
 data/model/objective/metrics/callbacks and optionally increase the target
 epoch count. Trusted local latest state stores model, optimizer, scaler,
 callback states, history, sampling RNG and DataLoader generator state.
 Selected weights and retained epoch snapshots are separate. Use persistent
 `MEDICAL_IMAGE_CACHE/mip09_refactored` storage (default
-`/content/medical_image_cache`) across Colab sessions; do not load unknown
-pickle or PyTorch checkpoints. Neural resume is at epoch boundaries.
+`/content/medical_image_cache`) across Colab sessions. Neural resume is at an
+epoch boundary. Source fingerprints bind checkpoints to their producing
+revision.
 
-Stages 02, 05 and 06 support `RESUME_ESTIMATORS=True` for completed shape atlas,
-GP and direct inverse fits, with data, configuration, source and library
-identity checks. Classical fits and FEM/CFD/ODE/PDE solvers have no fictional
-epochs; incomplete numerical fits restart rather than resume an internal
-solver iteration. Original scientific QC, convergence studies, independent
-case splits, uncertainty and physical-unit reporting are retained.
+The `resume_atlas`, `resume_gp` and `resume_direct` switches in stages
+02, 05 and 06 restore completed fits with matching data, configuration,
+source and library fingerprints. Incomplete numerical fits restart from
+their initial state. The stage 06 posterior and coverage cells use separate
+fixed random seeds so their draws are repeatable when run independently.
 No notebook, model training, experiment or test was run in this refactor;
 functional and numerical validation is pending the author's execution.
+
+## Notebook run order and dependencies
+
+Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
+
+| Notebook | Required upstream inputs | Main output or downstream use |
+| --- | --- | --- |
+| [01. Mathematical modelling and differential equations](code/notebooks/01_mathematical_modelling_differential_equations.ipynb) | None | Compatible solver family and numerical configuration for 05 |
+| [02. Statistical shapes and meshes](code/notebooks/02_statistical_shape_models_meshes.ipynb) | None | Compatible mesh and metadata for 03 |
+| [03. Finite-element biomechanics](code/notebooks/03_finite_element_biomechanics.ipynb) | 02 · compatible mesh and metadata | Biomechanics simulations and reference checks |
+| [04. Computational fluid dynamics](code/notebooks/04_computational_fluid_dynamics.ipynb) | None | Independent flow benchmarks |
+| [05. PINNs and neural surrogates](code/notebooks/05_pinn_neural_operators_surrogates.ipynb) | 01 · solver family and configuration | Separate in-distribution Test and OOD metrics |
+| [06. Radiotherapy and inverse calibration](code/notebooks/06_radiotherapy_inverse_calibration_validation.ipynb) | None | Independent synthetic dose and inverse-recovery evidence |
+
+### Training metrics in held-out reports
+
+Notebook 05 builds separate aligned summaries for the preassigned Test and OOD problems from each fitted surrogate’s history. The case tables and physical residual definitions remain available as their own evidence.

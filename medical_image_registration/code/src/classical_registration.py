@@ -7,7 +7,8 @@ import numpy as np
 import SimpleITK as sitk
 
 from registration_data import as_sitk
-from registration_geometry import identity_field, sitk_field
+from registration_geometry import (apply_affine, identity_field, landmark_tre_mm,
+                                   mutual_information, ncc, sitk_field)
 
 # ================== 01. Multiresolution Global Registration ==================
 def registration_method(iterations, metric="correlation", *, learning_rate=1., shrink=(4,2,1), sigma=(2,1,0), mi_bins=32, convergence=1e-6, window=10):
@@ -141,4 +142,37 @@ def homogeneous_from_transform(transform):
     for j in range(3):
         a[:3, j] = np.asarray(transform.TransformPoint(tuple(np.eye(3)[j]))) - origin
     return a
+
+
+def known_transform_evidence(name, fixed, matrices, points):
+    """Measure landmark TRE for one method on the same known physical transforms."""
+    if name not in {"identity", "rigid", "affine"}:
+        raise ValueError(f"Unsupported known-transform method: {name}")
+    points = np.asarray(points)
+    rows = []
+    for kind, matrix in matrices:
+        ground_truth = sitk.AffineTransform(3)
+        ground_truth.SetMatrix(tuple(matrix[:3, :3].ravel()))
+        ground_truth.SetTranslation(tuple(matrix[:3, 3]))
+        moving = sitk.Resample(fixed, fixed, ground_truth.GetInverse(), sitk.sitkLinear, 0.)
+        estimated = np.eye(4)
+        if name != "identity":
+            transform = rigid_transform(fixed, moving)
+            if name == "affine":
+                transform = affine_transform(fixed, moving, transform)
+            estimated = homogeneous_from_transform(transform)
+        reference = apply_affine(matrix, points)
+        for i, error in enumerate(landmark_tre_mm(points, reference, estimated)):
+            rows.append({"experiment": kind, "method": name, "landmark": i, "tre_mm": error})
+    return rows
+
+
+def similarity_proxy_evidence(metric, fixed, moving, reference_image, points, truth):
+    """Score one similarity objective on the independent contrast proxy."""
+    transform = rigid_transform(fixed, moving, metric)
+    aligned = sitk.GetArrayFromImage(sitk.Resample(moving, fixed, transform, sitk.sitkLinear, 0.))
+    target = np.asarray([truth.TransformPoint(point) for point in points])
+    errors = landmark_tre_mm(np.asarray(points), target, homogeneous_from_transform(transform))
+    return {"metric": metric, "mean_tre_mm": errors.mean(), "ncc": ncc(reference_image, aligned),
+            "mi_nats": mutual_information(reference_image, aligned)}
 

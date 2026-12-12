@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from trust_study import (bins, policy, scores, temperature, classification_metrics,
                          dice_iou, surface_distance, lesion_audit, paired_bootstrap,
                          holm, binary_calibrators, risk_curve, finite_quantile,
-                         conformal_set, class_nonconformity, interval_calibrate,
+                         conformal_set, class_nonconformity, set_metrics, interval_calibrate,
                          interval_metrics, uncertainty_components, ood_metrics,
                          reference, validate_reference, phantom_images, lesion_phantom,
                          fidelity, repeatability, evidence_rows, combine_evidence,
@@ -101,6 +101,16 @@ class TestCalibration(unittest.TestCase):
 
 
 class TestConformal(unittest.TestCase):
+    def test_prediction_sets_reject_malformed_probabilities_and_labels(self):
+        cal = np.array([[.8, .2], [.2, .8]])
+        with self.assertRaisesRegex(ValueError, 'Class order/width'):
+            conformal_set(cal, [0, 1], [.7, .3])
+        with self.assertRaisesRegex(ValueError, 'Invalid set/label alignment'):
+            set_metrics([[True, False]], [0.0])
+        with self.assertRaisesRegex(ValueError, 'Invalid set/label alignment'):
+            set_metrics([[True, False]], 0)
+        self.assertEqual(set_metrics([[True, False]], [0])['coverage'], 1.)
+
     def test_finite_rank_and_ties(self):
         self.assertEqual(finite_quantile([.1,.2,.2,.4],.4),.2)
         self.assertTrue(np.isinf(finite_quantile([.1,.2],.1)))
@@ -118,6 +128,13 @@ class TestConformal(unittest.TestCase):
         np.testing.assert_allclose(s,[0,1,1]); self.assertEqual(q,1.)
         self.assertEqual(interval_metrics([-1],[2],[0])['coverage'],1.)
         with self.assertRaises(ValueError): interval_calibrate([2],[1],[1],.5)
+        with self.assertRaisesRegex(ValueError, 'Invalid interval bounds'):
+            interval_calibrate([-np.inf], [1.], [0.])
+        with self.assertRaisesRegex(ValueError, 'finite references and alpha'):
+            interval_metrics([0.], [1.], [0.], alpha=0.)
+        score = interval_metrics([-np.inf], [np.inf], [0.])
+        self.assertEqual(score['coverage'], 1.)
+        self.assertTrue(np.isposinf(score['width']) and np.isposinf(score['interval_score']))
 
     def test_uncertainty_decomposition(self):
         p=np.array([[[1.,0.]],[[0.,1.]]])
@@ -215,6 +232,11 @@ class TestFidelityAndEvidence(unittest.TestCase):
             path=Path(folder)/'01_evidence.csv'; row.to_csv(path,index=False)
             self.assertEqual(combine_evidence(folder,'r1').iloc[0].status,'observed_synthetic')
             self.assertEqual(combine_evidence(folder,'r2').iloc[0].status,'review_required')
+            row.assign(value=np.inf).to_csv(path,index=False)
+            with self.assertRaisesRegex(ValueError, 'Evidence status'):
+                combine_evidence(folder,'r1')
+            row.assign(value=np.inf, status='undefined_or_unbounded').to_csv(path,index=False)
+            self.assertEqual(combine_evidence(folder,'r1').iloc[0].status,'undefined_or_unbounded')
             row.assign(schema='bad').to_csv(path,index=False)
             with self.assertRaises(ValueError): combine_evidence(folder,'r1')
 

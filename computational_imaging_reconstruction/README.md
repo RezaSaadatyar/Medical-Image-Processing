@@ -59,39 +59,53 @@ An adjoint is not an inverse, a small observed residual does not constrain the n
 ## Reusable training configuration and resume (refactored)
 
 Stages 04–07 use the shared repository `core.epoch_session` lifecycle via
-[`mip07_training.py`](code/src/mip07_training.py). Edit `TRAINING` and
-`MODEL_OVERRIDES` in the setup cell, rather than rewriting the training loop.
-For example in stage 04:
+[`mip07_training.py`](code/src/mip07_training.py). Run the shared data and
+split cell, then run the cell for the method you want to review. Each model
+cell contains its architecture, training options, figures and any
+method-specific evaluation. The comparison cells collect results from the
+named methods. The synthetic augmentation classifier uses the conditional
+VAE trained earlier in stage 06.
+
+The options in a model cell can be edited directly. For example, stage 04
+supports this configuration:
 
 ```python
-MODEL_OVERRIDES = {
-    "04_restoration": {
-        "epochs": 10, "lr": 0.001, "batch": 8,
-        "model_kwargs": {"width": 24, "depth": 3, "normalization": "group", "dropout": 0.1},
-        "metrics": ["rmse", "ssim", "psnr"],
-        "loss": "mae",
-        "early_stopping": {"patience": 4},
-        "reduce_lr": {"factor": 0.5, "patience": 2},
-    }
-}
+model = RestorationNet(width=24, depth=3, normalization="group", dropout=0.1)
+options = training_settings(
+    epochs=10, batch=8, lr=0.001, loss="mae",
+    metrics=("rmse", "ssim", "psnr"),
+    early_stopping={"patience": 4},
+    reduce_lr={"factor": 0.5, "patience": 2},
+    preview_count=1, preview_figsize=(9, 3),
+)
 ```
 
 Each model has its own configuration: restoration uses image fidelity metrics;
 supervised unrolled MRI also measures data residual; SSDU-inspired monitoring
 uses only held-out acquired measurements and data residual, never reference
-images for development selection. Generative models report diagnostics of
+images for development selection. Its masks must split measurements into two
+nonempty, disjoint sets. Values outside the indicated sets are excluded from
+the model input and held-out loss. Generative models report diagnostics of
 diversity, nearest-training distance, intensity and range (not clinical quality
 or privacy guarantees), with GAN discriminator and generator objectives
 separate. Geometry uses Dice, unobserved voxel error and Brier score. A primary
 task metric is always logged in addition to loss. Validation is independent;
 the existing held-out test protocol remains in the final evaluation cells.
-Every trainable method has epoch logs, CSV and dynamic history plots, and
-fixed development sample previews before and during training. Existing test
-tables and visualisations retain their task-specific meaning.
+Every trainable method logs Training and Validation metrics at each epoch
+and saves a CSV and a history plot with a shared Epoch label. Prediction
+previews show the same Validation examples at the first and last completed
+epochs, including the epoch that triggers early stopping. Set
+`preview_count=0` to disable those images or change `preview_figsize` and
+`history_figsize` to resize the figures. Held-out metrics are reported
+separately.
 
 Set `resume_training=True` for a matching method only, keeping the data,
 architecture, objective and callback configuration identical. Set a larger
-`epochs` total if desired. Latest checkpoints preserve model, optimizer(s),
+`epochs` total if desired. The resume signature includes the effective batch
+size and model settings such as MRI prior scale, equilibrium coefficient,
+diffusion steps and VAE KL weight. For earlier latest states whose signatures
+have changed, use the producing revision or start a fresh run. Latest
+checkpoints preserve model, optimizer(s),
 scaler, callback/history and RNG states; retained epoch checkpoints are local
 under `MEDICAL_IMAGE_CACHE/mip07_refactored/checkpoints` (default
 `/content/medical_image_cache`). This is trusted local, epoch-boundary resume,
@@ -109,3 +123,22 @@ retained. They do not manufacture training epochs or validation selection;
 an interrupted classical solver must be restarted. No models, tests or
 notebooks were executed during this source refactor; research results remain
 pending future execution.
+
+## Notebook run order and dependencies
+
+Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
+
+| Notebook | Required upstream inputs | Main output or downstream use |
+| --- | --- | --- |
+| [01. Forward models and inverse problems](code/notebooks/01_forward_models_inverse_problems.ipynb) | None | Operator checks and numerical references |
+| [02. Classical iterative MRI reconstruction](code/notebooks/02_classical_iterative_mri_reconstruction.ipynb) | None | MRI reconstructions and solver traces |
+| [03. CT, spectral CT and PET reconstruction](code/notebooks/03_ct_spectral_ct_pet_reconstruction.ipynb) | None | Modality-specific reconstructions and reference scores |
+| [04. Image restoration and super-resolution](code/notebooks/04_image_restoration_super_resolution.ipynb) | None | Paired held-out restoration and prediction examples |
+| [05. Learned, unrolled and equilibrium reconstruction](code/notebooks/05_learned_unrolled_deq_reconstruction.ipynb) | None | Held-out reconstruction metrics and solver traces |
+| [06. VAE, GAN, diffusion and flow matching](code/notebooks/06_vae_gan_diffusion_flow_matching.ipynb) | None | Generated samples, downstream evaluation and paired translation Test |
+| [07. 3D and 4D generative reconstruction](code/notebooks/07_3d_4d_generative_reconstruction.ipynb) | None | Held-out geometry, temporal and uncertainty evidence |
+| [08. Adaptive acquisition and reliability](code/notebooks/08_adaptive_acquisition_reconstruction_reliability.ipynb) | None | Offline acquisition-policy and reliability comparisons |
+
+### Training metrics in held-out reports
+
+Notebooks 04–07 read the model histories for their comparable held-out measurements. The sample-generation reports use fresh draws with a separately labelled condition. The unrolled and equilibrium methods also score the held-out cases with the same acquisition protocol as Validation, including a reserved acquired subset for SSDU. The completion report uses the same case reduction and sampling rule as Validation. Fresh generation draws have no paired reconstruction target.
