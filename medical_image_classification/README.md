@@ -70,6 +70,8 @@ Data are acquired through the official MedMNIST downloader under `/content/medic
 
 Notebooks 02–04 consume the 01 task manifest; 04 also consumes the unweighted compact CNN checkpoint from 02. Notebook 05 reads the four Validation prediction tables, manifest and Train prior and restores all fitted models. Each fitted model and its prediction table share a fit identifier; both hybrid heads additionally record the compact CNN fit used for feature extraction. A changed fit requires regeneration of its dependent predictions or hybrid heads before final evaluation. The assigned development rows are used consistently across all stages. Models and predictions from an earlier cohort must be regenerated. Stage-specific CSV/PNG outputs are written to `output/`. The stage ZIP includes current evidence files, not weights; retain both the output tables and local checkpoints across runtime resets. Reacquire data or rerun the producing stage when a required file is missing. Do not reselect models after inspecting Test.
 
+For resumable training with a custom loss, pass a stable `loss_id` to `fit_classifier`, such as `"focal-gamma-2-v1"`. Update it whenever the objective's implementation or settings change. A custom optimizer is checked against the ordered parameters and settings of each group. Earlier exploratory checkpoints with a custom loss or optimizer require their producing revision to resume. The published recipes retain their checkpoint format and identity.
+
 ## 5. Files and Saved Outputs
 
 | Location | Contents |

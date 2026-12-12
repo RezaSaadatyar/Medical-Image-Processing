@@ -81,11 +81,12 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint,
               *, cnn_fit_id=None, options=None, run_settings=None,
               architecture=None, dataset_signature=None, output_dir=None,
               preview=None, loss=None, optimizer=None, preview_first_epoch_only=False,
-              preview_endpoints=False):
+              preview_endpoints=False, loss_id=None):
     """Adapt the shared Trainer to the fixed PathMNIST contract.
 
     Custom objectives/optimizers and scientific changes must be exploratory.
     Resume requires an existing compatible latest file for the selected candidate.
+    Use a stable loss_id for a custom loss when saving resumable state.
     """
     options = options or TrainingOptions(save_resume=False, preview=False)
     options.validate()
@@ -96,6 +97,9 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint,
     if options.benchmark and (run_settings != SETTINGS[name] or architecture is not None
                               or loss is not None or optimizer is not None):
         raise ValueError("Custom scientific settings require an exploratory run.")
+    if loss is not None and options.save_resume and (
+            not isinstance(loss_id, str) or not loss_id.strip()):
+        raise ValueError("Set a stable loss_id for the custom objective before saving resumable state.")
     model.to(device)
     weights = None
     if name == "small_cnn_weighted" and loss is None:
@@ -124,17 +128,28 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint,
     if latest is not None and not dataset_signature:
         raise ValueError("Provide a dataset/split signature for resume.")
     # Epoch budget may be extended in exploratory mode. Other settings remain fixed.
-    signature = experiment_signature({
+    configuration = {
         "recipe": {k: v for k,v in cfg.items() if k != "epochs"},
         "run_settings": {k: v for k,v in run_settings.items() if k != "epochs"},
         "architecture": architecture, "dataset": dataset_signature,
         "cnn_fit_id": cnn_fit_id, "benchmark": options.benchmark,
-        "loss": repr(criterion),
+        "loss": loss_id if loss is not None and loss_id is not None else repr(criterion),
         "optimizer_defaults": {k: str(v) for k,v in optimiser.defaults.items()},
         "weights": None if weights is None else weights.detach().cpu().tolist(),
         "train_count": len(train_loader.dataset), "val_count": len(val_loader.dataset),
         "batch": train_loader.batch_size,
-    })
+    }
+    if optimizer is not None:
+        parameter_names = {id(param): name for name, param in model.named_parameters()}
+        if any(id(param) not in parameter_names
+               for group in optimiser.param_groups for param in group["params"]):
+            raise ValueError("The classifier optimizer must use parameters from the classifier model.")
+        configuration["optimizer_groups"] = [
+            {"parameters": [parameter_names[id(param)] for param in group["params"]],
+             "options": {key: str(value) for key, value in group.items() if key != "params"}}
+            for group in optimiser.param_groups
+        ]
+    signature = experiment_signature(configuration)
     resume = options.resume_training
     trainer = Trainer(model=model, loss=criterion, optimizer=optimiser,
         metrics=selected_metrics, callbacks=callbacks, device=device,
@@ -143,7 +158,7 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint,
         gradient_clip=options.gradient_clip, mixed_precision=options.mixed_precision,
         resume_checkpoint=latest, resume_training=resume, resume_from=source,
         checkpoint_every=options.checkpoint_every, checkpoint_keep=options.checkpoint_keep,
-        experiment_id=signature)
+        experiment_id=signature, loss_identity=loss_id if loss is not None else None)
     print(f"Fitting {name} (resume={resume})")
     history = trainer.fit(train_loader, val_loader, epochs=run_settings["epochs"])
     history.insert(0, "model", name)
@@ -167,7 +182,7 @@ def fit_classifier(name, model, training_data, validation_data, *, device, outpu
                    checkpoint_dir, dataset_signature, options, settings=None,
                    architecture=None, loss="cross_entropy", optimizer="adamw",
                    feature_data=None, cnn_fit_id=None, preview_columns=4,
-                   preview_figsize=(12, 6), title=None):
+                   preview_figsize=(12, 6), title=None, loss_id=None):
     """Fit one image model or feature head and return its history and Validation results."""
     from data_loader import class_names, make_loader
     from python_modules.core.classification_reporting import classification_preview, fixed_sample_indices
@@ -211,7 +226,7 @@ def fit_classifier(name, model, training_data, validation_data, *, device, outpu
         name, model, train_loader, val_loader, device, checkpoint_dir / f"{name}.pt",
         options=options, run_settings=settings, architecture=architecture,
         dataset_signature=dataset_signature, output_dir=output_dir, cnn_fit_id=cnn_fit_id,
-        loss=loss, optimizer=optimizer, preview=preview, preview_endpoints=True)
+        loss=loss, optimizer=optimizer, preview=preview, preview_endpoints=True, loss_id=loss_id)
     return history, reconcile(predictions, val_labels, "val")
 
 
@@ -219,7 +234,7 @@ def run_image_experiment(name, model_factory, training_data, validation_data, *,
                          device, output_dir, checkpoint_dir, dataset_signature, options,
                          settings=None, model_options=None, loss_factory=None,
                          optimizer_factory=None, title=None, report_prefix=None,
-                         history_plot=None, prediction_plot=None, resume_from=None):
+                         history_plot=None, prediction_plot=None, resume_from=None, loss_id=None):
     """Run one image classifier and report its first epoch and selected checkpoint."""
     from data_loader import class_names, make_loader
     from python_modules.core.classification_reporting import (
@@ -257,7 +272,7 @@ def run_image_experiment(name, model_factory, training_data, validation_data, *,
         dataset_signature=dataset_signature, output_dir=output_dir, preview=preview,
         loss=loss_factory() if loss_factory else None,
         optimizer=optimizer_factory(model.parameters()) if optimizer_factory else None,
-        preview_first_epoch_only=True)
+        preview_first_epoch_only=True, loss_id=loss_id)
     predictions = reconcile(predictions, val_labels, "val")
     epoch = history.attrs["selected_epoch"]
     report_classification_fit(

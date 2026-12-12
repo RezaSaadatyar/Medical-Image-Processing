@@ -12,6 +12,24 @@ from types import SimpleNamespace
 
 
 class ComponentTests(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec("torch"), "PyTorch is unavailable")
+    def test_custom_loss_resume_identity(self):
+        import torch
+        from python_modules.core.trainer import Trainer
+
+        def signature(loss_id):
+            model = torch.nn.Linear(2, 2)
+
+            def loss(logits, labels):
+                return torch.nn.functional.cross_entropy(logits, labels)
+
+            trainer = Trainer(model=model, loss=loss, optimizer=torch.optim.AdamW(model.parameters()),
+                              metrics={}, loss_identity=loss_id)
+            return trainer._signature()
+
+        self.assertEqual(signature("cross-entropy-v1"), signature("cross-entropy-v1"))
+        self.assertNotEqual(signature("cross-entropy-v1"), signature("cross-entropy-v2"))
+
     def test_metric_subset_and_aggregation(self):
         metrics = classification_metrics(3, ["accuracy", "macro_f1"])
         y = np.array([0, 1, 2, 2])
