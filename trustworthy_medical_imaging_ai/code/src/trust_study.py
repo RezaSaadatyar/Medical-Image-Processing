@@ -176,7 +176,7 @@ def legacy_images(split, root, *, foreign=False, seed=731):
 # ======================== 02. Task Metrics and Statistics =====================
 def _labels(p, y):
     p, y = np.asarray(p, dtype=float), np.asarray(y)
-    if (p.ndim != 2 or p.shape[1] < 2 or len(y) == 0 or y.ndim != 1
+    if (p.ndim != 2 or p.shape[1] < 2 or y.ndim != 1 or y.size == 0
             or len(y) != len(p) or not np.issubdtype(y.dtype, np.integer)
             or np.any((y < 0)|(y >= p.shape[1])) or not np.isfinite(p).all()
             or np.any((p < 0)|(p > 1)) or not np.allclose(p.sum(1), 1)):
@@ -362,10 +362,12 @@ def finite_quantile(scores_,alpha):
 def class_nonconformity(p,method='lac',lam=.01,kreg=1):
     """Deterministic inclusive cumulative APS/RAPS; fixed class-index ties."""
     p=np.asarray(p,float)
-    _labels(p,np.zeros(len(p),dtype=int))
+    if p.ndim != 2:
+        raise ValueError('Expected a case-by-class probability matrix')
+    _labels(p,np.zeros(p.shape[0],dtype=int))
     if method=='lac':
         return 1-p
-    if method not in ('aps','raps') or lam<0 or kreg<0:
+    if method not in ('aps','raps') or not np.isfinite([lam, kreg]).all() or lam<0 or kreg<0:
         raise ValueError('Unknown conformal score or invalid regularisation')
     order=np.argsort(-p,axis=1,kind='stable')
     v=np.take_along_axis(p,order,axis=1).cumsum(1)
@@ -377,7 +379,8 @@ def class_nonconformity(p,method='lac',lam=.01,kreg=1):
 
 def conformal_set(p_cal,y_cal,p_test,alpha=.1,method='lac',**kwargs):
     p_cal,y_cal=_labels(p_cal,y_cal)
-    if p_cal.shape[1]!=np.asarray(p_test).shape[1]:
+    p_test = np.asarray(p_test, dtype=float)
+    if p_test.ndim != 2 or p_cal.shape[1] != p_test.shape[1]:
         raise ValueError('Class order/width mismatch')
     s=class_nonconformity(p_cal,method,**kwargs)[np.arange(len(y_cal)),y_cal]
     q=finite_quantile(s,alpha)
@@ -385,28 +388,42 @@ def conformal_set(p_cal,y_cal,p_test,alpha=.1,method='lac',**kwargs):
 
 
 def set_metrics(sets,y):
-    sets=np.asarray(sets,bool); y=np.asarray(y)
-    if sets.ndim!=2 or len(sets)!=len(y) or not len(y) or not np.isin(y,np.arange(sets.shape[1])).all():
+    sets, y = np.asarray(sets), np.asarray(y)
+    if (sets.ndim != 2 or sets.shape[1] < 2 or y.ndim != 1 or y.size == 0
+            or len(sets) != len(y) or not np.issubdtype(y.dtype, np.integer)
+            or np.any((y < 0) | (y >= sets.shape[1]))
+            or not np.isin(sets, [0, 1]).all()):
         raise ValueError('Invalid set/label alignment')
+    sets = sets.astype(bool, copy=False)
     size=sets.sum(1); hit=sets[np.arange(len(y)),y]
     return dict(n=len(y),coverage=hit.mean(),mean_size=size.mean(),
                 empty=(size==0).mean(),full=(size==sets.shape[1]).mean(),
                 singleton_accuracy=hit[size==1].mean() if (size==1).any() else np.nan)
 
 
+def _interval_inputs(lo, hi, y, alpha, *, allow_unbounded=False):
+    lo, hi, y = map(lambda x: np.asarray(x, dtype=float), (lo, hi, y))
+    if (y.ndim != 1 or y.size == 0 or lo.shape != y.shape or hi.shape != y.shape
+            or not 0 < alpha < 1 or not np.isfinite(y).all()):
+        raise ValueError('Expected aligned intervals, finite references and alpha in (0,1)')
+    if allow_unbounded:
+        bounds_valid = (~np.isnan(lo) & ~np.isposinf(lo) & ~np.isnan(hi) & ~np.isneginf(hi)).all()
+    else:
+        bounds_valid = np.isfinite(lo).all() and np.isfinite(hi).all()
+    if not bounds_valid or np.any(lo > hi):
+        raise ValueError('Invalid interval bounds')
+    return lo, hi, y
+
+
 def interval_calibrate(lo,hi,y,alpha=.1):
-    lo,hi,y=map(lambda x:np.asarray(x,float),(lo,hi,y))
-    if lo.shape!=hi.shape or lo.shape!=y.shape or np.any(lo>hi):
-        raise ValueError('Crossing quantiles or invalid shapes')
+    lo, hi, y = _interval_inputs(lo, hi, y, alpha)
     # Nonnegative CQR scores yield expansion only, conservative relative to CQR.
     s=np.maximum.reduce([lo-y,y-hi,np.zeros_like(y)])
     return finite_quantile(s,alpha),s
 
 
 def interval_metrics(lo,hi,y,alpha=.1):
-    lo,hi,y=map(np.asarray,(lo,hi,y))
-    if lo.shape!=hi.shape or lo.shape!=y.shape or np.any(lo>hi):
-        raise ValueError('Invalid interval bounds')
+    lo, hi, y = _interval_inputs(lo, hi, y, alpha, allow_unbounded=True)
     width=hi-lo
     penalty=np.where(y<lo,lo-y,0)+np.where(y>hi,y-hi,0)
     return dict(coverage=np.mean((lo<=y)&(y<=hi)),width=width.mean(),
@@ -525,6 +542,13 @@ def combine_evidence(folder,revision,reference_id=None):
             not table.schema.eq('mip12.evidence.v1').all() or
             not table.stage.eq(stage).all() or table.model_revision.isna().any()):
             raise ValueError(f'Incompatible evidence: {path}; inspect provenance')
+        try:
+            values = pd.to_numeric(table.value, errors='raise')
+        except ValueError as exc:
+            raise ValueError(f'Non-numeric evidence: {path}') from exc
+        expected_status = np.where(np.isfinite(values), 'observed_synthetic', 'undefined_or_unbounded')
+        if not table.status.eq(expected_status).all():
+            raise ValueError(f'Evidence status disagrees with its recorded values: {path}')
         if not table.model_revision.eq(str(revision)).all():
             table = table.assign(status='review_required',
                                  limitation=table.limitation.astype(str) + '; different code revision; review before comparison')

@@ -120,10 +120,13 @@ settings.update(
   attribution, or deterministic fidelity procedures.
 - Test metric selection preserves any columns required by scientific evidence.
   Conformal coverage/size, reliability, OOD, attribution, repeatability and
-  physical fidelity retain their task-specific definitions. Configuration
+  physical fidelity retain their task-specific definitions. Conformal scoring
+  checks the class and interval inputs and preserves legitimately unbounded
+  prediction intervals. Configuration
   is saved alongside each stage's provenance. The integrated evidence now
   checks actual shared-reference identity as well as code revision; old or
-  mismatched shared-reference evidence requires review. Independent tasks
+  mismatched shared-reference evidence requires review. It rejects summaries
+  that claim an observation for a missing or non-finite value. Independent tasks
   are not combined into a universal trust score.
 
 Regenerate stages 01–06 under one pinned revision and configuration. All
