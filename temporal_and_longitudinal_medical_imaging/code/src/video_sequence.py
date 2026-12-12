@@ -255,6 +255,9 @@ def procedure_metrics(table,n_classes=3):
 
 # ======================== 04. Train and Select Models ========================
 def fit_phase(data,kind,causal,device,checkpoint,epochs=4,n_classes=3,seed=63,*,options=None,output_dir=None):
+    from temporal_core import require_development_groups
+
+    require_development_groups(zip(data["procedure_id"], data["split"], strict=True), "Procedure")
     cfg=dict(options or {});seed=cfg.get("seed",seed);seed_all(seed)
     names=select_metrics(cfg,("accuracy","macro_f1","segment_f1_at_50","edit_score"),"macro_f1")
     model=VideoPhaseModel(kind,n_classes,causal,**cfg.get("model_kwargs",{})).to(device)

@@ -109,6 +109,7 @@ def pck(reference,prediction,valid,image_shape,alpha=.05):
 
 # ======================= 02. Shared Visual and Temporal Model ================
 from temporal_core import seed_all, fingerprint, file_hash, select_metrics, optimizer_for, train_task, preview_panels
+from temporal_core import require_development_groups
 from temporal_models import norm_layer
 
 class GazePhaseModel(nn.Module):
@@ -255,6 +256,7 @@ def predict_aux(model,records,split,device,mode="vision",export_features=False):
     return tuple(pd.DataFrame(part) for part in (predictions,tools,point_rows,features))
 
 def fit_aux(records,mode,device,checkpoint,n_classes=3,n_tools=1,epochs=4,seed=67,*,options=None,output_dir=None):
+    require_development_groups(((r["procedure_id"], r["split"]) for r in records), "Procedure")
     cfg=dict(options or {});seed=cfg.get("seed",seed);seed_all(seed)
     allowed=("accuracy","macro_f1","segment_f1_at_50","edit_score","tool_f1","pck_at_05_diagonal")
     names=select_metrics(cfg,allowed,"macro_f1")
@@ -278,18 +280,36 @@ def fit_aux(records,mode,device,checkpoint,n_classes=3,n_tools=1,epochs=4,seed=6
         stats["pck_at_05_diagonal"]=float(points.pck_at_05_diagonal.mean()) if not points.empty else np.nan
         return np.mean(losses),stats
     from core.training_config import preview_examples, preview_path
-    preview_selection, figure_dir = preview_examples(sum(r["split"] == "val" for r in records), cfg, output_dir)
+    validation = [r for r in records if r["split"] == "val"]
+    preview_selection, figure_dir = preview_examples(len(validation), cfg, output_dir)
+    loss_settings = cfg.get("loss_kwargs", {})
+
     def preview(m, epoch):
         for index in preview_selection:
             figure_path = preview_path(figure_dir, Path(checkpoint).stem, epoch, index=index if len(preview_selection)>1 else None)
-            row=[r for r in records if r["split"]=="val"][index];d=_get_data(row)
-            j=int(np.flatnonzero(d["valid"])[0]);x=torch.from_numpy(d["images"][None]).float().to(device)
-            v=torch.from_numpy(d["valid"][None]).to(device);m.eval()
-            with torch.no_grad():phase,_,heat,_=m(x,v)
-            ref=gaussian_heatmaps(torch.from_numpy(d["aux_xy"]).float(),torch.from_numpy(d["aux_valid"]),x.shape[-2],x.shape[-1])[j]
+            row = validation[index]
+            d = _get_data(row)
+            labelled_frames = d["valid"] & (d["phase"] >= 0)
+            aux_frames = np.flatnonzero(labelled_frames & d["aux_valid"] & np.isfinite(d["aux_xy"]).all(-1))
+            frames = np.flatnonzero(labelled_frames if labelled_frames.any() else d["valid"])
+            j = int(aux_frames[0] if len(aux_frames) else frames[0])
+            x = torch.from_numpy(d["images"][None]).float().to(device)
+            v = torch.from_numpy(d["valid"][None]).to(device)
+            m.eval()
+            with torch.no_grad():
+                phase, _, heat, _ = m(x, v)
+            panels, labels = [x[0, j, 0].cpu()], ["Validation frame"]
+            if mode != "vision" and loss_settings.get("aux_weight", 1.) > 0 and len(aux_frames):
+                reference = gaussian_heatmaps(
+                    torch.from_numpy(d["aux_xy"][j:j+1]).float(), torch.ones(1, dtype=torch.bool),
+                    x.shape[-2], x.shape[-1], sigma=loss_settings.get("sigma", 2.),
+                )[0]
+                panels.extend((reference, heat[0, j].sigmoid().cpu()))
+                labels.extend(("Reference auxiliary", "Predicted heatmap"))
             # Synthetic panels may be exported; private data only displayed, never stage-exported.
-            preview_panels([x[0,j,0].cpu(),ref.cpu(),heat[0,j].sigmoid().cpu()],["Frame","Reference auxiliary","Predicted heatmap"],
-                f"{mode} | epoch {epoch} | phase reference {d['phase'][j]}, prediction {int(phase[0,j].argmax())}",
+            label = int(d["phase"][j]) if labelled_frames[j] else "unavailable"
+            preview_panels(panels, labels,
+                f"{mode} | epoch {epoch} | phase reference {label}, prediction {int(phase[0,j].argmax())}",
                 figure_path if "path" not in row else None, figsize=cfg.get("preview_figsize"))
     identity=[dict(procedure_id=r["procedure_id"],split=r["split"],data=file_hash(r["path"]) if "path" in r else fingerprint(r["data"])) for r in records if r["split"]!="test"]
     h=train_task(model,opt,device,checkpoint,cfg,epochs=epochs,seed=seed,

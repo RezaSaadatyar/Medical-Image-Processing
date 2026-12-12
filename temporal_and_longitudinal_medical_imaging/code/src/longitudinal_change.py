@@ -122,6 +122,7 @@ def smallest_detectable_change(differences):
 
 # ======================= 03. Shared-Encoder Change Network ===================
 from temporal_core import seed_all, fingerprint, select_metrics, optimizer_for, train_task, preview_panels
+from temporal_core import require_development_groups
 from temporal_models import norm_layer
 
 class SiameseChange(nn.Module):
@@ -175,7 +176,7 @@ def predict_change(model,rows,device):
 def fit_change(rows,device,checkpoint,epochs=5,seed=66,*,options=None,output_dir=None):
     cfg=dict(options or {});seed=cfg.get("seed",seed);seed_all(seed)
     train=[r for r in rows if r["split"]=="train"];val=[r for r in rows if r["split"]=="val"]
-    if not train or not val:raise ValueError("Missing development pairs.")
+    require_development_groups(((r["subject_id"], r["split"]) for r in rows), "Subject")
     dim=train[0]["first"].ndim
     model=SiameseChange(dim,**cfg.get("model_kwargs",{})).to(device)
     opt=optimizer_for(model,cfg,1e-3)

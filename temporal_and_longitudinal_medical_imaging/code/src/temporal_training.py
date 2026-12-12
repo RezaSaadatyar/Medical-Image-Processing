@@ -12,6 +12,7 @@ from temporal_config import EPOCHS,LR,protocol,seed_everything
 from temporal_data import loader
 from temporal_models import build_model
 from temporal_core import seed_all, select_metrics, optimizer_for, train_task, file_hash, preview_panels
+from temporal_core import require_development_groups
 from temporal_metrics import metrics
 
 # ====================== 01. Matched Prediction Records =======================
@@ -33,6 +34,10 @@ def mean_prediction(mean,rows,condition="clean"):
 
 # =============== 02. Fit on Training and Select on Validation ================
 def fit_model(name,cache,train_rows,val_rows,device,*,options=None):
+    if any(row["split"] != "train" for row in train_rows) or any(row["split"] != "val" for row in val_rows):
+        raise ValueError("Expected the declared Training and Validation partitions.")
+    require_development_groups(((row["patient_id"], row["split"]) for row in (*train_rows, *val_rows)),
+                               "Patient")
     cfg=dict(options or {});seed=cfg.get("seed",17);seed_all(seed)
     names=select_metrics(cfg,("mae_pp","rmse_pp","bias_pp","r2"),"mae_pp")
     model=build_model(name,**cfg.get("model_kwargs",{})).to(device)

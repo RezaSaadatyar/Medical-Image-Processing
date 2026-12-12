@@ -51,6 +51,19 @@ def collect_results(results, order, label="model"):
     return [results[key] for key in order]
 
 
+def require_development_groups(assignments, group_label):
+    """Allow repeated observations of a group within one partition only."""
+    partitions = {}
+    for group, split in assignments:
+        if split not in {"train", "val", "test"}:
+            raise ValueError(f"Unknown partition for {group_label} {group!r}: {split!r}.")
+        if group in partitions and partitions[group] != split:
+            raise ValueError(f"{group_label} {group!r} occurs in multiple partitions.")
+        partitions[group] = split
+    if not {"train", "val"}.issubset(partitions.values()):
+        raise ValueError("Training and Validation must both contain observations.")
+
+
 def seed_all(seed):
     random.seed(seed);np.random.seed(seed);torch.manual_seed(seed)
     if torch.cuda.is_available():torch.cuda.manual_seed_all(seed)

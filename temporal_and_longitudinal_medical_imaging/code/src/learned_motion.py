@@ -5,6 +5,7 @@ import pandas as pd
 import torch
 from torch import nn
 from temporal_core import seed_all, fingerprint, select_metrics, optimizer_for, train_task, preview_panels
+from temporal_core import require_development_groups
 from temporal_models import norm_layer
 from pathlib import Path
 from motion import known_pair, field_metrics, motion_method_evidence, prepare_motion_cases
@@ -32,6 +33,8 @@ def fit_motion(device, checkpoint, epochs=5, *, options=None, output_dir=None, d
     """Independent generator seeds; known transformations remain a limited domain."""
     cfg=dict(options or {});seed=cfg.get("seed",62);seed_all(seed)
     train, val = development if development is not None else (pairs(range(100, 112)), pairs(range(200, 204)))
+    require_development_groups(((row[1], split) for split, rows in (("train", train), ("val", val))
+                                for row in rows), "Motion seed")
     model=DenseFlowCNN(**cfg.get("model_kwargs",{})).to(device)
     opt=optimizer_for(model,cfg,.002)
     def tensors(row):
