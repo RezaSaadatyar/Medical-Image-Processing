@@ -16,8 +16,17 @@ from python_modules.metrics.classification import classification_metrics
 
 
 def fit_classical_candidate(name, training_data, validation_data, *,
-                            checkpoint_dir, metrics, resume=False):
-    """Return aligned predictions, runtime and the selected Validation metrics."""
+                            checkpoint_dir, metrics, resume=False,
+                            estimator_options=None, benchmark=True):
+    """Return aligned predictions, runtime and selected Validation metrics.
+
+    estimator_options maps native estimator parameter names to values.
+    Non-default options belong to a separate exploratory checkpoint directory.
+    Batch estimators support completed-fit reuse, not epoch continuation.
+    """
+    estimator_options = dict(estimator_options or {})
+    if benchmark and estimator_options:
+        raise ValueError("Use exploratory mode for non-default estimator options.")
     train_features, train_labels = training_data
     val_features, val_labels = validation_data
     print(f"Fitting or restoring {name} ...", flush=True)
@@ -26,11 +35,13 @@ def fit_classical_candidate(name, training_data, validation_data, *,
     signature = joblib.hash((name, train_features, train_labels, CLASSICAL_SETTINGS,
                              SPLIT_POLICY, SEED, version("scikit-learn"),
                              version("xgboost"), "classical-v1"))
+    if estimator_options:
+        signature = joblib.hash((signature, estimator_options))
     if name == "hog_colour_logistic":
-        fit = lambda: fit_classical(train_features, train_labels, checkpoint)
+        fit = lambda: fit_classical(train_features, train_labels, checkpoint, estimator_options=estimator_options)
         restore = restore_classical
     else:
-        fit = lambda: fit_extended(name, train_features, train_labels, checkpoint)
+        fit = lambda: fit_extended(name, train_features, train_labels, checkpoint, estimator_options=estimator_options)
         restore = lambda path: restore_extended(name, path)
     model = fit_or_restore_estimator(checkpoint=checkpoint, signature=signature,
                                      fit=fit, restore=restore, resume=resume)

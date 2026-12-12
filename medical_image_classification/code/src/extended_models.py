@@ -134,8 +134,11 @@ def build_classical(name):
     raise ValueError(f"Unknown classical model: {name}")
 
 
-def fit_extended(name, x, y, checkpoint):
+def fit_extended(name, x, y, checkpoint, *, estimator_options=None):
+    """Fit one classical estimator with optional native parameter overrides."""
     model = build_classical(name)
+    if estimator_options:
+        model.set_params(**estimator_options)
     model.fit(x, y)
     classical_logits(model, x[:1])
     model.fit_id = uuid4().hex

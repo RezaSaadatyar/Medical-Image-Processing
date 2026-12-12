@@ -33,6 +33,19 @@ class TrainingOptions:
     checkpoint_every: int = 1
     checkpoint_keep: int = 1
     benchmark: bool = True
+    verbose: int = 1
+    display_every: int = 1
+    display_first_epoch: bool = True
+    display_last_epoch: bool = True
+    progress_bar: bool = False
+    batch_display_every: int = 0
+    preview_intermediate: bool = False
+    early_monitor: str | None = None
+    early_mode: str | None = None
+    early_min_delta: float = 0.0
+    lr_monitor: str = "val_loss"
+    lr_mode: str = "min"
+    min_lr: float = 0.0
 
     @classmethod
     def from_callbacks(cls, callbacks, **settings):
@@ -50,6 +63,8 @@ class TrainingOptions:
         return cls(**{field: name in selected for name, field in fields.items()}, **settings)
 
     def validate(self):
+        if self.verbose not in (0, 1, 2) or self.display_every < 1 or self.batch_display_every < 0:
+            raise ValueError("Invalid reporting settings.")
         if self.resume_from is not None and not self.resume_training:
             raise ValueError("Enable resume_training to load resume_from.")
         if self.checkpoint_dir is not None and not self.save_resume:

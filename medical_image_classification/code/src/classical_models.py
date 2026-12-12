@@ -38,11 +38,14 @@ def describe_source(source, corruption=None):
     return result
 
 # ======================= 02. Train-Only Logistic Model =======================
-def fit_classical(features, labels, checkpoint):
+def fit_classical(features, labels, checkpoint, *, estimator_options=None):
+    """Fit the HOG/colour pipeline with optional native estimator overrides."""
     model = make_pipeline(StandardScaler(), SGDClassifier(
         loss="log_loss", alpha=CLASSICAL_SETTINGS["alpha"],
         max_iter=CLASSICAL_SETTINGS["max_iter"], tol=CLASSICAL_SETTINGS["tol"],
         random_state=SEED, early_stopping=False, n_jobs=classical_workers()))
+    if estimator_options:
+        model.set_params(**estimator_options)
     model.fit(features, labels)
     if not np.array_equal(model.classes_, np.arange(N_CLASSES)):
         raise ValueError("Training classes do not match the official label order.")

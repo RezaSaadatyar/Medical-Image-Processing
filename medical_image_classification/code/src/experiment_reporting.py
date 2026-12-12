@@ -23,9 +23,9 @@ METRIC_LABELS = {
 }
 
 
-def plot_training_history(history, *, columns=2, figsize=(10, 13), title=None, path):
+def plot_training_history(history, *, columns=2, figsize=(10, 13), title=None, path, **plot_options):
     """Plot every recorded Train and Validation metric with a shared Epoch label."""
-    return save_history_plot(history, path, title, columns=columns, figsize=figsize,
+    return save_history_plot(history, path, title, columns=columns, figsize=figsize, **plot_options,
                              metric_labels=METRIC_LABELS, shared_labels=True)
 
 

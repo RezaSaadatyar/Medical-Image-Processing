@@ -24,7 +24,9 @@ class Trainer:
                  batch_adapter=None, train_mode=None, gradient_clip=None,
                  mixed_precision=False, verbose=True, evaluation_loss=None,
                  resume_checkpoint=None, resume_training=False, checkpoint_every=1,
-                 experiment_id=None, checkpoint_keep=1, resume_from=None, loss_identity=None):
+                 experiment_id=None, checkpoint_keep=1, resume_from=None, loss_identity=None,
+                 display_every=1, display_first_epoch=True, display_last_epoch=True,
+                 progress_bar=False, batch_display_every=0):
         self.model, self.loss, self.optimizer = model.to(device), loss, optimizer
         self.evaluation_loss = evaluation_loss if evaluation_loss is not None else loss
         self.loss_identity = loss_identity
@@ -37,7 +39,10 @@ class Trainer:
         self.train_mode = train_mode
         if gradient_clip is not None and gradient_clip <= 0:
             raise ValueError("gradient_clip must be positive.")
-        self.gradient_clip, self.verbose = gradient_clip, verbose
+        self.gradient_clip = gradient_clip
+        self._reporting_options(verbose, display_every, display_first_epoch,
+                                display_last_epoch, progress_bar, batch_display_every)
+        self.report_epoch = bool(self.verbose)
         self.amp = bool(mixed_precision and self.device.type == "cuda")
         self.scaler = torch.amp.GradScaler("cuda", enabled=self.amp)
         self.history, self.stop_training, self.global_step = [], False, 0
@@ -53,6 +58,24 @@ class Trainer:
         if self.resume_checkpoint is not None and not experiment_id:
             raise ValueError("A stable experiment_id is required for training checkpoints.")
         self.experiment_id = experiment_id
+
+    def _reporting_options(self, verbose, display_every, display_first_epoch,
+                           display_last_epoch, progress_bar, batch_display_every):
+        """Set reporting controls independently of numerical history."""
+        if verbose not in (0, 1, 2) or not isinstance(display_every, int) or display_every < 1:
+            raise ValueError("verbose must be 0, 1 or 2; display_every must be positive.")
+        if not isinstance(batch_display_every, int) or batch_display_every < 0:
+            raise ValueError("batch_display_every must be a nonnegative integer.")
+        self.verbose, self.display_every = verbose, display_every
+        self.display_first_epoch, self.display_last_epoch = display_first_epoch, display_last_epoch
+        self.progress_bar, self.batch_display_every = progress_bar, batch_display_every
+
+    def _report_row(self, row, epochs):
+        print(f"Epoch {row['epoch']}/{epochs} | {row['elapsed_seconds']:.1f}s | LR {row['lr']:.3g}")
+        for prefix, label in (("train_", "Train"), ("val_", "Valid")):
+            values = {k.removeprefix(prefix): v for k, v in row.items() if k.startswith(prefix)}
+            if values:
+                print(f"  {label}: " + " | ".join(f"{k}={v:.4f}" for k, v in values.items()))
 
     def _signature(self):
         loss = self.loss_identity if self.loss_identity is not None else repr(self.loss)
@@ -87,7 +110,11 @@ class Trainer:
             self.model.eval()
         total, seen, labels, logits = 0.0, 0.0, [], []
         with torch.set_grad_enabled(training):
-            for batch in loader:
+            batches = loader
+            if self.verbose and self.progress_bar and getattr(self, "_inside_fit", False):
+                from tqdm.auto import tqdm
+                batches = tqdm(loader, desc="Train" if training else "Validation", leave=False)
+            for index, batch in enumerate(batches, start=1):
                 x, y = self.batch_adapter(batch)
                 x, y = x.to(self.device), y.to(self.device)
                 if training:
@@ -110,6 +137,9 @@ class Trainer:
                     raise ValueError("Loss denominator must be finite and positive.")
                 total += objective.item() * denominator
                 seen += denominator
+                if (self.verbose and self.batch_display_every and getattr(self, "_inside_fit", False)
+                        and index % self.batch_display_every == 0):
+                    print(f"  {'Train' if training else 'Valid'} batch {index}: loss={objective.item():.4f}")
                 if self.metrics:
                     labels.append(y.detach().cpu().numpy())
                     logits.append(z.detach().float().cpu().numpy())
@@ -121,8 +151,24 @@ class Trainer:
             result.update({name: float(fn(ys, zs)) for name, fn in self.metrics.items()})
         return result
 
-    def fit(self, train_loader, val_loader=None, *, epochs: int):
-        """Return a DataFrame with dynamic train_ and val_ columns."""
+    def fit(self, train_loader, val_loader=None, *, epochs: int, verbose=None,
+            display_every=None, display_first_epoch=None, display_last_epoch=None,
+            progress_bar=None, batch_display_every=None):
+        """Return all epoch metrics; reporting controls do not change training.
+
+        epochs is the total target epoch on resume. verbose=0 suppresses
+        Trainer logging; 1 reports selected epochs; 2 adds a final summary.
+        display_every controls printed metrics, not metric calculation.
+        progress_bar enables tqdm; batch_display_every logs batch loss only.
+        """
+        self._reporting_options(
+            self.verbose if verbose is None else verbose,
+            self.display_every if display_every is None else display_every,
+            self.display_first_epoch if display_first_epoch is None else display_first_epoch,
+            self.display_last_epoch if display_last_epoch is None else display_last_epoch,
+            self.progress_bar if progress_bar is None else progress_bar,
+            self.batch_display_every if batch_display_every is None else batch_display_every,
+        )
         if epochs < 1:
             raise ValueError("epochs must be positive.")
         self.history, self.stop_training, self.global_step = [], False, 0
@@ -166,20 +212,27 @@ class Trainer:
             if self.stop_training:
                 break
             started = perf_counter()
-            train = self._epoch(train_loader, True)
-            val = self._epoch(val_loader, False) if val_loader is not None else {}
+            self._inside_fit = True
+            try:
+                train = self._epoch(train_loader, True)
+                val = self._epoch(val_loader, False) if val_loader is not None else {}
+            finally:
+                self._inside_fit = False
             row = {"epoch": epoch, "lr": float(self.optimizer.param_groups[0]["lr"]),
                    "elapsed_seconds": perf_counter() - started}
             row.update({"train_" + k: v for k, v in train.items()})
             row.update({"val_" + k: v for k, v in val.items()})
             self.history.append(row)
-            if self.verbose:
-                print(f"Epoch {epoch}/{epochs} | {row['elapsed_seconds']:.1f}s | LR {row['lr']:.3g}")
-                print("  Train: " + " | ".join(f"{k}={v:.4f}" for k, v in train.items()))
-                if val:
-                    print("  Valid: " + " | ".join(f"{k}={v:.4f}" for k, v in val.items()))
+            self.report_epoch = bool(self.verbose) and (
+                epoch % self.display_every == 0
+                or (self.display_first_epoch and epoch == start)
+                or (self.display_last_epoch and epoch == epochs))
+            if self.report_epoch:
+                self._report_row(row, epochs)
             for callback in self.callbacks:
                 callback.on_epoch_end(self, row)
+            if self.verbose and self.display_last_epoch and self.stop_training and not self.report_epoch:
+                self._report_row(row, epochs)
             if self.resume_checkpoint is not None and (epoch % self.checkpoint_every == 0
                     or epoch == epochs or self.stop_training):
                 self._save_latest(epoch, loaders, signature)
@@ -187,6 +240,9 @@ class Trainer:
                 break
         for callback in self.callbacks:
             callback.on_fit_end(self)
+        if self.verbose == 2 and self.history:
+            print(f"Completed through epoch {self.history[-1]['epoch']}; "
+                  f"{len(self.history)} recorded epochs.")
         return pd.DataFrame(self.history)
 
     def evaluate(self, loader):

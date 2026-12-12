@@ -65,7 +65,7 @@ class ModelCheckpoint(_Monitor):
                 tmp = path.with_suffix(path.suffix + ".tmp")
                 torch.save(self.state, tmp)
                 tmp.replace(path)
-            if trainer.verbose:
+            if trainer.verbose and getattr(trainer, "report_epoch", True):
                 print(f"  Best checkpoint: {self.monitor}={self.best:.5f} (epoch {self.best_epoch})")
 
     def configuration(self):
@@ -152,13 +152,14 @@ class CSVLogger(Callback):
 class PredictionVisualizer(Callback):
     """Show fixed development samples during training."""
     def __init__(self, preview, every_n_epochs=1, *, first_epoch_only=False, last_epoch=None,
-                 after_epoch_callbacks=False):
+                 after_epoch_callbacks=False, include_intermediate=False):
         if every_n_epochs < 1:
             raise ValueError("every_n_epochs must be positive.")
         self.preview, self.interval = preview, every_n_epochs
         self.first_epoch_only = first_epoch_only
         self.last_epoch = last_epoch
         self.after_epoch_callbacks = after_epoch_callbacks
+        self.include_intermediate = include_intermediate
 
     # The display mode does not change the state needed to resume training.
     def configuration(self): return {"interval": self.interval}
@@ -183,7 +184,8 @@ class PredictionVisualizer(Callback):
     def _show_epoch(self, trainer, logs):
         epoch = logs["epoch"]
         if self.last_epoch is not None:
-            show = epoch == 1 or epoch == self.last_epoch or trainer.stop_training
+            show = (epoch == 1 or epoch == self.last_epoch or trainer.stop_training
+                    or (self.include_intermediate and epoch % self.interval == 0))
         else:
             show = epoch == 1 or (not self.first_epoch_only and epoch % self.interval == 0)
         if show:

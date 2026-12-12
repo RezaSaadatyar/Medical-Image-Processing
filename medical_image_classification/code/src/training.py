@@ -65,16 +65,19 @@ def make_callbacks(options, name, output_dir, preview=None, *, preview_first_epo
     if best is not None:
         callbacks.append(best)
     if options.early_stopping:
-        callbacks.append(EarlyStopping(options.monitor, options.monitor_mode, patience=options.patience))
+        callbacks.append(EarlyStopping(options.early_monitor or options.monitor,
+                         options.early_mode or options.monitor_mode,
+                         patience=options.patience, min_delta=options.early_min_delta))
     if options.lr_scheduler:
-        callbacks.append(ReduceLROnPlateau("val_loss", mode="min",
-                         factor=options.lr_factor, patience=options.lr_patience))
+        callbacks.append(ReduceLROnPlateau(options.lr_monitor, mode=options.lr_mode,
+                         factor=options.lr_factor, patience=options.lr_patience,
+                         **({"min_lr": options.min_lr} if options.min_lr else {})))
     if options.csv_logger and output_dir is not None:
         callbacks.append(CSVLogger(output_dir / f"{name}_epoch_log.csv"))
     if options.preview and preview is not None:
         callbacks.append(PredictionVisualizer(
             preview, options.preview_every, first_epoch_only=preview_first_epoch_only,
-            last_epoch=preview_last_epoch))
+            last_epoch=preview_last_epoch, include_intermediate=options.preview_intermediate))
     return callbacks, best
 
 
@@ -159,8 +162,12 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint,
         gradient_clip=options.gradient_clip, mixed_precision=options.mixed_precision,
         resume_checkpoint=latest, resume_training=resume, resume_from=source,
         checkpoint_every=options.checkpoint_every, checkpoint_keep=options.checkpoint_keep,
-        experiment_id=signature, loss_identity=loss_id if loss is not None else None)
-    print(f"Fitting {name} (resume={resume})")
+        experiment_id=signature, loss_identity=loss_id if loss is not None else None,
+        verbose=options.verbose, display_every=options.display_every,
+        display_first_epoch=options.display_first_epoch, display_last_epoch=options.display_last_epoch,
+        progress_bar=options.progress_bar, batch_display_every=options.batch_display_every)
+    if options.verbose:
+        print(f"Fitting {name} (resume={resume})")
     history = trainer.fit(train_loader, val_loader, epochs=run_settings["epochs"])
     history.insert(0, "model", name)
     for metric in selected_metrics:
@@ -168,13 +175,14 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint,
     if not options.benchmark:
         cfg = {**cfg, "exploratory_configuration": {
             "run_settings": run_settings, "architecture": architecture, "options": asdict(options),
-            "signature": signature}}
+            "signature": signature, "effective_configuration": configuration}}
     best_epoch = best.best_epoch if best is not None else int(history.epoch.iloc[-1])
     history.attrs["selected_epoch"] = best_epoch
     fit_id = sha256(f"{trainer.run_id}:{best_epoch}".encode()).hexdigest()
     atomic_torch_save({"state_dict": {k: v.detach().cpu().clone() for k,v in model.state_dict().items()},
         "recipe": cfg, "best_epoch": best_epoch, "fit_id": fit_id,
-        "cnn_fit_id": cnn_fit_id}, checkpoint)
+        "cnn_fit_id": cnn_fit_id,
+        "model_configuration": getattr(model, "cnn_configuration", None)}, checkpoint)
     write_metric_profile(checkpoint.with_suffix(".metrics.json"), ("loss", *selected_metrics),
                          identity=fit_id, settings={"custom_loss": loss is not None})
     ids, y, z = predict(model, val_loader, device)
@@ -316,3 +324,30 @@ def restore_model(name, model, checkpoint, device, *, expected_fit_id=None,
     return model.to(device).eval()
 
 
+
+
+def restore_cnn_experiment(name, checkpoint, device="cpu", *, expected_fit_id=None):
+    """Rebuild a trusted compact CNN from saved architecture and fitted weights.
+
+    Return (model, metadata). Use the matching image preprocessing and
+    recorded run settings. This is inference restoration, not epoch resume
+    or a change to the canonical held-out benchmark.
+    """
+    from python_modules.models.cnn import CNN
+    if name not in ("small_cnn", "small_cnn_weighted"):
+        raise ValueError("This loader restores Notebook 02 CNN candidates only.")
+    saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    cfg = saved.get("recipe", {})
+    fit_id = saved.get("fit_id")
+    if cfg.get("model") != name or not isinstance(fit_id, str) or not fit_id:
+        raise ValueError("Invalid CNN checkpoint identity.")
+    if expected_fit_id is not None and fit_id != expected_fit_id:
+        raise ValueError("CNN checkpoint and expected fit differ.")
+    model_cfg = saved.get("model_configuration")
+    if model_cfg is None:
+        model_cfg = dict(input_channels=3, num_classes=N_CLASSES,
+                         **(cfg.get("exploratory_configuration", {}).get("architecture") or {}))
+    model = CNN(**model_cfg)
+    model.load_state_dict(saved["state_dict"], strict=True)
+    metadata = {key: value for key, value in saved.items() if key != "state_dict"}
+    return model.to(device).eval(), metadata
