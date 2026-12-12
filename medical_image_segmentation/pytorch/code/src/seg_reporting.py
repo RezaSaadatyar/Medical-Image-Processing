@@ -6,7 +6,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from seg_metrics import binary_metrics
 from core.callbacks import PredictionVisualizer
-from core.history import save_history_plot
+from core.history import epoch_axis, save_history_plot
 from core.plot_style import save_figure
 from core.training_config import preview_examples, preview_path
 
@@ -85,13 +85,16 @@ def plot_segmentation_history(history, *, path, title=None, columns=2, figsize=N
 def compare_segmentation_histories(history, model_labels, path, *, figsize=(12, 4)):
     """Compare the training objective and Validation Dice for completed models."""
     fig, axes = plt.subplots(1, 2, figsize=figsize, sharex=True, layout="constrained")
+    epochs, ticks = epoch_axis(history.epoch)
+    offset = int(epochs.iloc[0] - history.epoch.iloc[0])
     for tag, rows in history.groupby("model"):
         label = model_labels.get(tag, tag)
-        axes[0].plot(rows.epoch, rows.train_loss, label=label)
-        axes[1].plot(rows.epoch, rows.validation_dice, label=label)
+        axes[0].plot(rows.epoch + offset, rows.train_loss, label=label)
+        axes[1].plot(rows.epoch + offset, rows.validation_dice, label=label)
     axes[0].set(title="Training objective", ylabel="Loss")
     axes[1].set(title="Validation at threshold 0.5", ylabel="Case-mean Dice")
     axes[0].legend(fontsize="small")
+    axes[0].set_xticks(ticks)
     fig.supxlabel("Epoch")
     save_figure(fig, path)
     plt.show()

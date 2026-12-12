@@ -4,12 +4,27 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 
+def epoch_axis(epochs):
+    """Use completed, one-based epoch numbers and retain the endpoint ticks."""
+    values = pd.to_numeric(pd.Series(epochs), errors="raise")
+    if values.empty or not values.mod(1).eq(0).all() or values.min() < 0:
+        raise ValueError("History requires nonnegative integer epoch indices.")
+    values = values.astype(int)
+    if values.min() == 0:
+        values += 1
+    unique = sorted(values.unique())
+    stride = max(1, ceil((len(unique) - 1) / 7))
+    ticks = sorted(set(unique[::stride]) | {unique[-1]})
+    return values, ticks
+
+
 def plot_history(history, *, columns=2, figsize_per_axis=(5, 3), figsize=None, title=None,
                  metric_labels=None, shared_labels=False):
     """Plot all recorded train metrics and their matching validation columns."""
     table = pd.DataFrame(history)
     if columns < 1 or "epoch" not in table or table.empty:
         raise ValueError("History must have epochs and a positive column count.")
+    epochs, ticks = epoch_axis(table["epoch"])
     names = [c.removeprefix("train_") for c in table.columns if c.startswith("train_")]
     if not names:
         raise ValueError("No training metrics to plot.")
@@ -25,10 +40,11 @@ def plot_history(history, *, columns=2, figsize_per_axis=(5, 3), figsize=None, t
         ax = axes.flat[i]
         for prefix, label in (("train_", "Training"), ("val_", "Validation")):
             if prefix + name in table:
-                line, = ax.plot(table.epoch, table[prefix + name], marker="o", label=label)
+                line, = ax.plot(epochs, table[prefix + name], marker="o", label=label)
                 legend.setdefault(label, line)
         ax.set_ylabel(metric_labels.get(name, name.replace("_", " ").title()))
         ax.grid(alpha=.2)
+        ax.set_xticks(ticks)
         if shared_labels:
             ax.tick_params(labelbottom=i + cols >= len(names))
         else:

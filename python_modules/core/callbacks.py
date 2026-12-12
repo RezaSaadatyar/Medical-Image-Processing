@@ -172,10 +172,6 @@ class PredictionVisualizer(Callback):
             for module, training in modes:
                 module.training = training
 
-    def on_fit_ready(self, trainer):
-        if not self.first_epoch_only and self.last_epoch is None:
-            self._show(trainer.model, len(trainer.history))
-
     def on_epoch_end(self, trainer, logs):
         if not self.after_epoch_callbacks:
             self._show_epoch(trainer, logs)
@@ -189,6 +185,6 @@ class PredictionVisualizer(Callback):
         if self.last_epoch is not None:
             show = epoch == 1 or epoch == self.last_epoch or trainer.stop_training
         else:
-            show = epoch == 1 if self.first_epoch_only else epoch % self.interval == 0
+            show = epoch == 1 or (not self.first_epoch_only and epoch % self.interval == 0)
         if show:
             self._show(trainer.model, epoch)

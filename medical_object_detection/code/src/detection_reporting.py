@@ -7,7 +7,7 @@ import pandas as pd
 import torch
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
-from core.history import save_history_plot
+from core.history import epoch_axis, save_history_plot
 from detection_evaluation import coco_metrics, froc_curve
 from detection_data import read_image
 
@@ -103,14 +103,16 @@ def report_native_yolo(history, path, *, columns=2, figsize=None):
     table=pd.DataFrame(history)
     names=[c for c in table if c.startswith(("train/","val/","metrics/"))]
     if not names: return
+    epochs, ticks = epoch_axis(table["epoch"])
     groups=list(dict.fromkeys(n.split("/",1)[1] for n in names))
     rows = ceil(len(groups) / columns)
     fig,axes=plt.subplots(rows,columns,squeeze=False,sharex=True,
                           figsize=figsize or (5.5*columns,3*rows),layout="constrained")
     for i, (ax,group) in enumerate(zip(axes.flat,groups)):
         for n in names:
-            if n.endswith("/"+group): ax.plot(table["epoch"],table[n],label=n.split("/")[0])
+            if n.endswith("/"+group): ax.plot(epochs,table[n],label=n.split("/")[0])
         ax.set(title=group);ax.legend();ax.grid(alpha=.2)
+        ax.set_xticks(ticks)
         ax.tick_params(labelbottom=i + columns >= len(groups))
     for ax in list(axes.flat)[len(groups):]:ax.set_visible(False)
     fig.supxlabel("Epoch")

@@ -5,13 +5,37 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 from python_modules.metrics.classification import classification_metrics
-from python_modules.core.history import plot_history
+from python_modules.core.history import epoch_axis, plot_history
 from python_modules.core.classification_visualization import plot_classification_predictions
-from python_modules.core.callbacks import EarlyStopping, ModelCheckpoint
+from python_modules.core.callbacks import EarlyStopping, ModelCheckpoint, PredictionVisualizer
 from types import SimpleNamespace
 
 
 class ComponentTests(unittest.TestCase):
+    def test_display_epochs_start_at_one_and_keep_endpoints(self):
+        epochs, ticks = epoch_axis(range(24))
+        self.assertEqual((epochs.iloc[0], epochs.iloc[-1]), (1, 24))
+        self.assertEqual((ticks[0], ticks[-1]), (1, 24))
+        epochs, ticks = epoch_axis([1])
+        self.assertEqual(epochs.tolist(), [1])
+        self.assertEqual(ticks, [1])
+
+    def test_preview_only_after_completed_epoch(self):
+        events = []
+        callback = PredictionVisualizer(lambda *_: None, last_epoch=8)
+        callback._show = lambda model, epoch: events.append(epoch)
+        trainer = SimpleNamespace(model=None, history=[], stop_training=False)
+        callback.on_fit_ready(trainer)
+        for epoch in range(1, 5):
+            trainer.stop_training = epoch == 4
+            callback.on_epoch_end(trainer, {"epoch": epoch})
+        self.assertEqual(events, [1, 4])
+        periodic = PredictionVisualizer(lambda *_: None, every_n_epochs=3)
+        periodic._show = lambda model, epoch: events.append(epoch)
+        events.clear()
+        periodic.on_fit_ready(trainer)
+        self.assertEqual(events, [])
+
     @unittest.skipUnless(importlib.util.find_spec("torch"), "PyTorch is unavailable")
     def test_custom_loss_resume_identity(self):
         import torch
