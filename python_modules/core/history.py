@@ -67,8 +67,7 @@ def plot_history(history, *, columns=2, figsize_per_axis=(5, 3), figsize=None, t
                 ax.legend(loc=legend_location)
     for ax in list(axes.flat)[len(names):]:
         ax.set_visible(False)
-    if title:
-        fig.suptitle(title)
+    title_artist = fig.suptitle(title) if title else None
     if legend and legend_subplot is not None:
         index = names.index(legend_subplot) if legend_subplot in names else 0
         axes.flat[index].legend(list(handles.values()), list(handles), loc=legend_location)
@@ -78,10 +77,19 @@ def plot_history(history, *, columns=2, figsize_per_axis=(5, 3), figsize=None, t
                    frameon=False)
     if shared_labels:
         fig.supxlabel("Epoch")
-        top = .88 if title else .93
         if legend_subplot is not None or not legend:
-            top = .96 if title else 1
-        fig.tight_layout(rect=(0, .025, 1, top))
+            # tight_layout already reserves space for suptitle and supxlabel.
+            # Place the title just above the actual first row of axes rather
+            # than reserving an additional fraction of the figure height.
+            fig.tight_layout(pad=.8)
+            if title_artist is not None:
+                axes_top = max(ax.get_position().y1 for ax in axes.flat if ax.get_visible())
+                gap = 5 / (72 * fig.get_figheight())  # Five typographic points.
+                title_artist.set_y(axes_top + gap)
+                title_artist.set_verticalalignment("bottom")
+        else:
+            top = .88 if title else .93
+            fig.tight_layout(rect=(0, .025, 1, top))
     else:
         fig.tight_layout()
     return fig
