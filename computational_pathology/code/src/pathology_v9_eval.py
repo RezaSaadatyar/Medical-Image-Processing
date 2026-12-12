@@ -84,6 +84,23 @@ def verify_stage04_provenance(output_dir):
         raise ValueError("Stage 04 provenance mismatch. Restore all artifacts from the same run.")
 
 
+def plot_test_bag(tiles, reference, score, threshold, *, title, columns=4):
+    """Show every valid input tile for one held-out bag and its bag prediction."""
+    import matplotlib.pyplot as plt
+
+    cols = min(columns, len(tiles))
+    rows = (len(tiles) + cols - 1) // cols
+    fig, axes = plt.subplots(rows, cols, figsize=(3 * cols, 3 * rows + 1),
+                             squeeze=False, layout="constrained")
+    for ax in axes.flat:
+        ax.axis("off")
+    for ax, tile in zip(axes.flat, tiles):
+        ax.imshow(np.moveaxis(tile, 0, -1))
+    prediction = int(score >= threshold)
+    fig.suptitle(f"{title} | reference {int(reference)} | prediction {prediction} | P(positive) {score:.1%}")
+    return fig
+
+
 def patch_features(arr):
     rows=[]
     for image in arr:

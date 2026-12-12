@@ -222,6 +222,24 @@ def predict_frames(model,data,partition,device):
                                 "observation_delay_s":0. if model.causal or model.kind=="frame" else float(times[-1]-clock)})
     return pd.DataFrame(records)
 
+
+def preview_test_phase(data, predictions, *, name, path, figsize=(5, 4)):
+    """Display the held-out frame associated with an existing prediction row."""
+    from temporal_core import preview_panels
+
+    row = predictions.sort_values(["procedure_id", "frame"]).iloc[0]
+    indices = np.flatnonzero((data["split"] == "test") & (data["procedure_id"] == row.procedure_id))
+    frame = int(row.frame)
+    if len(indices) != 1 or not data["valid"][indices[0], frame]:
+        raise ValueError("Test frame identity does not match the prediction.")
+    index = indices[0]
+    if data["phase"][index, frame] != row.reference:
+        raise ValueError("Test frame reference does not match the prediction.")
+    preview_panels([data["images"][index, frame, 0]], ["Held-out input frame"],
+                   f"{name} | Test | reference {row.reference} | prediction {row.prediction}",
+                   path, figsize=figsize)
+
+
 def edit_score(reference,prediction):
     """Normalised Levenshtein similarity between collapsed segment labels."""
     a=[v[0] for v in segments(reference)]

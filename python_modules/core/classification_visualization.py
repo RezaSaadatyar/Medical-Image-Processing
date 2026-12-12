@@ -6,18 +6,29 @@ from scipy.special import softmax
 
 def plot_classification_predictions(images, labels, logits, class_names, *,
                                     num_samples=8, seed=17, title=None, columns=4,
-                                    figsize_per_image=(3.2, 3.2), figsize=None, balance_examples=True):
+                                    figsize_per_image=(3.2, 3.2), figsize=None, balance_examples=True,
+                                    threshold=None, scores_are_probabilities=False):
     """Show actual source images, true/predicted classes and confidence.
 
     Inputs are aligned raw images (not normalized model tensors). Sample correct
     and incorrect cases where both exist. Set balance_examples=False to keep
     the supplied order for side-by-side comparisons across checkpoints.
+    Pass existing probabilities with scores_are_probabilities=True.
     """
     images, labels, logits = map(np.asarray, (images, labels, logits))
     if not len(labels) or len(images) != len(labels) or logits.shape != (len(labels), len(class_names)) or num_samples < 1:
         raise ValueError("Invalid aligned prediction samples.")
-    prob = softmax(logits, axis=1)
+    if scores_are_probabilities:
+        prob = logits
+        if not np.isfinite(prob).all() or np.any((prob < 0) | (prob > 1)) or not np.allclose(prob.sum(1), 1):
+            raise ValueError("Expected a finite probability distribution per image.")
+    else:
+        prob = softmax(logits, axis=1)
     pred = prob.argmax(1)
+    if threshold is not None:
+        if len(class_names) != 2 or not 0 <= threshold <= 1:
+            raise ValueError("A probability threshold requires two classes and a value in [0, 1].")
+        pred = (prob[:, 1] >= threshold).astype(int)
     if columns < 1 or min(figsize_per_image if figsize is None else figsize) <= 0:
         raise ValueError("Use positive plot dimensions and column count.")
     n = min(num_samples, len(labels))

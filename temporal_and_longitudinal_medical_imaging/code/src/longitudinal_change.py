@@ -173,6 +173,19 @@ def predict_change(model,rows,device):
         results.append(change_metrics(prediction,row["reference_change"],v[0,0].cpu().numpy()))
     return results
 
+
+@torch.inference_mode()
+def preview_test_change(model, row, device, path, *, figsize=(13.2, 3.7)):
+    """Show the selected model's change mask on its actual registered Test inputs."""
+    if row["split"] != "test":
+        raise ValueError("Expected a held-out Test pair.")
+    model.eval()
+    baseline, followup, reference, valid = pair_tensors([row], device)
+    prediction = (model(baseline, followup).sigmoid() >= .5) & valid.bool()
+    images = [item[0, 0].cpu().numpy() for item in (baseline, followup, reference, prediction)]
+    preview_panels(images, ["Baseline input", "Registered follow-up input", "Reference change", "Predicted change"],
+                   f"Test | {row['subject_id']}", path, figsize=figsize)
+
 def fit_change(rows,device,checkpoint,epochs=5,seed=66,*,options=None,output_dir=None):
     cfg=dict(options or {});seed=cfg.get("seed",seed);seed_all(seed)
     train=[r for r in rows if r["split"]=="train"];val=[r for r in rows if r["split"]=="val"]

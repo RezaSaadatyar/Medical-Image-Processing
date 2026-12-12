@@ -97,3 +97,19 @@ def score_cine_candidate(name, cache, rows, device, *, training_mean=None, condi
     model = restore_model(name, cache, device)
     return pd.concat([predict(model, name, cache, rows, device, c)
                       for c in conditions], ignore_index=True)
+
+
+def preview_test_cine(cache, rows, predictions, name, *, figsize=(9, 3)):
+    """Display a matched clean Test clip with its EF estimates in the private runtime."""
+    from temporal_data import load_clip
+
+    row = rows[0]
+    record = predictions[predictions.model.eq(name) & predictions.patient_id.eq(row["patient_id"])]
+    if row["split"] != "test" or len(record) != 1:
+        raise ValueError("Expected one matching held-out cine prediction.")
+    record = record.iloc[0]
+    frames = load_clip(cache, row)
+    preview_panels([frames[0], frames[len(frames) // 2], frames[-1]],
+                   ["First input frame", "Middle input frame", "Last input frame"],
+                   f"{name} | Test | reference EF {record.reference_ef:.1f}% | prediction {record.prediction_ef:.1f}%",
+                   figsize=figsize)
