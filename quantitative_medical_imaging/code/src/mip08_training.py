@@ -38,6 +38,14 @@ def selected_errors(reference, estimate, metrics=DEFAULT_METRICS):
     return {k:values[k] for k in ("n","n_valid",*names)}
 
 
+def parameter_recovery(reference, estimate, parameters, units, metrics=DEFAULT_METRICS):
+    """Return one physical-unit error row for each parameter column."""
+    return [
+        dict(parameter=name, unit=unit, **selected_errors(reference[:, j], estimate[:, j], metrics))
+        for j, (name, unit) in enumerate(zip(parameters, units, strict=True))
+    ]
+
+
 def completed_fit(path, configuration, inputs, fit, *, resume=False):
     """Atomically persist a completed synthetic estimator, not mid-fit state.
 
@@ -54,7 +62,7 @@ def completed_fit(path, configuration, inputs, fit, *, resume=False):
 
 
 def regression_preview(model, signals, reference, lower, upper, output_dir, epoch,
-                       *, count=4, device="cpu"):
+                       *, count=4, device="cpu", figsize=(12, 3.5)):
     """Fixed development fingerprints and physical parameter predictions."""
     import torch
     count=min(count,len(signals))
@@ -67,7 +75,7 @@ def regression_preview(model, signals, reference, lower, upper, output_dir, epoc
                 torch.as_tensor(signals[:count],dtype=torch.float32,device=device)).cpu().numpy()
     finally:
         model.train(was)
-    fig,axes=plt.subplots(1,3,figsize=(12,3.5))
+    fig,axes=plt.subplots(1,3,figsize=figsize)
     axes[0].plot(signals[:count].T);axes[0].set(xlabel="Excitation",ylabel="Normalised signal",title="Development inputs")
     for j,name in enumerate(("T1","T2")):
         axes[j+1].plot(reference[:count,j],"o-",label="Reference")
@@ -88,11 +96,10 @@ def fit_inverse(model, train, validation, lower, upper, *, options, device, seed
     from core.callbacks import ModelCheckpoint, EarlyStopping, ReduceLROnPlateau, CSVLogger, PredictionVisualizer
     from core.checkpoint import atomic_torch_save
     from core.history import save_history_plot
-    from core.training_config import make_optimizer, checkpoint_locations, preview_examples
+    from core.training_config import (make_optimizer, checkpoint_locations, preview_examples,
+                                      selection_options)
     cfg=dict(options)
-    if not cfg.get("resume_training",False):
-        # A fresh experiment must not package stale previews from an earlier run.
-        for old in Path(output_dir).glob("02_inverse_preview_*.png"):old.unlink()
+    epochs = cfg.get("epochs", 40)
     lower,upper=np.asarray(lower),np.asarray(upper)
     metric_map=parameter_metrics(cfg.get("metrics",DEFAULT_METRICS),lower,upper)
     batch=int(cfg.get("batch_size",64))
@@ -110,8 +117,8 @@ def fit_inverse(model, train, validation, lower, upper, *, options, device, seed
     opt = make_optimizer(model.parameters(), name=cfg.get("optimizer", "adam"),
                          lr=cfg.get("lr", .002), kwargs=cfg.get("optimizer_kwargs"))
     loss={"mse":nn.MSELoss(),"mae":nn.L1Loss(),"smooth_l1":nn.SmoothL1Loss()}[cfg.get("loss","mse")]
-    monitor=cfg.get("monitor","val_loss"); mode=cfg.get("mode","min")
-    if not monitor.startswith("val_"):raise ValueError("Model selection must use independent Validation.")
+    log_keys = {"val_loss", *("val_" + name for name in metric_map)}
+    monitor, mode = selection_options(cfg, "val_loss", "min", log_keys)
     best=ModelCheckpoint(monitor,mode)
     callbacks = [best, *cfg.get("callbacks", [])]
     if cfg.get("csv_logger", True):
@@ -119,28 +126,38 @@ def fit_inverse(model, train, validation, lower, upper, *, options, device, seed
     if cfg.get("early_stopping") is not None:callbacks.append(EarlyStopping(**dict({"monitor":monitor,"mode":mode},**cfg["early_stopping"])))
     if cfg.get("reduce_lr") is not None:callbacks.append(ReduceLROnPlateau(**dict({"monitor":monitor,"mode":mode},**cfg["reduce_lr"])))
     indices, figure_dir = preview_examples(len(validation[0]), cfg, output_dir, default_count=4)
+    if not cfg.get("resume_training", False):
+        # Only remove previews owned by this model when starting a new run.
+        directories = {Path(output_dir)}
+        if figure_dir is not None:
+            directories.add(figure_dir)
+        for directory in directories:
+            for old in directory.glob("02_inverse_preview_*.png"):
+                old.unlink()
     if indices:
         preview_validation = tuple(np.asarray(values)[indices] for values in validation)
 
         def show(model, epoch):
             regression_preview(model, *preview_validation, lower, upper, figure_dir, epoch,
-                               count=len(indices), device=device)
+                               count=len(indices), device=device,
+                               figsize=cfg.get("preview_figsize", (12, 3.5)))
 
-        callbacks.append(PredictionVisualizer(show, cfg.get("preview_every", 1)))
+        # This callback runs after early stopping, before the best weights are restored.
+        callbacks.append(PredictionVisualizer(show, cfg.get("preview_every", 1), last_epoch=epochs))
     source={p.name:sha256(p.read_bytes()).hexdigest() for p in Path(__file__).parent.glob("mip08_*.py")}
-    identity=joblib.hash((train,validation,lower,upper,seed,torch.__version__,source,training_identity_options(cfg)))
+    identity_options = training_identity_options(cfg, exclude=("preview_figsize", "history_figsize"))
+    identity=joblib.hash((train,validation,lower,upper,seed,torch.__version__,source,identity_options))
     latest, resume_from = checkpoint_locations(checkpoint, cfg)
     trainer=Trainer(model=model,loss=loss,optimizer=opt,metrics=metric_map,callbacks=callbacks,device=device,
         mixed_precision=cfg.get("mixed_precision",False),gradient_clip=cfg.get("gradient_clip"),
         resume_checkpoint=latest,resume_training=cfg.get("resume_training",False),resume_from=resume_from,
         checkpoint_every=cfg.get("checkpoint_every",1),checkpoint_keep=cfg.get("checkpoint_keep",2),
         experiment_id=identity,verbose=cfg.get("verbose",True))
-    hist=trainer.fit(tl,vl,epochs=cfg.get("epochs",40))
+    hist=trainer.fit(tl,vl,epochs=epochs)
     # The shared checkpoint callback restores the selected model before Test.
-    atomic_torch_save(best.state,Path(checkpoint).with_name("02_inverse_state.pt"))
+    atomic_torch_save(best.state, latest.with_name("02_inverse_state.pt"))
     if not hist.empty:
-        save_history_plot(hist, Path(output_dir) / "02_training.png", "qMRI inverse metrics")
-    if indices:
-        show(model, best.best_epoch)
+        save_history_plot(hist, Path(output_dir) / "02_training.png", "qMRI inverse metrics",
+                          figsize=cfg.get("history_figsize"), shared_labels=True)
     model.eval()
     return trainer,hist,best.best_epoch
