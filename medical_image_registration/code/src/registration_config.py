@@ -21,7 +21,19 @@ LR = 1e-4
 SMOOTH_WEIGHT = 0.05
 MAX_DISPLACEMENT = 12.0
 
+
+def classical_settings():
+    """Return a fresh copy of the shared four-stage optimizer settings."""
+    return {
+        "rigid": dict(iterations=100, learning_rate=1., shrink=[4, 2, 1], sigma=[2, 1, 0]),
+        "affine": dict(iterations=100, learning_rate=1., shrink=[4, 2, 1], sigma=[2, 1, 0]),
+        "bspline": dict(iterations=60, mesh=[4, 4, 4], shrink=[2, 1], sigma=[1, 0]),
+        "demons": dict(iterations=60, sigma=1.5),
+    }
+
+
 def protocol():
+    classical = classical_settings()
     return {"programme": "MIP05 V9 refactored", "seed": SEED, "size_xyz": list(SIZE_XYZ),
             "models": list(MODELS), "source": SOURCE_URL,
             "split": "case-group 70/15/15; official training archive only",
@@ -30,9 +42,12 @@ def protocol():
             "smooth_weight": SMOOTH_WEIGHT, "integration_steps": INTEGRATION_STEPS,
             "inverse_weight": INVERSE_WEIGHT, "max_displacement_voxels": MAX_DISPLACEMENT,
             "selection": "Validation mean lung Dice; model order breaks ties",
-            "classical": {"rigid_iterations": 100, "affine_iterations": 100,
-                          "bspline_iterations": 60, "bspline_mesh_xyz": [4,4,4],
-                          "demons_iterations": 60, "demons_sigma": 1.5}}
+            "classical": {"rigid_iterations": classical["rigid"]["iterations"],
+                          "affine_iterations": classical["affine"]["iterations"],
+                          "bspline_iterations": classical["bspline"]["iterations"],
+                          "bspline_mesh_xyz": classical["bspline"]["mesh"],
+                          "demons_iterations": classical["demons"]["iterations"],
+                          "demons_sigma": classical["demons"]["sigma"]}}
 
 # ======================= 02. Runtime Storage and Seeds =======================
 def cache_directory():

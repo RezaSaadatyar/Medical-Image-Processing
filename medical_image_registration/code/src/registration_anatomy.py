@@ -98,6 +98,18 @@ def predict_atlas_mean(coefficients,covariate,point_shape):
     return (design@coefficients).reshape((len(covariate),*point_shape))
 
 
+def atlas_shape_errors(method, shape_ids, estimates, references):
+    """Measure one atlas model's errors on corresponding held-out shapes."""
+    if estimates.shape != references.shape or len(shape_ids) != len(references):
+        raise ValueError("Atlas estimates and references must share the same point correspondence.")
+    errors = np.linalg.norm(estimates - references, axis=-1)
+    return [
+        {"shape_id": int(shape_id), "method": method,
+         "mean_point_error_mm": float(error.mean()), "median_point_error_mm": float(np.median(error))}
+        for shape_id, error in zip(shape_ids, errors, strict=True)
+    ]
+
+
 def parcel_endpoint_edges(parcel_labels, endpoint_pairs_xyz, affine):
     """Connectivity interface: count supplied streamline endpoints by parcel ID.
     This does not reconstruct tracts or infer connectivity from anatomy alone.

@@ -167,6 +167,20 @@ def build_model(name, **kwargs):
     return DenseRegistration(attention=name=="attention_dense",
                              stationary_velocity=name=="cnn_svf",**kwargs)
 
+
+def inspect_model(name, **kwargs):
+    """Check the configured model on one small synthetic input before training."""
+    model = build_model(name, **kwargs)
+    with torch.inference_mode():
+        example = torch.zeros(1, 1, 16, 16, 16)
+        field = model(example, example)
+    return {
+        "model": name,
+        "trainable_parameters": sum(p.numel() for p in model.parameters() if p.requires_grad),
+        "initial_max_abs_offset": float(field.abs().max()),
+    }, tuple(field.shape)
+
+
 def tensors(case,device):
     return tuple(torch.from_numpy(case[k]).float()[None,None].to(device)
                  for k in ("fixed","moving"))
@@ -178,17 +192,19 @@ def predict_field(model,case,device):
     return model(fixed,moving)[0].cpu().numpy()
 
 # ============= 03. Image-Only Training and Validation Selection ==============
-def fit_model(name,cache,train_rows,val_rows,device,*,options=None,output_dir=None):
+def fit_model(name,cache,train_rows,val_rows,device,*,options=None,output_dir=None,
+              model_factory=build_model):
     cfg=dict(options or {})
     if not train_rows or not val_rows or any(r["split"]!="train" for r in train_rows) or any(r["split"]!="val" for r in val_rows):
         raise ValueError("Expected distinct Train and Validation partitions.")
     seed=cfg.get("seed",17);seed_everything(seed)
     names=metric_names(cfg.get("metrics"))
-    model=build_model(name,**cfg.get("model_kwargs",{})).to(device)
-    choices={"adamw":torch.optim.AdamW,"adam":torch.optim.Adam,"sgd":torch.optim.SGD}
-    optimizer=choices[cfg.get("optimizer","adamw").lower()]
-    opt=optimizer(model.parameters(),lr=cfg.get("lr",LR),weight_decay=cfg.get("weight_decay",1e-4),
-                  **cfg.get("optimizer_kwargs",{}))
+    model=model_factory(name,**cfg.get("model_kwargs",{})).to(device)
+    from core.training_config import make_optimizer
+    opt=make_optimizer(
+        model.parameters(), name=cfg.get("optimizer","adamw"), lr=cfg.get("lr",LR),
+        weight_decay=cfg.get("weight_decay",1e-4), kwargs=cfg.get("optimizer_kwargs"),
+    )
     rng=np.random.default_rng(seed)
     checkpoint=cache/"checkpoints_v9"/f"{name}.pt"
     epochs=cfg.get("epochs",EPOCHS)
@@ -222,14 +238,21 @@ def fit_model(name,cache,train_rows,val_rows,device,*,options=None,output_dir=No
                 path = preview_path(figure_dir, f"04_{name}", epoch,
                                     index=index if len(indices) > 1 else None)
                 preview_registration(sample, predict_field(candidate, sample, device),
-                                     title=f"{name} | Validation | epoch {epoch}", path=path)
+                                     title=f"{name} | Validation | epoch {epoch}", path=path,
+                                     figsize=cfg.get("preview_figsize", (14, 7)))
 
-        callbacks.append(PredictionVisualizer(preview, cfg.get("preview_every", 1)))
+        endpoints = cfg.get("preview_endpoints", False)
+        callbacks.append(PredictionVisualizer(
+            preview, cfg.get("preview_every", 1), last_epoch=epochs if endpoints else None,
+            after_epoch_callbacks=endpoints,
+        ))
     keys=["loss","similarity_loss","smoothness","inverse_mm2"]
     fingerprint=[(r,file_fingerprint(cache/"prepared"/r["file"])) for r in [*train_rows,*val_rows]]
     identity={"model":name,"protocol":protocol(),"cases":fingerprint,"metrics":names,
         "torch":str(torch.__version__),"device":str(device),
-        "options":training_identity_options(cfg)}
+        "options":training_identity_options(
+            cfg, exclude=("preview_endpoints", "preview_figsize", "preview_count")
+            if cfg.get("preview_endpoints") else ())}
     session=EpochSession(model,opt,rng,checkpoint.with_suffix(".latest.pt"),identity,
         monitor="val_dice",log_keys={p+k for p in ("train_","val_") for k in keys+names},
         resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),

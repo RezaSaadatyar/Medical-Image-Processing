@@ -29,7 +29,9 @@ def perturb(case,condition):
     return result
 
 # ================ 02. Per-Case Evaluation and Reconciliation =================
-def evaluate_candidate(name,cache,rows,device=None,condition="clean",stage=None,*,settings=None,resume=False,metrics=None,output_dir=None,trace=False):
+def evaluate_candidate(name,cache,rows,device=None,condition="clean",stage=None,*,settings=None,
+                       resume=False,metrics=None,output_dir=None,trace=False,
+                       preview_figsize=(14, 7),show_preview=True):
     if name not in MODELS:
         raise ValueError(name)
     if name in MODELS[5:]:
@@ -74,7 +76,8 @@ def evaluate_candidate(name,cache,rows,device=None,condition="clean",stage=None,
               " | ".join(f"{k}: {v:.5g}" for k,v in selected.items()),flush=True)
         if index==0 and output_dir is not None and stage is not None:
             preview_registration(case,field,title=f"{name} | {row['split']} | case {row['case_id']}",
-                path=output_dir/f"{stage}_{row['split']}_{name}_prediction.png")
+                path=output_dir/f"{stage}_{row['split']}_{name}_prediction.png",
+                figsize=preview_figsize,show=show_preview)
     if traces and output_dir is not None and stage is not None:
         pd.DataFrame(traces).to_csv(output_dir/f"{stage}_{name}_iteration_trace.csv",index=False)
     return pd.DataFrame(records)
@@ -90,6 +93,14 @@ def reconcile(table,rows,models):
     if not np.isfinite(table.dice).all():
         raise ValueError("Undefined Dice prevents complete comparison.")
     return table
+
+
+def collect_candidate_results(results, rows, models):
+    """Require every independent model cell before producing comparative evidence."""
+    missing = [name for name in models if name not in results]
+    if missing:
+        raise ValueError("Run these registration cells before comparing: " + ", ".join(missing))
+    return reconcile(pd.concat([results[name] for name in models], ignore_index=True), rows, models)
 
 def summary(table):
     return table.groupby("model",sort=False).agg(
@@ -152,4 +163,15 @@ def evaluate_inverse(name, cache, row, forward, device=None, *, settings=None):
             "inverse_median_mm":float(np.median(residual)) if residual.size else np.nan,
             "inverse_p95_mm":float(np.percentile(residual,95)) if residual.size else np.nan,
             "inverse_valid_fraction":coverage}
+
+
+def cached_inverse_evidence(name, cache, rows, stage, device=None, *, settings=None):
+    """Measure inverse consistency for the requested model's saved forward fields."""
+    results = []
+    for row in rows:
+        path = cache / "spatial_v9" / f"{stage}_{row['split']}_{row['case_id']}_{name}.npz"
+        with np.load(path, allow_pickle=False) as saved:
+            forward = saved["field_zyx"]
+        results.append(evaluate_inverse(name, cache, row, forward, device, settings=settings))
+    return pd.DataFrame(results)
 
