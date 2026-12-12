@@ -181,7 +181,8 @@ def lesion_component_metrics(reference,prediction,spacing,threshold=.1):
     return row,lesions
 
 
-def run_lung_benchmark(root,output_dir,device,*,options=None,model_overrides=None):
+def run_lung_benchmark(root, output_dir, device, *, options=None, model_overrides=None,
+                       history_columns=2, history_figsize=None):
     """Train a separate 3D U-Net on MSD Lung and evaluate native tumour masks."""
     import json
     from pathlib import Path
@@ -197,8 +198,10 @@ def run_lung_benchmark(root,output_dir,device,*,options=None,model_overrides=Non
     record,history,val=fit_candidate(root,manifest,protocol,spec,device,7,options=options,output_dir=output_dir)
     (output_dir/"07_lung_model_config.json").write_text(json.dumps(record,indent=2))
     history.to_csv(output_dir/"07_lung_training_history.csv",index=False)
-    from core.history import save_history_plot
-    save_history_plot(history, output_dir / "07_lung_training_curves.png", "Independent Lung benchmark")
+    from seg_reporting import plot_segmentation_history
+    plot_segmentation_history(history, path=output_dir / "07_lung_training_curves.png",
+                              title="Independent Lung benchmark", columns=history_columns,
+                              figsize=history_figsize)
     val.to_csv(output_dir/"07_lung_validation_metrics.csv",index=False)
     model=load_candidate(root,manifest,protocol,record,device)
     raw=Path(root)/"data"/"raw"/"msd"/protocol["task"]

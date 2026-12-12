@@ -19,8 +19,7 @@ from seg_losses import loss_value
 from seg_metrics import binary_metrics,instance_metrics,match_instances
 from seg_training import seed_all, make_optimizer
 from core.epoch_session import EpochSession
-from core.callbacks import PredictionVisualizer
-from seg_reporting import preview_mask, average_metrics, metric_names
+from seg_reporting import average_metrics, make_mask_preview, metric_names
 from seg_data import grouped_case_split
 
 # =========== 01. Independent field images and instance annotations ===========
@@ -207,30 +206,13 @@ def radial_crop(image,labels,rng,size=256):
     valid=(y>0)&~np.isin(y,clipped[clipped>0])
     return x,y,valid
 
-def _field_preview(validation, options, tag, predict, *, instance=False):
-    from core.training_config import preview_examples, preview_path
-
-    indices, directory = preview_examples(len(validation), options, None)
-    if not indices:
-        return None
-
-    def draw(model, epoch):
-        for index in indices:
-            case, image, reference = validation[index]
-            path = preview_path(directory, tag, epoch, index=index if len(indices)>1 else None)
-            preview_mask(image, reference if instance else reference > 0,
-                         predict(model, image), title=f"{tag} | {case} | epoch {epoch}",
-                         instance=instance, path=path)
-    return draw
-
-
 def _field_session(model,opt,rng,train,val,config,options,tag,monitor,names,preview,extra=None):
     options=dict(options or {})
     folder=options.get("resume_dir")
     path=Path(folder)/f"{tag}.latest.pt" if folder else None
     callbacks=list(options.get("callbacks",()))
-    if preview is not None and options.get("preview_every",0):
-        callbacks.append(PredictionVisualizer(preview,options["preview_every"]))
+    if preview is not None:
+        callbacks.append(preview)
     fingerprints=[(i,sha256(np.ascontiguousarray(x).tobytes()).hexdigest(),
                    sha256(np.ascontiguousarray(y).tobytes()).hexdigest()) for i,x,y in [*train,*val]]
     return EpochSession(model,opt,rng,path,{"config":config,"train_ids":[i for i,_,_ in train],
@@ -255,7 +237,8 @@ def train_radial(train,val,device,epochs=5,seed=2026,*,options=None,lr=.001,rays
     session=_field_session(model,opt,rng,train,val,{"seed":seed,"rays":rays,"lr":lr,"model":model_kwargs or {}, "ray_weight":ray_weight,
         "optimizer":options.get("optimizer","adamw"),"optimizer_kwargs":options.get("optimizer_kwargs",{})},
         options,"radial","val_object_f1",names,
-        _field_preview(val, options, "radial", lambda m,x: radial_predict(m,x,device), instance=True))
+        make_mask_preview(val, options, "radial", lambda m, x: radial_predict(m, x, device),
+                          epochs=epochs, instance=True))
     for epoch in session.epochs(epochs):
         model.train();losses=[]
         for k in rng.permutation(len(train)):
@@ -376,7 +359,8 @@ def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026,*,option
     session=_field_session(model,opt,rng,train,val,{"seed":seed,"mode":mode,"labelled":sorted(labelled),
         "steps":steps,"lr":lr,"model":model_kwargs or {},"optimizer":options.get("optimizer","adamw"),
         "optimizer_kwargs":options.get("optimizer_kwargs",{})},options,tag or mode,"val_dice",names,
-        _field_preview(val, options, tag or mode, lambda m,x: semantic_probability(m,x,device)),
+        make_mask_preview(val, options, tag or mode, lambda m, x: semantic_probability(m, x, device),
+                          epochs=epochs, semantic_reference=True),
         extra={"teacher":teacher})
     for epoch in session.epochs(epochs):
         model.train();losses=[]
@@ -472,3 +456,23 @@ def instance_size_rows(reference,prediction,threshold=.5):
              "matched_iou":by_id.get(int(i),(None,np.nan))[1],
              "detected":int(i) in by_id} for i in ids]
 
+
+
+def evaluate_instance_fields(fields, predictions, method, source, threshold=.5):
+    """Score one instance method and return both field and reference-object rows."""
+
+    case_rows, object_rows = [], []
+    for (field_id, _, reference), prediction in zip(fields, predictions, strict=True):
+        identity = {"field_id": field_id, "method": method, "source": source}
+        case_rows.append({**identity, **instance_metrics(reference, prediction, threshold)})
+        object_rows.extend({**identity, **row} for row in instance_size_rows(reference, prediction, threshold))
+    return case_rows, object_rows
+
+
+def evaluate_weak_fields(fields, model, device, condition, source, threshold=.5):
+    """Score a fixed weak-supervision model on the requested image fields."""
+    return [
+        {"field_id": field_id, "condition": condition, "source": source,
+         **binary_metrics(reference > 0, semantic_probability(model, image, device) >= threshold)}
+        for field_id, image, reference in fields
+    ]
