@@ -136,3 +136,19 @@ loaded by NB05.
 The offline test source includes component checks and resume continuity tests;
 they are provided for the author to run. No model, notebook or test was run
 during this source refactor.
+
+## Notebook run order and dependencies
+
+Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
+
+| Notebook | Required upstream inputs | Main output or downstream use |
+| --- | --- | --- |
+| [01. Classification foundations and classical ML](code/notebooks/01_classification_foundations_and_classical_ml.ipynb) | None | Task manifest, Train prior, Validation predictions and classical fits with their metric profiles |
+| [02. Convolutional neural networks](code/notebooks/02_convolutional_neural_networks.ipynb) | 01 · task manifest and matching data | CNN checkpoints, metric profiles and Validation predictions |
+| [03. Advanced CNN and transfer learning](code/notebooks/03_advanced_cnn_and_transfer_learning.ipynb) | 01 · task manifest and matching data | Transfer-learning checkpoints, metric profiles and Validation predictions |
+| [04. Vision transformers and hybrid classification](code/notebooks/04_vision_transformers_and_hybrid_classification.ipynb) | 01 · task manifest; 02 · compatible unweighted CNN for hybrid features | Encoder-head checkpoints, metric profiles and Validation predictions |
+| [05. Final classification evaluation](code/notebooks/05_advanced_classification_and_comparative_evaluation.ipynb) | 01–04 · manifest, Train prior, Validation predictions, matching fitted models and metric profiles where available | Frozen Test predictions, metrics and examples |
+
+### Training metrics in held-out reports
+
+Notebook 05 reads each fitted classifier’s metric profile and scores the frozen model on the assigned Test cohort. Keep its `*.metrics.json` file with the fitted checkpoint. Legacy checkpoints use documented defaults and emit a warning. `05_training_aligned_test_metrics.csv` records the selected scores.

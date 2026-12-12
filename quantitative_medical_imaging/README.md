@@ -111,3 +111,21 @@ solvers restart from their initial state rather than simulate epoch resume.
 
 All source changes were reviewed statically; notebooks, models, scientific
 experiments and tests remain unexecuted.
+
+## Notebook run order and dependencies
+
+Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
+
+| Notebook | Required upstream inputs | Main output or downstream use |
+| --- | --- | --- |
+| [01. Quantitative features and radiomics](code/notebooks/01_quantitative_features_radiomics.ipynb) | None | Feature extraction and repeatability evidence |
+| [02. Quantitative MRI fingerprinting](code/notebooks/02_quantitative_mri_fingerprinting.ipynb) | None | Held-out inverse estimates and configured Test metrics |
+| [03. Diffusion MRI and tractography](code/notebooks/03_diffusion_mri_tractography_connectomics.ipynb) | None | Diffusion, tracks and connectivity comparisons |
+| [04. PET kinetics and multitracer analysis](code/notebooks/04_pet_kinetics_multitracer.ipynb) | None | Tracer-model fitting and recovery evidence |
+| [05. Perfusion and haemodynamics](code/notebooks/05_perfusion_haemodynamics_reactivity.ipynb) | None | Perfusion and reactivity simulations |
+| [06. Retinal and spectral quantification](code/notebooks/06_retinal_microvascular_spectral_quantification.ipynb) | None | Microvascular and spectral reference comparisons |
+| [07. Normative anatomy and reliability](code/notebooks/07_normative_anatomy_biomarker_reliability.ipynb) | None | Normative and biomarker reliability estimates |
+
+### Training metrics in held-out reports
+
+Notebook 02 evaluates the held-out fingerprint loader with the same Trainer, configured metric functions and loss used for Training and Validation. See `02_test_selected_metrics.csv`. The other notebooks use their own physical reference measurements.

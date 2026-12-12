@@ -73,3 +73,18 @@ AP, proposal recall, PCK and physical-distance metrics answer distinct questions
 
 Data and third-party weights remain subject to their own terms. Kvasir-SEG is intended for research and education; seek appropriate permission for other uses. Ultralytics software/weights have separate [AGPL-3.0 or enterprise licensing](https://www.ultralytics.com/license). Do not redistribute third-party assets by default. See the [scientific document](RESEARCH_METHODS_AND_EVIDENCE.md) for references.
 
+## Notebook run order and dependencies
+
+Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
+
+| Notebook | Required upstream inputs | Main output or downstream use |
+| --- | --- | --- |
+| [01. Detection foundations and classical localisation](code/notebooks/01_detection_foundations_and_classical_localisation.ipynb) | None | 2D box manifest, fitted HOG artefact and Validation predictions |
+| [02. Two-stage detection](code/notebooks/02_two_stage_and_region_based_detection.ipynb) | 01 · box manifest and prepared data | Faster R-CNN weights and Validation predictions with metric profile |
+| [03. One-stage and transformer detection](code/notebooks/03_one_stage_and_transformer_detection.ipynb) | 01 · box manifest and prepared data | SSD, RetinaNet, YOLO and DETR weights and Validation predictions with metric profiles |
+| [04. Landmarks and volumetric detection](code/notebooks/04_landmarks_keypoints_and_volumetric_detection.ipynb) | None for the synthetic 2D and 3D studies | Landmark and volume Test predictions and metrics |
+| [05. Robustness and final comparison](code/notebooks/05_small_object_robustness_and_comparative_evaluation.ipynb) | 01–03 · box manifest, matching Validation predictions and fitted weights; gaze controls are independent | Frozen box Test and synthetic gaze Test reports |
+
+### Training metrics in held-out reports
+
+Notebook 05 inherits the live detector metric list and confidence threshold from the matching Validation prediction metadata. Its original operating points remain frozen on Validation. The spatial and gaze reports reuse their corresponding Validation objective and metric calculations. Native YOLO losses and fixed post-processing metrics remain in their own reports.

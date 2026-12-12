@@ -133,3 +133,21 @@ The paired intervals quantify uncertainty conditional on the simulation, not a p
 See [Research Methods and Evidence](RESEARCH_METHODS_AND_EVIDENCE.md#9-discussion-limitations-and-future-work) for the assumptions behind each comparison.
 
 **Sources:** [MedMNIST](https://medmnist.com/) and its [v2 paper](https://doi.org/10.1038/s41597-022-01721-8); [DICOM standard](https://www.dicomstandard.org/current); [NiBabel NIfTI examples](https://nipy.org/nibabel/nifti_images.html); [BIDS specification](https://bids-specification.readthedocs.io/); [IBSI](https://theibsi.github.io/). Verify original source terms before acquiring or publishing third-party material.
+
+## Notebook run order and dependencies
+
+Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
+
+| Notebook | Required upstream inputs | Main output or downstream use |
+| --- | --- | --- |
+| [01. Mathematical and computational foundations](code/notebooks/01_mathematical_computational_foundations.ipynb) | None | `01_synthetic_images.npz` for 04–07 |
+| [02. Imaging physics and formation](code/notebooks/02_imaging_physics_and_formation.ipynb) | None | Independent modality examples and measurements |
+| [03. Formats, coordinates and data](code/notebooks/03_image_formats_coordinates_and_data.ipynb) | None | Constructed image files and geometry checks |
+| [04. Intensity, filtering and enhancement](code/notebooks/04_intensity_filtering_and_enhancement.ipynb) | 01 · `01_synthetic_images.npz` | `04_filtered_images.npz` for 07 |
+| [05. Fourier, wavelets and multiscale analysis](code/notebooks/05_fourier_wavelet_multiscale.ipynb) | 01 · `01_synthetic_images.npz` | Spectra and reconstruction errors |
+| [06. Morphology, moments and features](code/notebooks/06_morphology_moments_classical_features.ipynb) | 01 · `01_synthetic_images.npz` | Masks and feature measurements |
+| [07. Image quality and reproducibility](code/notebooks/07_image_quality_statistics_reproducibility.ipynb) | 01 and 04 · compatible reference and filtered NPZ files | Quality, repeatability and split evidence |
+
+### Training metrics in held-out reports
+
+The notebooks use numerical references, fixed image-quality measurements and split demonstrations. They have no epoch-trained model with a matching held-out metric profile.

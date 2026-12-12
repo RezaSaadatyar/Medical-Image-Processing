@@ -93,3 +93,20 @@ This study owns image-side geometry, representations, QC and uncertainty. MMAI06
 
 Additional source guidance: [Cellpose](https://github.com/MouseLand/cellpose), [StarDist](https://github.com/stardist/stardist), [UNI model card](https://huggingface.co/MahmoodLab/UNI), [CONCH model card](https://huggingface.co/MahmoodLab/CONCH), [EMPIAR](https://www.ebi.ac.uk/empiar/), [CryoET Data Portal](https://cryoetdataportal.czscience.com/). These are reference or candidate resources; access to a particular dataset, checkpoint or matched cohort is not asserted.
 
+## Notebook run order and dependencies
+
+Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
+
+| Notebook | Required upstream inputs | Main output or downstream use |
+| --- | --- | --- |
+| [01. Microscopy and WSI foundations](code/notebooks/01_microscopy_histopathology_wsi_foundations.ipynb) | None | `01_slides.npz` and source geometry for 02 |
+| [02. Tiling, stain normalisation and QC](code/notebooks/02_tissue_tiling_stain_normalisation_qc.ipynb) | 01 · synthetic slide geometry | Tile manifest and QC evidence |
+| [03. Cell and nucleus instances](code/notebooks/03_cell_nucleus_detection_segmentation_phenotyping.ipynb) | None | Held-out instance and raw network metrics |
+| [04. Patch classification and MIL](code/notebooks/04_patch_classification_multiple_instance_learning.ipynb) | None | Stage 04 bags, validation evidence, fitted models and metric profiles for 07 |
+| [05. Spatial cell graphs and tissue niches](code/notebooks/05_spatial_cell_graphs_tissue_niches_multiscale_tokenisation.ipynb) | None | Graph Test and spatial features |
+| [06. Spectral and volumetric bioimaging](code/notebooks/06_spectral_chemical_volumetric_bioimaging.ipynb) | None | Independent chemical and 3D object evidence |
+| [07. Tissue representation and feature export](code/notebooks/07_tissue_foundation_representations_generalisation_feature_export.ipynb) | 04 · matched development artefacts; 03, 05 and 06 · optional independent feature inventory | Held-out synthetic and optional hospital summaries, and feature exports |
+
+### Training metrics in held-out reports
+
+Notebooks 03 and 05 report raw instance-network and specimen-graph Test metrics using the matching development definitions. Notebook 07 reads the Stage 04 profile for synthetic patch and MIL scores and uses the history for its in-notebook adaptations. The optional WILDS hospital report reads per-model metric histories from its private cache when available. Specialist methods keep their cohort-specific reports.

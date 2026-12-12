@@ -71,3 +71,21 @@ Source-only revision; no notebooks, models or tests executed. The original proce
 - Analytical and classical methods are not given fictitious epochs. Fetal plane logistic regression and Ridge forecasting support completed-estimator reuse with checked signatures. Functional connectivity exposes censoring, filter, window and null parameters; these analyses have no neural training state.
 - Synthetic neural checkpoints live under MEDICAL_IMAGE_CACHE/mip06_refactored/checkpoints. CAMUS uses camus_temporal_refactored; authorised real-video checkpoints stay in private cache. Real-image previews are off by default and must remain private when enabled. Stage ZIPs do not publish private data or full training states.
 - Additional full development-set inference increases runtime; regenerate affected evidence if settings change. Held-out scores are not used for training or checkpoint selection. No claims of new empirical performance or runtime compatibility have been made.
+
+## Notebook run order and dependencies
+
+Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
+
+| Notebook | Required upstream inputs | Main output or downstream use |
+| --- | --- | --- |
+| [01. Dynamic image and sampling foundations](code/notebooks/01_dynamic_medical_images_temporal_sampling_and_motion_foundations.ipynb) | None | Synthetic sequence NPZ and optional private CAMUS cache |
+| [02. Optical flow and tracking](code/notebooks/02_optical_flow_motion_estimation_and_temporal_tracking.ipynb) | None | Independent motion, tracking and learned-flow Test evidence |
+| [03. Recurrent and transformer medical video](code/notebooks/03_recurrent_and_transformer_based_medical_video_models.ipynb) | 01 · synthetic sequence NPZ | Frozen held-out procedure scores |
+| [04. Cardiac cine and 4D analysis](code/notebooks/04_cardiac_cine_mri_dynamic_ultrasound_and_four_dimensional_analysis.ipynb) | None for synthetic examples; 01 · authorised private cache for CAMUS | Cine analysis and optional EF Test metrics |
+| [05. Functional neuroimaging and connectivity](code/notebooks/05_functional_neuroimaging_and_dynamic_brain_connectivity.ipynb) | None | Independent synthetic connectivity evidence |
+| [06. Longitudinal change analysis](code/notebooks/06_longitudinal_medical_image_analysis_and_change_detection.ipynb) | None | Paired-change Test results |
+| [07. Gaze-guided video understanding](code/notebooks/07_gaze_guided_video_understanding_and_temporal_reliability.ipynb) | 01 · synthetic sequence NPZ; optional real video uses its own authorised manifest | Phase, tools and gaze Test summaries |
+
+### Training metrics in held-out reports
+
+The learned motion, procedure, optional EF, change and gaze workflows derive their aligned Test reports from their own recorded histories. Procedure and patient aggregates retain the underlying evaluation units. Optional authorised data branches continue to use their separate private caches.

@@ -70,3 +70,19 @@ The comparison includes identity, rigid, affine, B-spline, Demons, compact CNN, 
 - [VoxelMorph](https://arxiv.org/abs/1809.05231), [TransMorph](https://arxiv.org/abs/2111.10480) and [probabilistic diffeomorphic registration](https://arxiv.org/abs/1805.04605), as method references rather than reproduced published results.
 - [PyTorch grid_sample](https://pytorch.org/docs/stable/generated/torch.nn.functional.grid_sample.html) and [scikit-image Marching Cubes](https://scikit-image.org/docs/stable/api/skimage.measure.html#skimage.measure.marching_cubes).
 
+## Notebook run order and dependencies
+
+Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
+
+| Notebook | Required upstream inputs | Main output or downstream use |
+| --- | --- | --- |
+| [01. 3D geometry and spatial transforms](code/notebooks/01_three_dimensional_geometry_spatial_transforms_and_resampling.ipynb) | None | Case manifest and prepared registration pairs |
+| [02. Rigid and affine registration](code/notebooks/02_rigid_and_affine_medical_image_registration.ipynb) | 01 · manifest and prepared pairs | Global Validation results, classical settings and known-transform evidence |
+| [03. Deformable and multimodal registration](code/notebooks/03_deformable_multimodal_and_multiscale_registration.ipynb) | 01 · prepared pairs; 02 · global Validation evidence and settings | Deformable Validation evidence |
+| [04. Learning-based registration](code/notebooks/04_learning_based_registration_and_diffeomorphic_models.ipynb) | 01 · prepared pairs; 02 and 03 · Validation evidence for comparison | Fitted weights, Validation evidence and metric profiles |
+| [05. Volumetric anatomy and atlas analysis](code/notebooks/05_volumetric_anatomy_surface_reconstruction_and_spatial_atlases.ipynb) | 01 · manifest and prepared pairs | Mesh quality and synthetic atlas evidence |
+| [06. Final registration evaluation](code/notebooks/06_registration_and_volumetric_analysis_evaluation.ipynb) | 01–04 · compatible prepared pairs, Validation evidence and learned weights; 05 · atlas and mesh checks | Held-out case metrics and spatial evidence |
+
+### Training metrics in held-out reports
+
+Notebook 04 records metric lists with the matching checkpoint and Validation provenance. Notebook 06 uses these lists and reconstructs the objectives for new checkpoints that record their objective settings. Old checkpoints can still be evaluated with the original field metrics.

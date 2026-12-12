@@ -123,3 +123,20 @@ their initial state. The stage 06 posterior and coverage cells use separate
 fixed random seeds so their draws are repeatable when run independently.
 No notebook, model training, experiment or test was run in this refactor;
 functional and numerical validation is pending the author's execution.
+
+## Notebook run order and dependencies
+
+Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
+
+| Notebook | Required upstream inputs | Main output or downstream use |
+| --- | --- | --- |
+| [01. Mathematical modelling and differential equations](code/notebooks/01_mathematical_modelling_differential_equations.ipynb) | None | Compatible solver family and numerical configuration for 05 |
+| [02. Statistical shapes and meshes](code/notebooks/02_statistical_shape_models_meshes.ipynb) | None | Compatible mesh and metadata for 03 |
+| [03. Finite-element biomechanics](code/notebooks/03_finite_element_biomechanics.ipynb) | 02 · compatible mesh and metadata | Biomechanics simulations and reference checks |
+| [04. Computational fluid dynamics](code/notebooks/04_computational_fluid_dynamics.ipynb) | None | Independent flow benchmarks |
+| [05. PINNs and neural surrogates](code/notebooks/05_pinn_neural_operators_surrogates.ipynb) | 01 · solver family and configuration | Separate in-distribution Test and OOD metrics |
+| [06. Radiotherapy and inverse calibration](code/notebooks/06_radiotherapy_inverse_calibration_validation.ipynb) | None | Independent synthetic dose and inverse-recovery evidence |
+
+### Training metrics in held-out reports
+
+Notebook 05 builds separate aligned summaries for the preassigned Test and OOD problems from each fitted surrogate’s history. The case tables and physical residual definitions remain available as their own evidence.

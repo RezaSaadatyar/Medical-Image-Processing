@@ -85,3 +85,20 @@ The intended comparisons use aligned working-grid targets and case-level statist
 
 The repository code licence does not supersede dataset or pretrained-weight terms. Verify each source before use, publication or cloud transfer.
 
+## Notebook run order and dependencies
+
+Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
+
+| Notebook | Required upstream inputs | Main output or downstream use |
+| --- | --- | --- |
+| [01. Segmentation foundations and classical masks](code/notebooks/01_segmentation_foundations_and_classical_methods.ipynb) | None | Organ split manifest, protocol and classical Validation evidence |
+| [02. U-Net foundations](code/notebooks/02_encoder_decoder_and_unet_foundations.ipynb) | 01 · fixed organ split and protocol | U-Net candidate records and fitted weights |
+| [03. Residual and attention segmentation](code/notebooks/03_advanced_cnn_residual_and_attention_segmentation.ipynb) | 01 · fixed organ split and protocol | CNN candidate records and fitted weights |
+| [04. 2D, 2.5D and 3D segmentation](code/notebooks/04_two_dimensional_25d_and_3d_segmentation.ipynb) | 01 · fixed organ split and protocol | Volumetric candidates and optional nnU-Net artefacts |
+| [05. Transformer and hybrid segmentation](code/notebooks/05_transformer_and_hybrid_segmentation.ipynb) | 01 · fixed organ split and protocol | Transformer candidate records and fitted weights |
+| [06. Instance and weakly supervised segmentation](code/notebooks/06_instance_weakly_supervised_and_label_efficient_segmentation.ipynb) | None for the separate microscopy cohort | Instance and label-budget Test results |
+| [07. Losses, reliability and final evaluation](code/notebooks/07_advanced_losses_reliability_and_comparative_evaluation.ipynb) | 01–05 · matching organ records, classical Validation evidence and fitted weights; independent lung arm | Frozen organ and lung Test reports |
+
+### Training metrics in held-out reports
+
+Notebook 06 uses the radial and weak-supervision histories. Notebook 07 inherits metrics from each semantic model record and reports them at the Validation-monitoring threshold of 0.5 on the same inference grid. The operating-threshold, native-grid and lesion reports remain separately available. The optional nnU-Net and Cellpose protocols retain their framework-specific evidence.

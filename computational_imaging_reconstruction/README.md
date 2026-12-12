@@ -123,3 +123,22 @@ retained. They do not manufacture training epochs or validation selection;
 an interrupted classical solver must be restarted. No models, tests or
 notebooks were executed during this source refactor; research results remain
 pending future execution.
+
+## Notebook run order and dependencies
+
+Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
+
+| Notebook | Required upstream inputs | Main output or downstream use |
+| --- | --- | --- |
+| [01. Forward models and inverse problems](code/notebooks/01_forward_models_inverse_problems.ipynb) | None | Operator checks and numerical references |
+| [02. Classical iterative MRI reconstruction](code/notebooks/02_classical_iterative_mri_reconstruction.ipynb) | None | MRI reconstructions and solver traces |
+| [03. CT, spectral CT and PET reconstruction](code/notebooks/03_ct_spectral_ct_pet_reconstruction.ipynb) | None | Modality-specific reconstructions and reference scores |
+| [04. Image restoration and super-resolution](code/notebooks/04_image_restoration_super_resolution.ipynb) | None | Paired held-out restoration and prediction examples |
+| [05. Learned, unrolled and equilibrium reconstruction](code/notebooks/05_learned_unrolled_deq_reconstruction.ipynb) | None | Held-out reconstruction metrics and solver traces |
+| [06. VAE, GAN, diffusion and flow matching](code/notebooks/06_vae_gan_diffusion_flow_matching.ipynb) | None | Generated samples, downstream evaluation and paired translation Test |
+| [07. 3D and 4D generative reconstruction](code/notebooks/07_3d_4d_generative_reconstruction.ipynb) | None | Held-out geometry, temporal and uncertainty evidence |
+| [08. Adaptive acquisition and reliability](code/notebooks/08_adaptive_acquisition_reconstruction_reliability.ipynb) | None | Offline acquisition-policy and reliability comparisons |
+
+### Training metrics in held-out reports
+
+Notebooks 04–07 read the model histories for their comparable held-out measurements. The sample-generation reports use fresh draws with a separately labelled condition. The unrolled and equilibrium methods also score the held-out cases with the same acquisition protocol as Validation, including a reserved acquired subset for SSDU. The completion report uses the same case reduction and sampling rule as Validation. Fresh generation draws have no paired reconstruction target.

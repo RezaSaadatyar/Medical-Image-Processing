@@ -116,3 +116,20 @@ settings.update(
 The refactoring has only undergone static source and notebook-structure review.
 No notebook, model, test, external checkpoint acquisition or experiment was run.
 The newly authored tests are for the author's subsequent execution.
+
+## Notebook run order and dependencies
+
+Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
+
+| Notebook | Required upstream inputs | Main output or downstream use |
+| --- | --- | --- |
+| [01. Visual representation learning](code/notebooks/01_visual_representation_learning_self_supervised_foundations.ipynb) | None | Fixed manifest, source metadata, feature banks and candidate checkpoints |
+| [02. Vision transformers and masked image modelling](code/notebooks/02_vision_transformers_masked_image_modelling.ipynb) | 01 · `01_manifest.csv` and `01_source.json` | Tiny MAE checkpoint, Train feature bank and architecture for 04 |
+| [03. Contrastive learning and distillation](code/notebooks/03_contrastive_distillation_visual_representation_learning.ipynb) | 01 · matching manifest and source | Contrastive and distillation feature banks and checkpoints |
+| [04. Efficient foundation-model adaptation](code/notebooks/04_medical_foundation_models_parameter_efficient_adaptation.ipynb) | 01 · matching source and manifest; 02 · tiny MAE checkpoint, Train features and architecture | Adaptation feature banks and candidate checkpoints |
+| [05. Promptable 2D and 3D segmentation](code/notebooks/05_promptable_segmentation_2d_3d_foundation_models.ipynb) | None for the synthetic prompt and text controls | Prompt-specific held-out mask predictions and metrics |
+| [06. Few-shot transfer and final benchmarking](code/notebooks/06_few_shot_transferability_foundation_model_benchmarking.ipynb) | 01–04 · matching manifest, declared feature banks and selected encoder checkpoint | Held-out readout Test evidence on the fixed protocol |
+
+### Training metrics in held-out reports
+
+Notebook 05 transfers the selected mask metrics and loss to each prompt and structured-text Test condition. Notebook 06 evaluates downstream readouts on a frozen representation. The self-supervised encoder objectives from 01–04 and the downstream readout scores measure different tasks.

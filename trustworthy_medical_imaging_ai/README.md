@@ -132,3 +132,20 @@ settings.update(
 Regenerate stages 01–06 under one pinned revision and configuration. All
 newly added tests and training code remain unexecuted: only static source
 and notebook structure have been reviewed.
+
+## Notebook run order and dependencies
+
+Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
+
+| Notebook | Required upstream inputs | Main output or downstream use |
+| --- | --- | --- |
+| [01. Scientific evaluation and medical imaging metrics](code/notebooks/01_scientific_evaluation_and_medical_imaging_metrics.ipynb) | None | `01_reference.npz` and split roles for 02–06 |
+| [02. Calibration and selective prediction](code/notebooks/02_model_calibration_and_selective_prediction.ipynb) | 01 · reference logits and declared roles | Calibration and referral-policy evidence |
+| [03. Uncertainty, ensembles and conformal prediction](code/notebooks/03_bayesian_uncertainty_ensembles_and_conformal_prediction.ipynb) | 01 · fixed reference cohort and roles | Held-out uncertainty, classification and conformal reports |
+| [04. Domain generalisation and silent failures](code/notebooks/04_domain_generalisation_shift_and_silent_failure_detection.ipynb) | 01 · reference cohort; domain training uses its own independent data | Held-out domain and failure-detection evidence |
+| [05. Explainability and counterfactuals](code/notebooks/05_explainability_counterfactuals_and_causal_image_understanding.ipynb) | 01 · reference images, labels and roles | Held-out predictions and explanation controls |
+| [06. Fidelity, robustness and integrated evaluation](code/notebooks/06_imaging_fidelity_robustness_and_integrated_evaluation.ipynb) | 01 · reference artefact; 02–05 · optional named evidence sets | Integrated evidence and fidelity/robustness comparisons |
+
+### Training metrics in held-out reports
+
+Notebooks 03–05 inherit the selected classifier metrics for member, domain and attribution-control Test reports. Conformal coverage, shift-detection and attribution scores remain separately reported under the applicable protocols.
