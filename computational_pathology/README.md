@@ -36,16 +36,16 @@ No full notebook run, completed training experiment, real-data evaluation or cli
 
 ## Configurable training and evaluation
 
-Each notebook has an editable experiment configuration near its setup cell. The learned stages (03, 04, 05 and 07) use the shared `python_modules/core` epoch-session infrastructure via `code/src/pathology_fit.py`. Classical estimators and scientific solvers retain their own task-specific protocols, rather than manufacturing artificial training epochs.
+Run setup and shared inputs first, then the cell for the method you want to inspect. Comparison and export cells collect results from their named methods. Edit acquisition and split settings in `CONFIG` and each model's architecture and training settings in its own cell. The learned stages (03, 04, 05 and 07) use the shared `python_modules/core` epoch session through `code/src/pathology_fit.py`. Classical estimators and scientific solvers use their task-specific fitting and scoring protocols.
 
 - Configure model depth, width, dropout, normalization (where applicable), transformer heads, radial channels, MIL pooling and graph architecture independently of the training loop.
 - Configure optimizer and learning rate, binary BCE/focal objective, composite instance objective weights, selected metrics, callbacks, early stopping, plateau learning-rate reduction, mixed precision and gradient clipping. The binary validation AP selection rule and instance validation loss selection remain the default scientific comparison criteria.
-- Epoch logs and history plots show training and validation loss and enabled metrics. Development previews show fixed validation inputs and predictions, not test-based model selection. Classification thresholds are chosen using validation predictions, then held fixed for test. Instance foreground Dice/IoU are not substitutes for object-level PQ, AJI+ and detection metrics.
-- For example, in Notebook 04, edit the configuration before running:
+- History plots show every logged Training and Validation epoch with one shared Epoch label. Synthetic previews show fixed Validation batches at the first and last completed epochs, including an early stopping epoch. In a model cell, set `preview_count=0` to omit previews, or edit `preview_figsize` and `history_figsize` to resize figures. Validation determines the classification thresholds used for Test. Foreground Dice/IoU and object-level PQ/AJI+ describe different aspects of instance prediction.
+- For example, in Notebook 04, edit the dictionaries in **Synthetic patch CNN** before constructing and fitting the model:
 
 ```python
-ENCODER_OPTIONS["cnn"].update(depth=3, width=32, normalization="batch", dropout=0.15)
-TRAINING_OVERRIDES["04_patch_cnn"] = dict(
+architecture.update(depth=3, width=32, normalization="batch", dropout=0.15)
+settings.update(
     epochs=20, lr=0.0005, batch_size=16,
     metrics=["accuracy", "f1", "sensitivity", "precision", "auroc"],
     early_stopping={"patience": 5},
@@ -54,8 +54,8 @@ TRAINING_OVERRIDES["04_patch_cnn"] = dict(
 )
 ```
 
-- To continue a compatible interrupted run, enable `resume_training=True` in that model's options and keep its trusted local checkpoint. Epoch-boundary state includes model, optimizer, scaler, callback states, history, random streams, and best-model selection. A changed identity is rejected; a checkpoint is not interchangeable across incompatible architectures or data. A checkpoint that already stopped early stays stopped. Best-model weights are separate from the latest training state.
-- Local training checkpoints and completed estimator caches use `MEDICAL_IMAGE_CACHE/mip10_refactored` (default base `/content/medical_image_cache`). Optional WILDS checkpoints remain inside that branch's private cache. Keep this storage persistent to resume across sessions. `RESUME_ESTIMATORS=True` restores a compatible completed classical estimator; interrupted batch solvers do not have epoch-level resume. Only load trusted local checkpoint/joblib files.
+- To continue a compatible interrupted run, enable `resume_training=True` in the model cell and keep its trusted local checkpoint. Epoch-boundary state includes model, optimizer, scaler, callback states, history, random streams and best-model selection. The fingerprint checks data, architecture, configuration and the producing source revision. A checkpoint that already stopped early stays stopped. Best-model weights and latest training state are stored separately.
+- Local training checkpoints and completed estimator caches use `MEDICAL_IMAGE_CACHE/mip10_refactored` (default base `/content/medical_image_cache`). Optional WILDS checkpoints use its private cache. Use persistent trusted storage to resume across sessions. The resume switch in a classical estimator cell restores a compatible completed fit. Interrupted batch solvers restart from their initial state.
 - Stage 04 now exports `04_architectures.json` with the encoder/MIL configurations so Stage 07 can reconstruct the matching models. Regenerate Stage 04 outputs with this version before running Stage 07; old outputs without that file are not compatible. The optional real-data branches remain opt-in and private images, weights and patient-linked artifacts must not be publicly exported.
 
 ## 4. Running and Reviewing the Study
