@@ -10,7 +10,7 @@ from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save
 from core.history import save_history_plot
-from core.training_config import training_identity_options
+from core.training_config import preview_examples, preview_path, retain_epoch_previews, training_identity_options
 
 CLASS_METRICS=("accuracy","balanced_accuracy","macro_f1","macro_precision","macro_recall")
 TASK_METRICS={"classification":CLASS_METRICS,"denoising":("mse","mae"),"mae":("masked_mse","masked_mae"),
@@ -120,13 +120,8 @@ def train_loop(model,images,labels,device,loss_fn=None,epochs=3,batch=32,lr=.001
         else:result={k:sums[k]/count for k in names}
         return dict(loss=total/count,**result)
     path=Path(checkpoint) if checkpoint else None
-    from core.training_config import preview_examples, preview_path
     indices, figure_dir = preview_examples(len(va), cfg, output)
-    if not cfg.get("resume_training", False):
-        targets = {Path(folder) for folder in (output, figure_dir) if folder is not None}
-        for folder in targets:
-            for old in folder.glob(f"{tag}_preview_*.png"):
-                old.unlink()
+    manages_previews = preview is None
     if preview is None and indices and (output is not None or figure_dir is not None):
         def draw(m, e, index):
             import matplotlib.pyplot as plt
@@ -208,6 +203,10 @@ def train_loop(model,images,labels,device,loss_fn=None,epochs=3,batch=32,lr=.001
     selected=session.finish();model.eval()
     if session.path:
         atomic_torch_save({"epoch": selected, "model": model.state_dict()}, session.path.with_suffix(".best.pt"))
+    if manages_previews:
+        retain_epoch_previews(figure_dir, tag,
+                              {1, session.history[-1]["epoch"]} if indices else set(),
+                              indices=indices if len(indices) > 1 else (None,), output_dir=output)
     rows=[dict(r,mean_batch_loss=r["train_loss"],selected_epoch=selected) for r in session.history]
     if output:
         history_plot(rows, Path(output) / f"{tag}_history.png", tag, figsize=cfg.get("history_figsize"))

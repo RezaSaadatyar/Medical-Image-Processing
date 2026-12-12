@@ -106,8 +106,12 @@ settings.update(
   interrupted solver restarts that candidate. Load only trusted local checkpoints.
 - Feature banks for stages 01–04 now carry encoder architecture and LoRA
   configuration. Stage 02 also exports `02_architecture.json`, needed in Stage 04.
-  Regenerate stages 01–04 before Stage 06; older stage archives may not have
-  compatible metadata. Keep optional restricted weights in authorised local storage.
+  Stage 06 needs these architecture records and matching feature banks.
+  Keep optional restricted weights in authorised local storage.
+- New local feature banks include the exact checkpoint's SHA-256. Stages 04
+  and 06 verify this before reuse. Older compatible banks without a digest
+  warn and still undergo feature-reproduction checks. After a successful
+  continuation, the stage preview files retain the first and last completed epochs.
 
 The refactoring has only undergone static source and notebook-structure review.
 No notebook, model, test, external checkpoint acquisition or experiment was run.

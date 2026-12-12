@@ -1,7 +1,9 @@
 """Small offline numerical and gradient tests; no checkpoint downloads."""
+import hashlib
 import sys
 from pathlib import Path
 import numpy as np
+import pytest
 import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "python_modules"))
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"src"))
@@ -9,6 +11,23 @@ from probe_protocol import nested_draws, retrieval
 from representation_models import (patchify,unpatchify,TinyMAE,masked_loss,nt_xent,
                                    Distiller,LoRALinear,collapse)
 from prompt_masks import sample,prompt_maps,resize_point,inverse_point,scores,PromptNet,loss
+from vision_study import read_bank, save_bank, verify_bank_checkpoint
+
+
+def test_feature_bank_matches_its_local_checkpoint(tmp_path):
+    weights = tmp_path / "encoder.pt"
+    weights.write_bytes(b"fit A")
+    features = np.ones((2, 3), dtype=np.float32)
+    labels, ids = np.array([0, 1]), np.array(["a", "b"])
+    bank = tmp_path / "bank.npz"
+    save_bank(bank, features, labels, ids,
+              {"checkpoint_sha256": hashlib.sha256(b"fit A").hexdigest()})
+    restored, provenance = read_bank(bank, ids, labels)
+    np.testing.assert_array_equal(restored, features)
+    verify_bank_checkpoint(weights, provenance)
+    weights.write_bytes(b"fit B")
+    with pytest.raises(ValueError, match="different fits"):
+        verify_bank_checkpoint(weights, provenance)
 
 
 def test_nested_draws():
