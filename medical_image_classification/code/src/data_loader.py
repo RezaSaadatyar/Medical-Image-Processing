@@ -155,8 +155,8 @@ class IndexedImages(Dataset):
         return self.transform(image), int(self.labels[index]), index
 
 def make_loader(source, labels, size, batch, *, shuffle=False,
-                augment=False, corruption=None, workers=2):
+                augment=False, corruption=None, workers=2, seed=SEED):
     data = IndexedImages(source, labels, size, augment, corruption)
     return DataLoader(data, batch_size=batch, shuffle=shuffle,
                       num_workers=workers, pin_memory=torch.cuda.is_available(),
-                      generator=torch.Generator().manual_seed(SEED))
+                      generator=torch.Generator().manual_seed(seed))

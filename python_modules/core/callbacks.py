@@ -152,7 +152,7 @@ class CSVLogger(Callback):
 class PredictionVisualizer(Callback):
     """Show fixed development samples during training."""
     def __init__(self, preview, every_n_epochs=1, *, first_epoch_only=False, last_epoch=None,
-                 after_epoch_callbacks=False, include_intermediate=False):
+                 after_epoch_callbacks=False, include_intermediate=False, epochs=None):
         if every_n_epochs < 1:
             raise ValueError("every_n_epochs must be positive.")
         self.preview, self.interval = preview, every_n_epochs
@@ -160,6 +160,21 @@ class PredictionVisualizer(Callback):
         self.last_epoch = last_epoch
         self.after_epoch_callbacks = after_epoch_callbacks
         self.include_intermediate = include_intermediate
+        if epochs is not None:
+            if isinstance(epochs, str):
+                if epochs not in ("first_last", "first", "last", "all"):
+                    raise ValueError("Unknown preview epoch selection.")
+            elif isinstance(epochs, int) and not isinstance(epochs, bool):
+                if epochs < 1:
+                    raise ValueError("Preview interval must be positive.")
+            elif isinstance(epochs, (list, tuple)):
+                if not epochs or any(type(i) is not int or i < 1 for i in epochs):
+                    raise ValueError("Preview epochs must be positive integers.")
+            else:
+                raise ValueError("Invalid preview epoch selection.")
+        self.epochs = epochs
+        if epochs is not None:
+            self.after_epoch_callbacks = True
 
     # The display mode does not change the state needed to resume training.
     def configuration(self): return {"interval": self.interval}
@@ -183,6 +198,20 @@ class PredictionVisualizer(Callback):
 
     def _show_epoch(self, trainer, logs):
         epoch = logs["epoch"]
+        if self.epochs is not None:
+            first = epoch == trainer.first_epoch
+            last = epoch == trainer.target_epochs or trainer.stop_training
+            mode = self.epochs
+            if isinstance(mode, str):
+                show = (mode == "all" or mode == "first_last" and (first or last)
+                        or mode == "first" and first or mode == "last" and last)
+            elif isinstance(mode, int):
+                show = epoch % mode == 0
+            else:
+                show = epoch in mode
+            if show:
+                self._show(trainer.model, epoch)
+            return
         if self.last_epoch is not None:
             show = (epoch == 1 or epoch == self.last_epoch or trainer.stop_training
                     or (self.include_intermediate and epoch % self.interval == 0))

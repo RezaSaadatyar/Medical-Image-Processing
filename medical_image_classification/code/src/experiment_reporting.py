@@ -56,7 +56,7 @@ def held_out_classification_scores(predictions, name, checkpoint_dir, train_labe
 
 
 def export_validation_comparison(results, model_labels, *, output_dir, stage,
-                                 show_bar_chart=True):
+                                 show_bar_chart=True, show_plots=True):
     """Write the complete cohort of results expected by the evaluation notebook."""
     names = list(model_labels)
     missing = [model_labels[name] for name in names if name not in results]
@@ -98,7 +98,8 @@ def export_validation_comparison(results, model_labels, *, output_dir, stage,
             ax.legend()
             fig.tight_layout()
             save_figure(fig, output_dir / f"{prefix}_{filename}.png")
-            plt.show()
+            if show_plots:
+                plt.show()
             plt.close(fig)
 
     if show_bar_chart:
@@ -111,6 +112,7 @@ def export_validation_comparison(results, model_labels, *, output_dir, stage,
         ax.set(xlabel="Validation score", ylabel="Model", xlim=(0, 1))
         fig.tight_layout()
         save_figure(fig, output_dir / f"{prefix}_validation_comparison.png")
-        plt.show()
+        if show_plots:
+            plt.show()
         plt.close(fig)
     return True

@@ -153,7 +153,8 @@ class Trainer:
 
     def fit(self, train_loader, val_loader=None, *, epochs: int, verbose=None,
             display_every=None, display_first_epoch=None, display_last_epoch=None,
-            progress_bar=None, batch_display_every=None):
+            progress_bar=None, batch_display_every=None,
+            resume_training=None, checkpoint_every=None, resume_from=None):
         """Return all epoch metrics; reporting controls do not change training.
 
         epochs is the total target epoch on resume. verbose=0 suppresses
@@ -171,6 +172,17 @@ class Trainer:
         )
         if epochs < 1:
             raise ValueError("epochs must be positive.")
+        if resume_training is not None:
+            self.resume_training = bool(resume_training)
+        if checkpoint_every is not None:
+            self.checkpoint_every = checkpoint_every
+        if resume_from is not None:
+            self.resume_from = Path(resume_from)
+        if self.resume_from is not None and not self.resume_training:
+            raise ValueError("Enable resume_training to load resume_from.")
+        if self.checkpoint_every < 1 or (self.resume_training and self.resume_checkpoint is None):
+            raise ValueError("Invalid resume configuration.")
+        self.target_epochs = epochs
         self.history, self.stop_training, self.global_step = [], False, 0
         self.log_keys = {"epoch", "lr", "elapsed_seconds"}
         for prefix in ("train_", "val_") if val_loader is not None else ("train_",):
@@ -208,6 +220,7 @@ class Trainer:
             archive_previous_latest(self.resume_checkpoint)
         for callback in self.callbacks:
             callback.on_fit_ready(self)
+        self.first_epoch = start
         for epoch in range(start, epochs + 1):
             if self.stop_training:
                 break
@@ -231,6 +244,10 @@ class Trainer:
                 self._report_row(row, epochs)
             for callback in self.callbacks:
                 callback.on_epoch_end(self, row)
+            for callback in self.callbacks:
+                complete = getattr(callback, "on_epoch_complete", None)
+                if complete is not None:
+                    complete(self, row)
             if self.verbose and self.display_last_epoch and self.stop_training and not self.report_epoch:
                 self._report_row(row, epochs)
             if self.resume_checkpoint is not None and (epoch % self.checkpoint_every == 0
@@ -243,7 +260,12 @@ class Trainer:
         if self.verbose == 2 and self.history:
             print(f"Completed through epoch {self.history[-1]['epoch']}; "
                   f"{len(self.history)} recorded epochs.")
-        return pd.DataFrame(self.history)
+        history = pd.DataFrame(self.history)
+        selected = [c.best_epoch for c in self.callbacks
+                    if getattr(c, "restore_best", False) and getattr(c, "best_epoch", None) is not None]
+        if len(selected) == 1:
+            history.attrs["selected_epoch"] = selected[0]
+        return history
 
     def evaluate(self, loader):
         """Evaluate the requested split; caller owns held-out protocol."""
@@ -251,18 +273,29 @@ class Trainer:
 
 
     @torch.inference_mode()
-    def predict(self, loader):
-        """Predict batched logits without changing the caller's module modes."""
+    def predict(self, loader, *, return_indices=False):
+        """Predict raw logits, optionally with aligned targets and sample IDs.
+
+        With return_indices=True, batches must provide (inputs, targets, IDs)
+        and the return value is (logits, targets, IDs), in loader order.
+        The default returns only logits, preserving existing callers.
+        """
         modes = [(module, module.training) for module in self.model.modules()]
         try:
             self.model.eval()
-            outputs = []
+            outputs, targets, indices = [], [], []
             for batch in loader:
-                inputs, _ = self.batch_adapter(batch)
+                inputs, labels = self.batch_adapter(batch)
                 outputs.append(self.model(inputs.to(self.device)).detach().float().cpu().numpy())
+                if return_indices:
+                    targets.append(labels.detach().cpu().numpy())
+                    indices.append(torch.as_tensor(batch[2]).cpu().numpy())
             if not outputs:
                 raise ValueError("Empty prediction loader.")
-            return np.concatenate(outputs)
+            logits = np.concatenate(outputs)
+            if return_indices:
+                return logits, np.concatenate(targets), np.concatenate(indices)
+            return logits
         finally:
             for module, training in modes:
                 module.training = training
