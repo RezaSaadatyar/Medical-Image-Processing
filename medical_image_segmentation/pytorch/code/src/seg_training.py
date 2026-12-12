@@ -3,6 +3,9 @@
 
 from core.training_config import make_optimizer as build_optimizer, training_identity_options
 from pathlib import Path
+from shutil import copyfile
+from tempfile import TemporaryDirectory
+from uuid import uuid4
 import random
 import time
 import json
@@ -16,7 +19,7 @@ from seg_metrics import binary_metrics
 from seg_models import make_model, final_logits, model_cost
 from seg_losses import loss_value
 from core.epoch_session import EpochSession
-from core.checkpoint import array_identity, atomic_torch_save
+from core.checkpoint import array_identity, atomic_torch_save, checkpoint_digest
 from core.history import plot_history
 from seg_reporting import evaluate_epoch, make_mask_preview, metric_names, preview_mask
 
@@ -265,9 +268,23 @@ def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, outp
                 torch_version=str(torch.__version__),numpy_version=np.__version__,
                 git_commit=subprocess.run(["git","-C",str(root),"rev-parse","HEAD"],
                               capture_output=True,text=True,check=True).stdout.strip())
-    atomic_torch_save(best_state,path)
-    if output_dir is not None:
-        atomic_torch_save(best_state,output_dir/f"{stage:02d}_weight_{spec['tag']}.pt")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=path.parent) as folder:
+        staged = Path(folder) / path.name
+        atomic_torch_save(best_state, staged)
+        with staged.open("rb") as stream:
+            record["checkpoint_sha256"] = checkpoint_digest(stream)
+        if output_dir is not None:
+            # The stage ZIP must contain the exact checkpoint recorded in the manifest.
+            destination = output_dir / f"{stage:02d}_weight_{spec['tag']}.pt"
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            temporary = destination.with_name(f".{destination.name}.{uuid4().hex}.tmp")
+            try:
+                copyfile(staged, temporary)
+                temporary.replace(destination)
+            finally:
+                temporary.unlink(missing_ok=True)
+        staged.replace(path)
     del model,opt
     if device.type=="cuda": torch.cuda.empty_cache()
     return record,pd.DataFrame(history),final
@@ -326,8 +343,16 @@ def load_candidate(root,manifest,protocol,record,device):
     path=checkpoint_path(root,protocol,record["stage"],record["tag"])
     if not path.is_file():
         raise FileNotFoundError(f"Restore local-only checkpoint {path} or rerun its producing stage.")
+    with path.open("rb") as stream:
+        expected_digest = record.get("checkpoint_sha256")
+        if expected_digest is not None:
+            if checkpoint_digest(stream) != expected_digest:
+                raise ValueError(f"Checkpoint differs from the recorded fit for {record['tag']}. "
+                                 "Restore its matching stage ZIP or rerun the producing stage.")
+            stream.seek(0)
+        state = torch.load(stream, map_location=device, weights_only=True)
     model=make_model(record).to(device)
-    model.load_state_dict(torch.load(path,map_location=device,weights_only=True))
+    model.load_state_dict(state)
     model.eval()
     return model
 

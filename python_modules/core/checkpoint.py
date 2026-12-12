@@ -14,6 +14,14 @@ def experiment_signature(configuration) -> str:
                                     separators=(",", ":")).encode()).hexdigest()
 
 
+def checkpoint_digest(stream):
+    """Hash serialized weights from an open binary stream in bounded chunks."""
+    digest = hashlib.sha256()
+    for block in iter(lambda: stream.read(1024 * 1024), b""):
+        digest.update(block)
+    return digest.hexdigest()
+
+
 def atomic_torch_save(payload, destination):
     """Replace a checkpoint only after a complete write."""
     path = Path(destination)
