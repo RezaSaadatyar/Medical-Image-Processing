@@ -3,6 +3,7 @@
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from uuid import uuid4
 import os
 import shutil
 import json
@@ -34,17 +35,23 @@ def fit_yolo(cache, device, *, options=None, train_rows=None, val_rows=None):
         mosaic=0.,mixup=0.,hsv_h=0.,hsv_s=0.,hsv_v=0.,degrees=0.,translate=0.,scale=0.,shear=0.,
         fliplr=0.,flipud=0.,plots=False,amp=False,verbose=True)
     overrides=cfg.get("native_kwargs",{})
-    protected={"data","project","name","exist_ok","resume","device","imgsz","task","model","split"}
+    protected={"data","project","name","save_dir","exist_ok","resume","device","imgsz","task","model","split"}
     if protected&set(overrides):raise ValueError("Cannot override frozen YOLO data/run/grid settings.")
     args.update(overrides)
-    folder=cache/"runs"/args["name"]
     sidecar=cache/"checkpoints"/"yolo11n_resume_signature.json"
     signature=experiment_signature(dict(args=args,version=__version__,train=train_rows,val=val_rows))
     resume = cfg.get("resume_training", False)
     if resume:
-        last = folder / "weights" / "last.pt"
-        if not sidecar.exists() or json.loads(sidecar.read_text())["signature"] != signature:
+        if not sidecar.is_file():
+            raise FileNotFoundError("No native YOLO run is recorded for resume.")
+        run = json.loads(sidecar.read_text())
+        if run["signature"] != signature:
             raise ValueError("YOLO resume configuration differs.")
+        run_name = run.get("run_name", args["name"])
+        if run_name != args["name"] and not (
+                Path(run_name).name == run_name and run_name.startswith(f"{args['name']}-")):
+            raise ValueError("Invalid local YOLO run name in the resume record.")
+        last = cache / "runs" / run_name / "weights" / "last.pt"
         if not last.is_file():
             raise FileNotFoundError("No interrupted native YOLO checkpoint.")
         state = torch.load(last, map_location="cpu", weights_only=False)
@@ -55,9 +62,6 @@ def fit_yolo(cache, device, *, options=None, train_rows=None, val_rows=None):
     else:
         weights = download_file(YOLO_WEIGHTS_URL, cache / "weights" / "yolo11n.pt")
         model = YOLO(str(weights))
-        tmp = sidecar.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"signature": signature}))
-        tmp.replace(sidecar)
 
     rows = val_rows if val_rows is not None else []
     indices = preview_indices(len(rows), count=cfg.get("preview_count", 0),
@@ -82,6 +86,14 @@ def fit_yolo(cache, device, *, options=None, train_rows=None, val_rows=None):
         if resume:
             model.train(resume=True, device=args["device"])
         else:
+            # An interruption before epoch one must never expose a previous run's last.pt.
+            args["name"] = f"{args['name']}-{uuid4().hex}"
+            tmp = sidecar.with_name(f".{sidecar.name}.{uuid4().hex}.tmp")
+            try:
+                tmp.write_text(json.dumps({"signature": signature, "run_name": args["name"]}))
+                tmp.replace(sidecar)
+            finally:
+                tmp.unlink(missing_ok=True)
             model.train(**args)
 
         if indices and completed_epoch is not None:

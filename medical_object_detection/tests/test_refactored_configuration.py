@@ -1,5 +1,6 @@
 """Optional future tests; not executed during the refactor."""
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import sys
 import unittest
 import torch
@@ -8,8 +9,26 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/"python_modules"),str(ROOT/"medical_object_detection"/"code"/"src")]
 from landmark_detection import HeatmapNet, CoordinateNet
 from detection_reporting import metric_names, detection_metrics
+from detection_evaluation import save_predictions, load_predictions
 
 class ConfigTests(unittest.TestCase):
+    def test_validation_predictions_match_fitted_weights(self):
+        rows = [{"image_id": 1}]
+        predictions = [{"image_id": 1, "boxes": [[10, 10, 30, 30]], "scores": [.9]}]
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "validation.json"
+            checkpoint = Path(directory) / "candidate.pt"
+            checkpoint.write_bytes(b"original fitted weights")
+            save_predictions(path, rows, predictions, checkpoint=checkpoint)
+            self.assertEqual(load_predictions(path, rows, checkpoint=checkpoint), predictions)
+            checkpoint.write_bytes(b"different fitted weights")
+            with self.assertRaisesRegex(ValueError, "predictions and fitted weights differ"):
+                load_predictions(path, rows, checkpoint=checkpoint)
+            checkpoint.write_bytes(b"original fitted weights")
+            path.write_text('[{"image_id": 1, "boxes": [], "scores": []}]')
+            with self.assertRaisesRegex(ValueError, "predictions and fitted weights differ"):
+                load_predictions(path, rows, checkpoint=checkpoint)
+
     def test_custom_spatial_shapes(self):
         self.assertEqual(tuple(HeatmapNet(3,1,channels=(4,8),normalization="group",dropout=.1)(
             torch.zeros(2,1,8,8,8)).shape),(2,1,8,8,8))

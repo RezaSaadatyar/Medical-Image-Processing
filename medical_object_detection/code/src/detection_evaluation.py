@@ -2,14 +2,18 @@
 """Shared box metrics, COCO AP and lesion-level FROC-style evaluation."""
 
 from contextlib import redirect_stdout
+from hashlib import sha256
 from io import StringIO
 import json
 from pathlib import Path
+from uuid import uuid4
+from warnings import warn
 
 import numpy as np
 import pandas as pd
 
 from detection_config import SIZE, SCORE_FLOOR, MAX_DETECTIONS
+from core.checkpoint import checkpoint_digest
 
 # ================= 01. Box Geometry and Prediction Alignment =================
 def box_iou(box, boxes):
@@ -52,17 +56,49 @@ def reconcile(rows, predictions):
         raise ValueError("Predictions must include every image once, even if empty.")
     return [prediction(r["image_id"], r["boxes"], r["scores"]) for r in predictions]
 
-def save_predictions(path, rows, predictions):
+def _write_atomic(path, contents):
+    temporary = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
+    try:
+        temporary.write_bytes(contents)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def save_predictions(path, rows, predictions, *, checkpoint=None):
+    """Write aligned predictions and optionally record the fitted weights that produced them."""
     path = Path(path)
     data = reconcile(rows, predictions)
-    temp = path.with_suffix(".tmp")
-    temp.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
-    temp.replace(path)
+    contents = json.dumps(data, separators=(",", ":")).encode("utf-8")
+    if checkpoint is not None:
+        with Path(checkpoint).open("rb") as stream:
+            provenance = {
+                "predictions_sha256": sha256(contents).hexdigest(),
+                "checkpoint_sha256": checkpoint_digest(stream),
+            }
+        # If the write is interrupted, a stale prediction table fails the digest check.
+        _write_atomic(path.with_suffix(".checkpoint.json"), json.dumps(provenance).encode("utf-8"))
+    _write_atomic(path, contents)
 
-def load_predictions(path, rows):
-    if not Path(path).is_file():
+def load_predictions(path, rows, *, checkpoint=None):
+    """Verify fit provenance when available, then check the Validation image identities."""
+    path = Path(path)
+    if not path.is_file():
         raise FileNotFoundError(f"Run the producing stage: {path}")
-    return reconcile(rows, json.loads(Path(path).read_text(encoding="utf-8")))
+    contents = path.read_bytes()
+    if checkpoint is not None:
+        provenance_path = path.with_suffix(".checkpoint.json")
+        if provenance_path.is_file():
+            provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
+            with Path(checkpoint).open("rb") as stream:
+                if (sha256(contents).hexdigest() != provenance["predictions_sha256"]
+                        or checkpoint_digest(stream) != provenance["checkpoint_sha256"]):
+                    raise ValueError(f"Validation predictions and fitted weights differ for {path.name}. "
+                                     "Restore a matching pair or rerun the producing stage.")
+        else:
+            warn(f"No fit provenance for {path.name}. Rerun its producer to verify the weights.",
+                 stacklevel=2)
+    return reconcile(rows, json.loads(contents))
 
 # ======================= 02. Official COCO Evaluation ========================
 def xywh(box):
