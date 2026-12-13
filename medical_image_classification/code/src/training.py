@@ -52,9 +52,9 @@ def extract_features(encoder, loader, device):
         ids.append(idx)
     return TensorDataset(torch.cat(feats), torch.cat(labels), torch.cat(ids))
 
-def feature_loader(dataset, batch, shuffle=False):
+def feature_loader(dataset, batch, shuffle=False, seed=SEED):
     return DataLoader(dataset, batch_size=batch, shuffle=shuffle,
-                      generator=torch.Generator().manual_seed(SEED))
+                      generator=torch.Generator().manual_seed(seed))
 
 # ==================== 02. Validation-Selected Checkpoints ====================
 def make_callbacks(options, name, output_dir, preview=None, *, preview_first_epoch_only=False,
@@ -351,3 +351,13 @@ def restore_cnn_experiment(name, checkpoint, device="cpu", *, expected_fit_id=No
     model.load_state_dict(saved["state_dict"], strict=True)
     metadata = {key: value for key, value in saved.items() if key != "state_dict"}
     return model.to(device).eval(), metadata
+
+
+def frozen_transfer_train_mode(model):
+    """Keep the frozen transfer backbone and its running statistics in evaluation mode.
+
+    The newly attached classification head remains in training mode.
+    """
+    model.eval()
+    head = model.fc if hasattr(model, "fc") else model.classifier
+    head.train()

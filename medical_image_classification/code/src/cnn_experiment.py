@@ -1,5 +1,5 @@
 # ==================== Presented by: Reza Saadatyar (2026) ====================
-"""PathMNIST CNN experiment persistence, separate from the shared Trainer."""
+"""PathMNIST neural classifier persistence, separate from the shared Trainer."""
 
 from pathlib import Path
 from hashlib import sha256
@@ -21,7 +21,15 @@ from python_modules.metrics.classification import classification_metrics
 
 # ======================== 01. Prepare and Identify a Run ======================
 MODEL_LABELS = {"small_cnn": "CNN", "small_cnn_weighted": "Weighted CNN"}
-MODEL_IDS = {label: name for name, label in MODEL_LABELS.items()}
+STAGE_LABELS = {
+    2: MODEL_LABELS,
+    3: {"resnet18": "ResNet-18 fine-tuned", "resnet18_frozen": "ResNet-18 frozen",
+        "densenet121": "DenseNet-121", "efficientnet_b0": "EfficientNet-B0"},
+    4: {"vit_b16": "ViT-B/16 frozen encoder", "dinov2_small": "DINOv2-Small frozen encoder",
+        "vit_b16_lowlabels": "ViT-B/16 with reduced labels", "vit_cnn_moments": "ViT + CNN + Hu/GLCM",
+        "vit_cnn": "ViT + CNN"},
+}
+MODEL_IDS = {label: name for labels in STAGE_LABELS.values() for name, label in labels.items()}
 
 
 def class_weights(labels):
@@ -55,12 +63,12 @@ def _optimizer_configuration(optimizer, model):
                         for group in optimizer.param_groups])
 
 
-class CNNRun:
-    """Bind a configured Trainer to the study's current, local experiment files.
+class ClassificationRun:
+    """Bind a configured Trainer to current local classifier experiment files.
 
     The public model label is translated to the existing downstream candidate
     ID. Default scientific settings use the canonical stage paths; non-default
-    settings automatically use exploratory_nb02. No manual benchmark switch.
+    settings automatically use the corresponding exploratory stage folder. No manual benchmark switch.
     A new fit replaces only that candidate's current record. Test data are
     never loaded here. The manifest fingerprint is used only for compatibility
     of the local training state and the saved development record.
@@ -68,21 +76,28 @@ class CNNRun:
 
     def __init__(self, trainer, *, model_name, train_loader, val_loader, epochs,
                  image_size, seed, manifest_path, output_dir, checkpoint_dir,
-                 save_resume=True):
+                 save_resume=True, stage=2, architecture=None, val_labels=None,
+                 feature_signature=None, cnn_fit_id=None):
         self.trainer = trainer
         self.name = MODEL_IDS[model_name]
         self.title = model_name
+        self.stage = stage
+        if self.name not in STAGE_LABELS[stage]:
+            raise ValueError("Candidate and stage differ.")
+        self.cnn_fit_id = cnn_fit_id
+        if self.name in ("vit_cnn", "vit_cnn_moments") and not cnn_fit_id:
+            raise ValueError("Hybrid features require a fitted CNN identity.")
         self.manifest_path = Path(manifest_path)
         self.output_dir = Path(output_dir)
         self.checkpoint_dir = Path(checkpoint_dir)
         current_record = self.checkpoint_dir / f"{self.name}.current"
-        self.val_labels = np.asarray(val_loader.dataset.labels)
+        self.val_labels = np.asarray(val_loader.dataset.labels if val_labels is None else val_labels)
         model, optimizer, loss = trainer.model, trainer.optimizer, trainer.loss
         if isinstance(loss, nn.Module):
             loss.to(trainer.device)
         self.settings = dict(epochs=epochs, batch=train_loader.batch_size,
                              lr=optimizer.param_groups[0]["lr"], size=image_size)
-        self.architecture = model.cnn_configuration
+        self.architecture = model.cnn_configuration if stage == 2 else dict(architecture or {})
         self.loss_config = _loss_configuration(loss, trainer.loss_identity)
         standard = type(loss) is nn.CrossEntropyLoss and loss.reduction == "mean"
         if standard:
@@ -97,13 +112,27 @@ class CNNRun:
             raise ValueError("Custom resumable losses need a stable loss_identity and suitable loss_normalizer.")
         selected = [c for c in trainer.callbacks if isinstance(c, ModelCheckpoint)]
         if len(selected) > 1:
-            raise ValueError("Use one checkpoint selector for each CNN experiment.")
+            raise ValueError("Use one checkpoint selector per classifier experiment.")
         self.selector = selected[0] if selected else None
         if self.selector is not None and not self.selector.restore_best:
             raise ValueError("Restore the selected weights before final Validation evaluation.")
         self.optimizer_config = _optimizer_configuration(optimizer, model)
-        with torch.random.fork_rng(devices=[]):
-            reference = CNN(3, N_CLASSES)
+        if stage == 2:
+            with torch.random.fork_rng(devices=[]):
+                reference = CNN(3, N_CLASSES)
+            default_architecture = (repr(model) == repr(reference)
+                                    and self.architecture["initialization"] == "default")
+        elif stage == 3:
+            default_architecture = self.architecture == {
+                "pretrained": True, "freeze_backbone": self.name == "resnet18_frozen",
+                "dropout": None}
+        else:
+            expected_width = {"vit_b16": 768, "dinov2_small": 384,
+                              "vit_b16_lowlabels": 768, "vit_cnn_moments": 909,
+                              "vit_cnn": 896}[self.name]
+            default_architecture = self.architecture == {"dropout": 0.0, "width": expected_width}
+            if not feature_signature:
+                raise ValueError("Frozen head requires its feature provenance.")
         expected_weight = (class_weights(train_loader.dataset.labels).tolist()
                            if self.name == "small_cnn_weighted" else None)
         reference_optimizer = torch.optim.AdamW(model.parameters(), lr=SETTINGS[self.name]["lr"],
@@ -114,7 +143,7 @@ class CNNRun:
                     for c in trainer.callbacks))
         self.canonical = (
             self.settings == SETTINGS[self.name] and seed == SEED
-            and repr(model) == repr(reference) and self.architecture["initialization"] == "default"
+            and default_architecture
             and self.loss_config == dict(name="cross_entropy", reduction="mean",
                                          ignore_index=-100, label_smoothing=0.0, weight=expected_weight)
             and self.optimizer_config == _optimizer_configuration(reference_optimizer, model)
@@ -123,23 +152,26 @@ class CNNRun:
             and not trainer.amp and trainer.gradient_clip is None
         )
         if not self.canonical:
-            self.output_dir /= "exploratory_nb02"
-            self.checkpoint_dir /= "exploratory_nb02"
-            print("Non-default settings: saving to exploratory_nb02.")
+            location = f"exploratory_nb{stage:02d}"
+            self.output_dir /= location
+            self.checkpoint_dir /= location
+            print(f"Non-default settings: saving to {location}.")
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
         self.checkpoint = self.checkpoint_dir / f"{self.name}.pt"
-        self.history_path = self.output_dir / f"02_{self.name}_training_history.csv"
-        self.prediction_path = self.output_dir / f"02_{self.name}_validation_predictions.csv"
+        self.history_path = self.output_dir / f"{self.stage:02d}_{self.name}_training_history.csv"
+        self.prediction_path = self.output_dir / f"{self.stage:02d}_{self.name}_validation_predictions.csv"
         self.configuration = dict(
             model=self.name, settings=self.settings, architecture=self.architecture,
             seed=seed, dataset=sha256(self.manifest_path.read_bytes()).hexdigest(),
-            preprocessing=dict(normalization="ImageNet", train_horizontal_flip=True,
+            preprocessing=dict(normalization="ImageNet", train_horizontal_flip=stage != 4,
                                validation_augmentation=False, image_size=image_size),
             loss=self.loss_config, optimizer=self.optimizer_config,
             metrics=list(trainer.metrics), callbacks=[(type(c).__qualname__, c.configuration())
                                                        for c in trainer.callbacks],
         )
+        if stage != 2:
+            self.configuration.update(feature_signature=feature_signature, cnn_fit_id=cnn_fit_id)
         if save_resume:
             trainer.resume_checkpoint = self.checkpoint.with_name(self.checkpoint.stem + ".latest.pt")
             # The total epoch target can increase for a compatible continuation.
@@ -155,10 +187,10 @@ class CNNRun:
         self.prediction_path.unlink(missing_ok=True)
         # The local record selects this run, even if its output is exploratory.
         # Do not fall back to a previous canonical fit after an interrupted run.
-        current_record.write_text("." if self.canonical else "exploratory_nb02",
+        current_record.write_text("." if self.canonical else f"exploratory_nb{stage:02d}",
                                   encoding="utf-8")
 
-    def save(self, history, predictions, validation_results):
+    def save(self, history, predictions, validation_results, *, resources=None):
         """Persist selected weights, aligned predictions and all recorded epochs.
 
         predictions is the tuple (logits, targets, IDs) returned by Trainer.
@@ -177,7 +209,7 @@ class CNNRun:
             cfg = {**cfg, "exploratory_configuration": self.configuration}
         atomic_torch_save({
             "state_dict": {k: v.detach().cpu().clone() for k, v in trainer.model.state_dict().items()},
-            "recipe": cfg, "best_epoch": epoch, "fit_id": fit_id, "cnn_fit_id": None,
+            "recipe": cfg, "best_epoch": epoch, "fit_id": fit_id, "cnn_fit_id": self.cnn_fit_id,
             "model_configuration": self.architecture, "effective_configuration": self.configuration,
         }, self.checkpoint)
         write_metric_profile(self.checkpoint.with_suffix(".metrics.json"),
@@ -191,14 +223,17 @@ class CNNRun:
         exported_history["fit_id"] = fit_id
         exported_history.to_csv(self.history_path, index=False)
         pd.DataFrame([{"model": self.name, "fit_id": fit_id, **validation_results}]).to_csv(
-            self.output_dir / f"02_{self.name}_validation_scores.csv", index=False)
+            self.output_dir / f"{self.stage:02d}_{self.name}_validation_scores.csv", index=False)
+        if resources is not None:
+            pd.DataFrame([{**resources, "fit_id": fit_id}]).to_csv(
+                self.output_dir / f"{self.stage:02d}_{self.name}_resources.csv", index=False)
         table.to_csv(self.prediction_path, index=False)
         print("Selected weights:", self.checkpoint)
         return table
 
 
 # ====================== 02. Compare Current Saved Results =====================
-def compare_cnn_runs(output_dir, checkpoint_dir, manifest_path, val_labels, *, show=True):
+def compare_classifier_runs(output_dir, checkpoint_dir, manifest_path, val_labels, *, show=True, stage=2):
     """Compare the two current runs, using their local storage records.
 
     Default-compatible pairs update the canonical stage files. If either run
@@ -207,18 +242,20 @@ def compare_cnn_runs(output_dir, checkpoint_dir, manifest_path, val_labels, *, s
     """
     output_dir, checkpoint_dir = Path(output_dir), Path(checkpoint_dir)
     results, all_canonical = {}, True
-    for name, title in MODEL_LABELS.items():
+    labels = STAGE_LABELS[stage]
+    resources = []
+    for name, title in labels.items():
         current = checkpoint_dir / f"{name}.current"
         if not current.is_file():
             print(f"Awaiting current {title} results.")
             return False
         location = current.read_text(encoding="utf-8").strip()
-        if location not in (".", "exploratory_nb02"):
+        if location not in (".", f"exploratory_nb{stage:02d}"):
             raise ValueError(f"{title}: invalid current run location.")
         canonical = location == "."
         all_canonical = all_canonical and canonical
-        prediction_path = output_dir / location / f"02_{name}_validation_predictions.csv"
-        history_path = output_dir / location / f"02_{name}_training_history.csv"
+        prediction_path = output_dir / location / f"{stage:02d}_{name}_validation_predictions.csv"
+        history_path = output_dir / location / f"{stage:02d}_{name}_training_history.csv"
         checkpoint = checkpoint_dir / location / f"{name}.pt"
         if not all(path.is_file() for path in (prediction_path, history_path, checkpoint)):
             print(f"Awaiting current {title} results.")
@@ -240,10 +277,30 @@ def compare_cnn_runs(output_dir, checkpoint_dir, manifest_path, val_labels, *, s
         # Fixed comparison metrics are calculated by the study registry.
         registered = classification_metrics(N_CLASSES)
         results[name] = history, table, [key for key in names if key in registered]
-    destination = output_dir if all_canonical else output_dir / "exploratory_nb02"
+        if stage == 4:
+            if name in ("vit_cnn", "vit_cnn_moments"):
+                from training import checkpoint_identity
+                cnn_id, _ = checkpoint_identity("small_cnn", checkpoint_dir / "small_cnn.pt")
+                if saved.get("cnn_fit_id") != cnn_id:
+                    raise ValueError(f"{title}: CNN dependency changed; refit this head.")
+            resource = pd.read_csv(output_dir / location / f"04_{name}_resources.csv")
+            require_matching_fit(resource, saved["fit_id"], name)
+            resources.append(resource)
+    destination = output_dir if all_canonical else output_dir / f"exploratory_nb{stage:02d}"
     destination.mkdir(parents=True, exist_ok=True)
     if not all_canonical:
         print("Exploratory comparison: scientific settings may differ; canonical outputs are unchanged.")
-    complete = export_validation_comparison(results, MODEL_LABELS, output_dir=destination,
-                                            stage=2, show_plots=show)
+    complete = export_validation_comparison(results, labels, output_dir=destination,
+                                            stage=stage, show_plots=show)
+    if resources:
+        report = pd.concat(resources, ignore_index=True)
+        report.to_csv(destination / "04_resource_comparison.csv", index=False)
+        if show:
+            from IPython.display import display
+            display(report)
     return complete and all_canonical
+
+
+# The accepted NB02 entry point remains available; later stages use the same adapter.
+CNNRun = ClassificationRun
+compare_cnn_runs = compare_classifier_runs
