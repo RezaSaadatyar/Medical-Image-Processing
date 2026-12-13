@@ -4,7 +4,7 @@ import pandas as pd
 import torch
 
 
-def model_summary(model, input_size, *, display=True):
+def model_summary(model, input_size, *, display=True, forward=None):
     """Return executed leaf layers, output shapes and parameter counts.
 
     Parameters
@@ -16,6 +16,10 @@ def model_summary(model, input_size, *, display=True):
         (batch, channels, height and width).
     display : bool
         Print the table and unique total/trainable parameter counts.
+
+    forward : callable or None
+        Optional adapter (model, example_tensor) for native list or named inputs.
+        Default calls model(example_tensor). No scientific data are required.
 
     Returns
     -------
@@ -63,7 +67,11 @@ def model_summary(model, input_size, *, display=True):
         model.eval()
         devices = [device.index or 0] if device.type == "cuda" else []
         with torch.random.fork_rng(devices=devices), torch.inference_mode():
-            model(torch.zeros(tuple(input_size), device=device, dtype=dtype))
+            example = torch.zeros(tuple(input_size), device=device, dtype=dtype)
+            if forward is None:
+                model(example)
+            else:
+                forward(model, example)
     finally:
         for hook in hooks:
             hook.remove()

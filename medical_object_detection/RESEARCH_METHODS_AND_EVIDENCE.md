@@ -71,6 +71,8 @@ A noisy image generator with known small targets and true empty references provi
 
 ## 8. Current Outputs and Reproducibility
 
+The current source uses the accepted NB02 structural standard: independent experiment cells, closed scientific Markdown topics, portable detector and spatial architectures, native PyTorch optimisers, shared EpochSession callbacks, model summary and history plotting. The native YOLO lifecycle remains separate. Current prediction and checkpoint identities are reconciled before comparative evaluation; independent synthetic spatial results are retained in the permitted local cache. Common detection metrics and native objectives are not conflated. Test reporting restores the development metric profile, reports any incompatible loss explicitly and retains the original frozen operating-point analyses. This revision has not executed any model, notebook or test.
+
 | Stage | Outputs created during execution |
 | --- | --- |
 | 01 | Current manifest, annotation/geometry QC, split support, classical checkpoint in cache, Validation predictions and metrics |

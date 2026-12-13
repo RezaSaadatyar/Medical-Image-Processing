@@ -63,6 +63,7 @@ def fit_yolo(cache, device, *, options=None, train_rows=None, val_rows=None):
         weights = download_file(YOLO_WEIGHTS_URL, cache / "weights" / "yolo11n.pt")
         model = YOLO(str(weights))
 
+    model.info(verbose=True)  # Native architecture and parameter summary.
     rows = val_rows if val_rows is not None else []
     indices = preview_indices(len(rows), count=cfg.get("preview_count", 0),
                               seed=cfg.get("preview_seed"))
@@ -74,11 +75,13 @@ def fit_yolo(cache, device, *, options=None, train_rows=None, val_rows=None):
     with TemporaryDirectory(prefix="yolo-previews-", dir=cache / "runs") as directory:
         first = Path(directory) / "epoch-1.pt"
         completed_epoch = None
+        first_epoch = None
 
         def remember_endpoint(trainer):
-            nonlocal completed_epoch
+            nonlocal completed_epoch, first_epoch
             completed_epoch = trainer.epoch + 1
-            if completed_epoch == 1:
+            if first_epoch is None:
+                first_epoch = completed_epoch
                 shutil.copy2(trainer.last, first)
 
         if indices:
@@ -98,8 +101,8 @@ def fit_yolo(cache, device, *, options=None, train_rows=None, val_rows=None):
 
         if indices and completed_epoch is not None:
             samples = [rows[index] for index in indices]
-            endpoints = [(1, first)] if first.is_file() else []
-            if completed_epoch != 1:
+            endpoints = [(first_epoch, first)] if first.is_file() else []
+            if completed_epoch != first_epoch:
                 endpoints.append((completed_epoch, Path(model.trainer.last)))
             for epoch, checkpoint in endpoints:
                 preview_model = YOLO(str(checkpoint))
