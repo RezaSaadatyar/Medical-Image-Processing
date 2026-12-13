@@ -7,7 +7,6 @@ from time import perf_counter
 import numpy as np
 import pandas as pd
 import torch
-from torch import nn
 from torch.nn import functional as F
 from torch.utils.data import Dataset, DataLoader
 from sklearn.metrics import f1_score
@@ -110,33 +109,7 @@ def pck(reference,prediction,valid,image_shape,alpha=.05):
 # ======================= 02. Shared Visual and Temporal Model ================
 from temporal_core import seed_all, fingerprint, file_hash, select_metrics, optimizer_for, train_task, preview_panels
 from temporal_core import require_development_groups
-from temporal_models import norm_layer
-
-class GazePhaseModel(nn.Module):
-    """Causal video model; auxiliary heatmaps are outputs, not inputs."""
-    def __init__(self,n_classes=3,n_tools=1,channels=(16,32),hidden=48,recurrent_layers=1,normalization="group",dropout=0.):
-        super().__init__()
-        if normalization=="batch":raise ValueError("Batch normalization across frames can leak future observations.")
-        layers=[];previous=1
-        for width in channels:
-            layers.extend([nn.Conv2d(previous,width,3,2,1),norm_layer(width,2,normalization),nn.ReLU()])
-            if dropout:layers.append(nn.Dropout2d(dropout))
-            previous=width
-        self.width=previous
-        self.encoder=nn.Sequential(*layers)
-        self.recurrent=nn.GRU(previous,hidden,batch_first=True,num_layers=recurrent_layers,dropout=dropout if recurrent_layers>1 else 0.)
-        self.phase=nn.Linear(hidden,n_classes);self.tool=nn.Linear(hidden,n_tools)
-        self.heatmap=nn.Conv2d(previous,1,1)
-    def forward(self,x,valid):
-        if x.ndim!=5 or x.shape[:2]!=valid.shape or not valid[:,0].all() or (valid[:,1:]&~valid[:,:-1]).any():
-            raise ValueError("Expected right-padded video tensor and valid mask.")
-        b,t,c,h,w=x.shape
-        maps=self.encoder(x.reshape(b*t,c,h,w))
-        tokens=maps.mean((-1,-2)).reshape(b,t,self.width)*valid[...,None]
-        features=self.recurrent(tokens)[0]
-        heat=F.interpolate(self.heatmap(maps),size=(h,w),mode="bilinear",align_corners=False)
-        return self.phase(features),self.tool(features),heat.reshape(b,t,h,w),features
-
+from models.temporal import GazePhaseModel
 def joint_loss(outputs,phase,tool,valid,points,aux_valid,mode,phase_weight=1.,tool_weight=.5,aux_weight=1.,sigma=2.,foreground_weight=15.):
     phase_logits,tool_logits,heat,_=outputs
     phase_loss=masked_ce(phase_logits,phase,valid)
@@ -255,13 +228,16 @@ def predict_aux(model,records,split,device,mode="vision",export_features=False):
                         **{f"feature_{k:02d}":float(value) for k,value in enumerate(z[b,j])}})
     return tuple(pd.DataFrame(part) for part in (predictions,tools,point_rows,features))
 
-def fit_aux(records,mode,device,checkpoint,n_classes=3,n_tools=1,epochs=4,seed=67,*,options=None,output_dir=None):
+def fit_aux(records,mode,device,checkpoint,n_classes=3,n_tools=1,epochs=4,seed=67,*,options=None,output_dir=None, model=None, optimizer=None):
     require_development_groups(((r["procedure_id"], r["split"]) for r in records), "Procedure")
-    cfg=dict(options or {});seed=cfg.get("seed",seed);seed_all(seed)
+    cfg = dict(options or {})
+    seed = cfg.get("seed", seed)
     allowed=("accuracy","macro_f1","segment_f1_at_50","edit_score","tool_f1","pck_at_05_diagonal")
     names=select_metrics(cfg,allowed,"macro_f1")
-    model=GazePhaseModel(n_classes,n_tools,**cfg.get("model_kwargs",{})).to(device)
-    opt=optimizer_for(model,cfg,1e-3)
+    if model is None:
+        seed_all(seed)
+        model = GazePhaseModel(n_classes,n_tools,**cfg.get("model_kwargs",{})).to(device)
+    opt = optimizer if optimizer is not None else optimizer_for(model,cfg,1e-3)
     def objective(x,v,y,tool,p,av):return joint_loss(model(x,v),y,tool,v,p,av,mode,**cfg.get("loss_kwargs",{}))
     def train_epoch(update,epoch,rng):
         losses=[]

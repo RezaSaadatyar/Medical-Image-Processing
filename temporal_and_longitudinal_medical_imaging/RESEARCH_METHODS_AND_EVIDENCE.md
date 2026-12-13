@@ -1,10 +1,8 @@
-> Source-only refactor; no new empirical results or executed tests. Original scientific protocols and optional authorised data routes remain in scope.
-
 # MIP06 — Research Methods and Evidence
 
 ## 1. Research Objective and Scope
 
-The seven-stage programme follows Blueprint V9. It separates temporal sampling, motion, video classification, cardiac function, functional neuroimaging, longitudinal change and gaze-guided reliability. Each task has its own observation model and references. This is an initial educational/research implementation, pending execution, not a clinically validated pipeline.
+The seven-stage programme follows Blueprint V9. It separates temporal sampling, motion, video classification, cardiac function, functional neuroimaging, longitudinal change and gaze-guided reliability. Each task has its own observation model and references. The CPU experiment covers the full synthetic educational workflow. Clinical evaluation requires its own authorised inputs and references.
 
 ## 2. Data Sources, Cohort and Target Definitions
 
@@ -59,7 +57,14 @@ Key relations: forward composition is f(x)+g(x+f(x)); the same-grid deformation 
 
 ## 6. Results and Comparative Analysis
 
-**Pending execution.** Output files and plots are created by notebook cells, not pre-populated as empirical results. All SVG illustrations are conceptual. No new CAMUS, ACDC, fetal, fMRI, longitudinal or surgical performance is asserted. Compare like targets on identical units and supports; never pool EF percentage-point errors, phase classification and connectivity scores.
+All seven notebooks ran on the default generated data. The [recorded synthetic results](output/recorded_synthetic/) retain selected tables and plots from this run. The scientific workflow SVGs describe the methods.
+
+- **Motion.** The held-out set comprises four generator seeds crossed with translation, rotation, shear and contrast perturbation. Mean EPE in pixels was 0.173 for Farnebäck, 0.219 for block matching, 2.169 for the small supervised CNN and 2.680 for identity. These results describe the generator and its declared valid pixels.
+- **Temporal phase.** Two Validation-selected GRUs were carried into Test. Mean procedure macro F1 was 0.930 for the causal model and 0.720 for the offline model. Mean segment F1 at IoU 0.50 was 0.969 and 0.750, respectively. The frame baseline reached 0.772 macro F1. One split and four training epochs support a teaching comparison only. [Test by procedure](output/recorded_synthetic/03_procedure_metrics.csv).
+- **Cardiac geometry.** Voxel integration recovered generated ED and ES at frames 0 and 10. Voxel-derived EF was 57.63%, 0.18 percentage points below the analytic value. The volume curve mean absolute error was 0.087 mL.
+- **Functional dynamics.** The windowed statistic gave Monte Carlo `p = 0.11` for the analysed contiguous block under 99 stationary surrogates. The synthetic CVR response gave a fitted lag of 6 s and slope of 0.799, compared with generating values of 6 s and 0.8.
+- **Paired change.** Among subjects with generated change, registered subtraction achieved mean Dice of 0.745 for brain, 0.774 for retina and 0.901 for tumour. The Siamese model reached 0.128, 0 and 0 under its fixed threshold. Correctly empty mask predictions can score perfect Dice on stable controls, so overlap on change cases is shown alongside separate false-alarm summaries. [Changed subjects](output/recorded_synthetic/06_changed_subject_metrics.csv) · [Stable controls](output/recorded_synthetic/06_stable_control_metrics.csv).
+- **Auxiliary supervision.** Mean Test phase macro F1 was 0.580 for vision-only, 0.475 for aligned, 0.463 for random and 0.449 for shuffled points. The auxiliary conditions therefore did not improve phase classification in this run. Transition delay cannot be estimated when no same-direction transition matches within 0.5 s. [Test by procedure](output/recorded_synthetic/07_synthetic_phase_metrics.csv).
 
 ## 7. Robustness, Uncertainty and Additional Analyses
 
@@ -67,14 +72,14 @@ Test motion direction and composition, masks and padding, future-frame perturbat
 
 ## 8. Current Outputs and Reproducibility
 
-| Stage | Generated output families (not committed results) |
+| Stage | Outputs produced during execution |
 |---|---|
 | 01 | 01_synthetic_sequences.npz, timebase and sequence manifests, sampling plots; optional private CAMUS source cache |
 | 02 | 02_motion_metrics.csv, field/trajectory NPZ, geometry, learned checkpoint/history and held-out comparison |
-| 03 | Architecture checks, validation history/predictions/selection, test predictions and procedure metrics, checkpoints |
+| 03 | Architecture checks, Validation history/predictions/selection, individual Test predictions and procedure metrics, plus trusted runtime checkpoints |
 | 04 | Synthetic cine geometry/volume/biometry; optional aggregate ACDC, CAMUS and fetal-plane tables; private real predictions |
 | 05 | Synthetic regional series, censoring and connectomes, null/window/repeatability/CVR evidence; optional private derivative evidence |
-| 06 | Synthetic change tables and masks, threshold/learning histories, repeatability and future-visit forecast; optional private paired-image evidence |
+| 06 | Synthetic change tables and masks, changed-case overlap and stable-control errors, threshold/learning histories, repeatability and future-visit forecast; optional private paired-image evidence |
 | 07 | Synthetic alignment, phase/tool/point scores, held-out frame-hold stress, feature CSV and 07_temporal_interface.json; optional private real surgical evidence |
 
 ### Runtime settings
@@ -87,11 +92,13 @@ Test motion direction and composition, masks and padding, future-frame perturbat
 
 The temporal interface in 07 defines synthetic procedure/frame identity, seconds, availability, spatial frame, valid mask, 48-dimensional features, source/model version and confidence interpretation. It is a teaching schema, not a release of real clinical features. For MIP07/MIP09 and MMAI, verify actual geometry, permissions, linkage, time cutoff and provenance before reusing a compatible output.
 
-Run independent tests from repository root: python -m pytest temporal_and_longitudinal_medical_imaging/tests -q. No runtime pass is claimed at this initial release. Full notebook runs, dataset downloads and model training remain pending.
+Run the study regression tests from repository root with `python -m pytest temporal_and_longitudinal_medical_imaging/tests -q`. The reference run passed 19 tests. The executed notebooks used Python 3.12, CPU PyTorch 2.15.0 and OpenCV 4.14. Stage 03 and Stage 07 restored the synthetic Stage 01 archive in a separate runtime. Stage 03 can rebuild the Validation ranking from the selected weights and development histories. Held-out reporting checks that each checkpoint and its Test predictions match that ranking. Rerun the ranking and any affected Test cells after updating a checkpoint.
+
+The optional CAMUS and Cholec80 routes were exercised with generated schema-matched fixtures. Clinical datasets were not downloaded or evaluated. The hosted Colab and CUDA paths remain to be verified.
 
 ## 9. Discussion, Limitations and Future Work
 
-This initial release covers the approved learning sequence, not every clinical deployment or research extension. Real fetal landmark/longitudinal growth prediction needs independent calibrated visit annotations; real dynamic fMRI preprocessing needs verified acquisition and correction tools; real deformable longitudinal motion needs compatible registered fields and external references; real pose/keypoint and gaze benchmarks require genuinely matched annotations. Clinical source adapters are unexecuted and may need schema adjustments after authorised acquisition. The small learned flow and temporal models are teaching baselines, not state-of-the-art comparisons. No causal physiological claim, clinically meaningful growth forecast, treatment response or validated digital twin is established.
+The generated data isolate selected effects of known sampling, motion and observations. Real fetal landmark/longitudinal growth prediction needs independent calibrated visit annotations; real dynamic fMRI preprocessing needs verified acquisition and correction tools; real deformable longitudinal motion needs compatible registered fields and external references; real pose/keypoint and gaze benchmarks require genuinely matched annotations. Authorised source datasets remain necessary to confirm adapter compatibility on provider releases and to draw any clinical conclusions. The small learned flow and temporal models are teaching baselines, not state-of-the-art comparisons. No causal physiological claim, clinically meaningful growth forecast, treatment response or validated digital twin is established.
 
 **References and source documentation:** [OpenCV optical flow](https://docs.opencv.org/4.x/d4/dee/tutorial_optical_flow.html), [PyTorch](https://pytorch.org/docs/stable/), [CAMUS](https://www.creatis.insa-lyon.fr/Challenge/camus/), [ACDC](https://www.creatis.insa-lyon.fr/Challenge/acdc/), [EchoNet-Dynamic](https://echonet.github.io/dynamic/), [FETAL_PLANES_DB](https://zenodo.org/records/3904280), [BIDS](https://bids-specification.readthedocs.io/), [OpenNeuro](https://openneuro.org/), [OASIS](https://sites.wustl.edu/oasisbrains/), [ADNI](https://adni.loni.usc.edu/), [CAMMA datasets](https://camma.unistra.fr/datasets/). Dataset use requires provider-specific permission.
 

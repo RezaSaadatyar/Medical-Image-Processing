@@ -1,0 +1,11 @@
+model,causal,parameters,logits_shape,features_shape,future_perturbation_max
+frame_causal,True,23715,"(2, 30, 3)","(2, 30, 64)",0.0
+rnn_causal,True,32035,"(2, 30, 3)","(2, 30, 64)",0.0
+gru_causal,True,48675,"(2, 30, 3)","(2, 30, 64)",0.0
+lstm_causal,True,56995,"(2, 30, 3)","(2, 30, 64)",0.0
+convlstm_causal,True,21027,"(2, 30, 3)","(2, 30, 16)",0.0
+tcn_causal,True,60771,"(2, 30, 3)","(2, 30, 64)",0.0
+attention_causal,True,90851,"(2, 30, 3)","(2, 30, 64)",0.0
+gru_offline,False,73827,"(2, 30, 3)","(2, 30, 128)",0.009418275207281113
+tcn_offline,False,60771,"(2, 30, 3)","(2, 30, 64)",0.014131665229797363
+attention_offline,False,90851,"(2, 30, 3)","(2, 30, 64)",0.36291611194610596

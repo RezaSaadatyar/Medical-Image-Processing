@@ -1,0 +1,10 @@
+family,method,subjects,mean_false_voxel_rate,any_false_change_rate
+brain,registered,2,0.0,0.0
+brain,siamese,2,0.0,0.0
+brain,unregistered,2,0.01507289734425191,1.0
+retina,registered,2,0.0,0.0
+retina,siamese,2,0.0,0.0
+retina,unregistered,2,0.023397366504615505,1.0
+tumour,registered,2,0.0,0.0
+tumour,siamese,2,0.0,0.0
+tumour,unregistered,2,0.02477355072463768,1.0
