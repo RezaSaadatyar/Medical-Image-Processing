@@ -53,6 +53,12 @@ Optional authorised external case adapters provide a classical template baseline
 
 There are no recorded Kvasir-SEG benchmark results. In CPU workflow verification, a synthetic archive with the Kvasir-SEG file layout exercised acquisition parsing, preparation, fitting, Validation selection, frozen Test scoring and export. Neural detector training used one epoch, locally initialised weights and a compact local DETR configuration for that check. These settings verified data flow and model interfaces. They provide no estimates for the Kvasir-SEG comparison.
 
+In a separate check, the official DETR-ResNet-50 checkpoint supplied all 528 matching tensors. The adapted polyp head, one optimisation step, Validation scoring and restoration of the fitted detector were exercised on generated frames. The restored and pre-export Validation predictions matched.
+
+**Notebook 04 default synthetic run.** On 24 held-out 2D phantoms (48 reference points), the direct model had a mean error of 7.25 px and the heatmap model had a mean error of 35.79 px. PCK within 3 px was 16.7% and 0%, respectively. The results describe the observed failures under these fixed configurations and a single seed. See the [2D metrics](output/04_landmark_metrics.csv).
+
+On the 16 anatomical-style volumes, both the template and heatmap detector matched 32/32 targets within 4 mm, with zero unmatched predictions for either method. On the separate 16 rare-particle volumes, including 10 zero-target volumes, the template matched 9/9 targets and the neural heatmap detector matched 8/9 within 24 Å. Neither produced unmatched predictions at its Validation-selected operating point. These outcomes are conditional on the known generators, physical tolerance and frozen thresholds. See the [anatomical metrics](output/04_anatomical_metrics.csv) and [particle metrics](output/04_rare_particle_metrics.csv).
+
 ## 7. Robustness, Uncertainty and Additional Analyses
 
 Use the Validation-selected primary candidate to score brightness multiplier 0.65 and Gaussian blur radius 2 on the prepared Test images. Preserve the operating threshold and compare paired image predictions against the same references. Report per-image TP, FP and FN; visual inspection uses a fixed sample. The positive-frame FROC-style curve varies a fixed confidence grid without choosing a threshold on Test. It does not estimate screening specificity, false alarm rates on normal examinations or clinical referral utility. Patient-level confidence intervals cannot be obtained from unlinked frame identifiers. No formal superiority claim follows from a single split/seed.
@@ -80,6 +86,8 @@ The notebooks use independent experiment cells, collapsible scientific explanati
 | 05 | Frozen selection, six Test prediction sets plus tiled variant, AP/PR/FROC, size/error analysis, perturbations, paired intervals, synthetic rare/gaze controls and governed JSON export |
 
 Data, prepared images, pretrained weights and checkpoints stay in the runtime cache documented in the [README](README.md). In a fresh session, the named stage ZIPs restore the current manifest, prediction files and supporting metadata. The corresponding fitted weights and prepared data must be available in the matching runtime cache. Restore locally trained joblib and YOLO checkpoints from trusted storage. The governed JSON records source and prepared coordinates, raw scores, model identity, version and provenance. Unavailable patient and acquisition fields remain null. Cross-view stability describes prediction changes under the specified transforms.
+
+The selected Notebook 04 tables come from a local CPU run at revision `d1b7423f9f1d0247c40c33d323f01a1efb5e2ad1`. The notebook's scientific cells ran with their specified case counts, seeds and training budgets. Local setup supplied the checkout and redirected stage outputs. The optional VerSe-format and cryo-ET-format readers were checked separately on generated fixtures. See the [recorded settings](output/04_spatial_settings.json) and [case manifest](output/04_spatial_manifest.csv).
 
 ## 9. Discussion, Limitations and Future Work
 

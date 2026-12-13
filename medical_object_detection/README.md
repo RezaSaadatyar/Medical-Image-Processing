@@ -6,7 +6,7 @@
 
 The V9 study develops object localisation from classical geometry and image descriptors to two-stage, one-stage and query-based detectors, followed by independent point and volumetric localisation and governed evaluation. It is an educational and reproducible research implementation, not a clinical diagnostic system.
 
-**Status:** Five notebooks and supporting modules are implemented and checked with synthetic inputs on CPU. The original-data Kvasir-SEG benchmark and optional external-volume runs are pending.
+**Status:** Five notebooks and supporting modules are implemented and checked with synthetic inputs on CPU. Notebook 04 has a recorded run at its default study settings. The Kvasir-SEG benchmark and original-data external-volume runs are pending.
 
 **Detailed scientific protocol:** [Research Methods and Evidence](RESEARCH_METHODS_AND_EVIDENCE.md).
 
@@ -30,7 +30,15 @@ The ranked 2D candidates are HOG, Faster R-CNN, SSD300, RetinaNet, YOLO11n and D
 
 ## 3. Main Results
 
-The Kvasir-SEG model comparison has no recorded benchmark scores. The workflow checks used locally generated data and reduced training budgets for the 2D detector pipeline. The SVGs explain the experiment design. Notebooks generate tables and figures for the data and settings used in each run.
+Notebook 04 ran its three independent phantom experiments at the specified training budgets. The tables below describe their synthetic Test sets.
+
+| Task | Test reference | Observed result | Evidence |
+| --- | --- | --- | --- |
+| Ordered 2D landmarks | 48 points in 24 phantoms | Mean error was 7.25 px for direct coordinates and 35.79 px for the heatmap model. PCK within 3 px was 16.7% and 0%, respectively. | [Landmark metrics](output/04_landmark_metrics.csv) |
+| 3D anatomical phantoms | 32 targets in 16 volumes | Both the template and the neural heatmap detector matched 32/32 targets within 4 mm, with zero unmatched predictions. | [Anatomical metrics](output/04_anatomical_metrics.csv) |
+| Sparse 3D particle phantoms | Nine targets in 16 volumes, including 10 empty volumes | The template matched 9/9 and the neural heatmap detector matched 8/9 within 24 Å, with zero unmatched predictions for either method. | [Particle metrics](output/04_rare_particle_metrics.csv) |
+
+The [synthetic case manifest](output/04_spatial_manifest.csv) and [run settings](output/04_spatial_settings.json) record the splits, configuration and software. Kvasir-SEG model scores are pending. The workflow check for those 2D detectors used generated images and reduced training budgets.
 
 ## 4. Running and Reviewing the Study
 

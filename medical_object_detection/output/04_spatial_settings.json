@@ -1,0 +1,475 @@
+{
+  "landmark": {
+    "counts": {
+      "train": 96,
+      "val": 24,
+      "test": 24
+    },
+    "seeds": {
+      "train": 1701,
+      "val": 1702,
+      "test": 1703
+    },
+    "shape": [
+      48,
+      48
+    ],
+    "heatmap_sigma_px": 1.5,
+    "heatmap_epochs": 12,
+    "coordinate_epochs": 20,
+    "batch": 8,
+    "learning_rate": 0.002,
+    "checkpoint_selection": "minimum validation loss",
+    "heatmap_fit": {
+      "architecture": {
+        "ndim": 2,
+        "outputs": 2,
+        "channels": [
+          8,
+          12,
+          12
+        ],
+        "normalization": "none",
+        "dropout": 0.0,
+        "input_channels": 1
+      },
+      "seed": 17,
+      "epochs": 12,
+      "batch": 8,
+      "lr": 0.002,
+      "selected_epoch": 12,
+      "metrics": [
+        "mean_error_px",
+        "pck_3"
+      ],
+      "foreground_weight": 15.0,
+      "optimizer": {
+        "name": "AdamW",
+        "defaults": {
+          "lr": 0.002,
+          "betas": [
+            0.9,
+            0.999
+          ],
+          "eps": 1e-08,
+          "weight_decay": 0.0001,
+          "amsgrad": false,
+          "maximize": false,
+          "foreach": null,
+          "capturable": false,
+          "differentiable": false,
+          "fused": null,
+          "decoupled_weight_decay": true
+        },
+        "groups": [
+          {
+            "parameters": [
+              "net.0.weight",
+              "net.0.bias",
+              "net.2.weight",
+              "net.2.bias",
+              "net.4.weight",
+              "net.4.bias",
+              "net.6.weight",
+              "net.6.bias"
+            ],
+            "options": {
+              "lr": 0.002,
+              "betas": [
+                0.9,
+                0.999
+              ],
+              "eps": 1e-08,
+              "weight_decay": 0.0001,
+              "amsgrad": false,
+              "maximize": false,
+              "foreach": null,
+              "capturable": false,
+              "differentiable": false,
+              "fused": null,
+              "decoupled_weight_decay": true
+            }
+          }
+        ]
+      },
+      "callbacks": [
+        [
+          "ModelCheckpoint",
+          {
+            "monitor": "val_loss",
+            "mode": "min",
+            "min_delta": 0.0,
+            "restore_best": true
+          }
+        ],
+        [
+          "CSVLogger",
+          {}
+        ],
+        [
+          "PredictionVisualizer",
+          {
+            "interval": 1
+          }
+        ]
+      ]
+    },
+    "coordinate_fit": {
+      "architecture": {
+        "landmarks": 2,
+        "channels": [
+          8,
+          16
+        ],
+        "hidden": 64,
+        "pool": 6,
+        "normalization": "none",
+        "dropout": 0.0,
+        "input_channels": 1
+      },
+      "seed": 17,
+      "epochs": 20,
+      "batch": 8,
+      "lr": 0.002,
+      "selected_epoch": 20,
+      "metrics": [
+        "mean_error_px",
+        "pck_3"
+      ],
+      "optimizer": {
+        "name": "AdamW",
+        "defaults": {
+          "lr": 0.002,
+          "betas": [
+            0.9,
+            0.999
+          ],
+          "eps": 1e-08,
+          "weight_decay": 0.0001,
+          "amsgrad": false,
+          "maximize": false,
+          "foreach": null,
+          "capturable": false,
+          "differentiable": false,
+          "fused": null,
+          "decoupled_weight_decay": true
+        },
+        "groups": [
+          {
+            "parameters": [
+              "net.0.weight",
+              "net.0.bias",
+              "net.3.weight",
+              "net.3.bias",
+              "net.7.weight",
+              "net.7.bias",
+              "net.9.weight",
+              "net.9.bias"
+            ],
+            "options": {
+              "lr": 0.002,
+              "betas": [
+                0.9,
+                0.999
+              ],
+              "eps": 1e-08,
+              "weight_decay": 0.0001,
+              "amsgrad": false,
+              "maximize": false,
+              "foreach": null,
+              "capturable": false,
+              "differentiable": false,
+              "fused": null,
+              "decoupled_weight_decay": true
+            }
+          }
+        ]
+      },
+      "callbacks": [
+        [
+          "ModelCheckpoint",
+          {
+            "monitor": "val_loss",
+            "mode": "min",
+            "min_delta": 0.0,
+            "restore_best": true
+          }
+        ],
+        [
+          "CSVLogger",
+          {}
+        ],
+        [
+          "PredictionVisualizer",
+          {
+            "interval": 1
+          }
+        ]
+      ]
+    }
+  },
+  "volumetric": {
+    "anatomical": {
+      "base_seed": 2700,
+      "unit": "mm",
+      "tolerance": 4.0,
+      "spacing_xyz": [
+        0.8,
+        0.8,
+        2.0
+      ],
+      "counts": {
+        "train": 48,
+        "val": 16,
+        "test": 16
+      },
+      "shape_zyx": [
+        24,
+        32,
+        32
+      ],
+      "epochs": 8,
+      "batch": 4,
+      "template_sigma_voxel": 2.0,
+      "peak_separation_voxel": 4,
+      "support_radius_voxel": 2.0,
+      "seeds": {
+        "train": 2701,
+        "val": 2702,
+        "test": 2703
+      },
+      "template_fit": {
+        "sigma": 2.0
+      },
+      "heatmap_fit": {
+        "architecture": {
+          "ndim": 3,
+          "outputs": 1,
+          "channels": [
+            8,
+            12,
+            12
+          ],
+          "normalization": "none",
+          "dropout": 0.0,
+          "input_channels": 1
+        },
+        "seed": 17,
+        "epochs": 8,
+        "batch": 4,
+        "lr": 0.002,
+        "foreground_weight": 15.0,
+        "metrics": [
+          "voxel_dice",
+          "voxel_iou"
+        ],
+        "selected_epoch": 8,
+        "optimizer": {
+          "name": "AdamW",
+          "defaults": {
+            "lr": 0.002,
+            "betas": [
+              0.9,
+              0.999
+            ],
+            "eps": 1e-08,
+            "weight_decay": 0.0001,
+            "amsgrad": false,
+            "maximize": false,
+            "foreach": null,
+            "capturable": false,
+            "differentiable": false,
+            "fused": null,
+            "decoupled_weight_decay": true
+          },
+          "groups": [
+            {
+              "parameters": [
+                "net.0.weight",
+                "net.0.bias",
+                "net.2.weight",
+                "net.2.bias",
+                "net.4.weight",
+                "net.4.bias",
+                "net.6.weight",
+                "net.6.bias"
+              ],
+              "options": {
+                "lr": 0.002,
+                "betas": [
+                  0.9,
+                  0.999
+                ],
+                "eps": 1e-08,
+                "weight_decay": 0.0001,
+                "amsgrad": false,
+                "maximize": false,
+                "foreach": null,
+                "capturable": false,
+                "differentiable": false,
+                "fused": null,
+                "decoupled_weight_decay": true
+              }
+            }
+          ]
+        },
+        "callbacks": [
+          [
+            "ModelCheckpoint",
+            {
+              "monitor": "val_loss",
+              "mode": "min",
+              "min_delta": 0.0,
+              "restore_best": true
+            }
+          ],
+          [
+            "CSVLogger",
+            {}
+          ],
+          [
+            "PredictionVisualizer",
+            {
+              "interval": 1
+            }
+          ]
+        ]
+      }
+    },
+    "rare_particle": {
+      "base_seed": 3700,
+      "unit": "angstrom",
+      "tolerance": 24.0,
+      "spacing_xyz": [
+        8.0,
+        8.0,
+        8.0
+      ],
+      "counts": {
+        "train": 48,
+        "val": 16,
+        "test": 16
+      },
+      "shape_zyx": [
+        24,
+        32,
+        32
+      ],
+      "epochs": 8,
+      "batch": 4,
+      "template_sigma_voxel": 2.0,
+      "peak_separation_voxel": 4,
+      "support_radius_voxel": 2.0,
+      "seeds": {
+        "train": 3701,
+        "val": 3702,
+        "test": 3703
+      },
+      "template_fit": {
+        "sigma": 2.0
+      },
+      "heatmap_fit": {
+        "architecture": {
+          "ndim": 3,
+          "outputs": 1,
+          "channels": [
+            8,
+            12,
+            12
+          ],
+          "normalization": "none",
+          "dropout": 0.0,
+          "input_channels": 1
+        },
+        "seed": 17,
+        "epochs": 8,
+        "batch": 4,
+        "lr": 0.002,
+        "foreground_weight": 15.0,
+        "metrics": [
+          "voxel_dice",
+          "voxel_iou"
+        ],
+        "selected_epoch": 8,
+        "optimizer": {
+          "name": "AdamW",
+          "defaults": {
+            "lr": 0.002,
+            "betas": [
+              0.9,
+              0.999
+            ],
+            "eps": 1e-08,
+            "weight_decay": 0.0001,
+            "amsgrad": false,
+            "maximize": false,
+            "foreach": null,
+            "capturable": false,
+            "differentiable": false,
+            "fused": null,
+            "decoupled_weight_decay": true
+          },
+          "groups": [
+            {
+              "parameters": [
+                "net.0.weight",
+                "net.0.bias",
+                "net.2.weight",
+                "net.2.bias",
+                "net.4.weight",
+                "net.4.bias",
+                "net.6.weight",
+                "net.6.bias"
+              ],
+              "options": {
+                "lr": 0.002,
+                "betas": [
+                  0.9,
+                  0.999
+                ],
+                "eps": 1e-08,
+                "weight_decay": 0.0001,
+                "amsgrad": false,
+                "maximize": false,
+                "foreach": null,
+                "capturable": false,
+                "differentiable": false,
+                "fused": null,
+                "decoupled_weight_decay": true
+              }
+            }
+          ]
+        },
+        "callbacks": [
+          [
+            "ModelCheckpoint",
+            {
+              "monitor": "val_loss",
+              "mode": "min",
+              "min_delta": 0.0,
+              "restore_best": true
+            }
+          ],
+          [
+            "CSVLogger",
+            {}
+          ],
+          [
+            "PredictionVisualizer",
+            {
+              "interval": 1
+            }
+          ]
+        ]
+      }
+    }
+  },
+  "code_revision": "d1b7423f9f1d0247c40c33d323f01a1efb5e2ad1",
+  "software": {
+    "torch": "2.15.0+cpu",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "scikit-image": "0.26.0",
+    "nibabel": "5.5.0"
+  }
+}
