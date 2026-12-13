@@ -4,7 +4,6 @@ from pathlib import Path
 import hashlib
 import json
 import random
-import time
 from uuid import uuid4
 from warnings import warn
 import numpy as np
@@ -33,6 +32,8 @@ def source(name, split, cache, size=28):
     if split not in {"train", "val", "test"}:
         raise ValueError("Use the declared split roles.")
     if name == "synthetic":
+        if size != 28:
+            raise ValueError("Synthetic ellipses use a fixed 28 × 28 raster.")
         rng = np.random.default_rng({"train": 41, "val": 42, "test": 43}[split])
         y = np.repeat(np.arange(3), 64 if split == "train" else 24)
         yy, xx = np.mgrid[:28, :28]
@@ -49,6 +50,8 @@ def source(name, split, cache, size=28):
         from importlib.metadata import version
         import medmnist
         from medmnist import INFO
+        if name not in INFO:
+            raise ValueError(f"Unknown MedMNIST image dataset: {name}.")
         info = INFO[name]
         if info["task"] not in {"multi-class", "binary-class", "ordinal-regression"}:
             raise ValueError("This protocol requires a single categorical target.")
@@ -56,6 +59,12 @@ def source(name, split, cache, size=28):
         ds = getattr(medmnist, info["python_class"])(
             split=split, size=size, download=True, root=str(cache))
         imgs, y = ds.imgs, ds.labels.ravel()
+        if (imgs.dtype != np.uint8 or imgs.ndim not in (3, 4)
+                or imgs.shape[1:3] != (size, size)
+                or (imgs.ndim == 4 and imgs.shape[-1] != 3)
+                or y.dtype.kind not in "iu" or len(imgs) != len(y)
+                or not set(map(str, np.unique(y))) <= set(info["label"])):
+            raise ValueError("Expected aligned 2D categorical RGB or greyscale images.")
         meta = {"source": name, "release": "MedMNIST package "+version("medmnist"),
                 "size": size, "label_map": info["label"], "licence": info["license"],
                 "grouping":"official partitions; patient/donor linkage not used or certified"}
@@ -85,12 +94,17 @@ def make_manifest(name, cache, size=28, cap=64):
 
 def load_split(manifest, meta, split, cache):
     imgs, y, ids, actual = source(meta["source"], split, cache, meta["size"])
-    if actual != meta:
+    if json.loads(json.dumps(actual)) != meta:
         raise ValueError("Source metadata differs from the saved protocol.")
-    sel = manifest[(manifest.split == split) & manifest.eligible].copy()
+    required = {"split", "eligible", "row", "id", "label", "sha256"}
+    if not required <= set(manifest) or manifest["eligible"].dtype.kind != "b":
+        raise ValueError("The manifest must contain a boolean eligibility field and source identity.")
+    sel = manifest.loc[manifest.split.eq(split) & manifest.eligible]
+    if sel.empty or sel.id.duplicated().any() or sel.row.dtype.kind not in "iu":
+        raise ValueError("Missing or duplicated eligible IDs, or invalid row indices.")
     i = sel.row.to_numpy(dtype=int)
-    if not len(i) or len(set(sel.id)) != len(i):
-        raise ValueError("Missing or duplicated eligible IDs.")
+    if np.any((i < 0) | (i >= len(imgs))):
+        raise ValueError("Manifest row lies outside its source partition.")
     if not np.array_equal(ids[i], sel.id.to_numpy()) or not np.array_equal(y[i],sel.label):
         raise ValueError("Source identity or label alignment changed.")
     if any(digest(im) != h for im,h in zip(imgs[i],sel.sha256)):
@@ -147,7 +161,9 @@ def train_loop(*args, **kwargs):
 
 
 def save_bank(path, features, labels, ids, provenance):
-    if len(features)!=len(labels) or len(labels)!=len(ids) or len(set(ids))!=len(ids):
+    if (np.ndim(labels) != 1 or np.ndim(ids) != 1 or not len(ids)
+            or len(features) != len(labels) or len(labels) != len(ids)
+            or len(set(ids)) != len(ids)):
         raise ValueError("Feature/label/ID alignment failed.")
     if features.ndim != 2 or not np.isfinite(features).all():
         raise ValueError("Expected a finite N by D feature matrix.")
@@ -167,7 +183,9 @@ def read_bank(path, expected_ids, expected_labels):
     with np.load(path,allow_pickle=False) as f:
         X,y,ids = f["X"],f["y"],f["ids"]
         meta = json.loads(f["provenance"].item())
-    if (X.ndim!=2 or not np.isfinite(X).all() or X.shape[1]!=meta["dimension"]
+    if (X.ndim != 2 or y.ndim != 1 or ids.ndim != 1 or not len(ids)
+            or len(set(ids)) != len(ids)
+            or not np.isfinite(X).all() or X.shape[1] != meta["dimension"]
             or str(X.dtype)!=meta["dtype"] or not np.array_equal(ids,expected_ids)
             or not np.array_equal(y,expected_labels) or len(X)!=len(ids)):
         raise ValueError(f"Incompatible feature bank: {path}")

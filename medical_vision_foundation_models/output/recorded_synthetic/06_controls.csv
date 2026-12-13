@@ -1,0 +1,3 @@
+control,balanced_accuracy,macro_f1
+shuffled labels,0.25,0.25009649249770827
+intensity only,1.0,1.0

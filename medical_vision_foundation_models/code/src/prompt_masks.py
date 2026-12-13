@@ -21,6 +21,10 @@ def sample(seed,dimension=2,n=32):
 
 def prompt_maps(mask,other,mode="point",shift=0):
     """Array axis order (y,x) or (z,y,x); oracle source explicitly recorded."""
+    if mask.shape != other.shape or mask.ndim not in (2, 3):
+        raise ValueError("Prompt masks need aligned 2D or 3D coordinates.")
+    if mode not in ("point", "wrong", "both", "box", "none"):
+        raise ValueError(f"Unknown spatial prompt mode: {mode}.")
     pos=np.zeros(mask.shape,np.float32)
     neg=pos.copy()
     box=pos.copy()
@@ -95,7 +99,10 @@ def loss(logits,y,bce_weight=1.,dice_weight=1.):
 def scores(mask,pred,spacing=None,*,names=("dice","iou","hd95")):
     a,b=np.asarray(mask,bool),np.asarray(pred,bool)
     if a.shape!=b.shape:raise ValueError("Reference/prediction geometry differs.")
-    if spacing is not None and (len(spacing)!=a.ndim or min(spacing)<=0):raise ValueError("Invalid physical spacing.")
+    if spacing is not None:
+        spacing = np.asarray(spacing, dtype=float)
+        if spacing.shape != (a.ndim,) or not np.isfinite(spacing).all() or (spacing <= 0).any():
+            raise ValueError("Invalid physical spacing.")
     i=(a&b).sum()
     total=a.sum()+b.sum()
     union=(a|b).sum()

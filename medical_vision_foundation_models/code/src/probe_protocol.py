@@ -54,6 +54,9 @@ def prototype(X, y, Q):
 
 def retrieval(X, y, ids, Q, qy, qids, k=5):
     """Class relevance proxy; identical IDs cannot retrieve themselves."""
+    if (k < 1 or len(X) != len(y) or len(X) != len(ids)
+            or len(Q) != len(qy) or len(Q) != len(qids)):
+        raise ValueError("Retrieval needs aligned gallery/query items and a positive cut-off.")
     X, Q = normalize(X), normalize(Q)
     rows = []
     for q, label, ident in zip(Q, qy, qids):

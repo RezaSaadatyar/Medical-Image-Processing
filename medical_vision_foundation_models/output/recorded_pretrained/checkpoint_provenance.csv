@@ -1,0 +1,4 @@
+role,repository,revision,weights_sha256,transformers
+frozen representation,facebook/vit-mae-base,25b184bea5538bf5c4c852c79d221195fdd2778d,479dcef4bd5df06259399027b789f21e9d9a1b79f37155a64176d55bc26fdae8,4.48.3
+frozen representation and adaptation,facebook/dinov2-small,ed25f3a31f01632728cabb09d1542f84ab7b0056,ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1,4.48.3
+2D oracle point inference,facebook/sam-vit-base,70c1a07f894ebb5b307fd9eaaee97b9dfc16068f,892c410e496344e527255ccdcb2cb7244a609acb5389c7c4fdba1288f861c579,4.48.3

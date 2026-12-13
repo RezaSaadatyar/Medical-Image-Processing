@@ -1,0 +1,2 @@
+case,model,revision,prompt,dice,iou
+synthetic-200,facebook/sam-vit-base,70c1a07f894ebb5b307fd9eaaee97b9dfc16068f,one oracle positive point,0.8045977011494253,0.6730769230769231

@@ -1,0 +1,4 @@
+encoder,balanced_accuracy,macro_f1
+random,1.0,1.0
+supervised,1.0,1.0
+denoising,1.0,1.0

@@ -134,3 +134,46 @@ def test_resume_continuity(tmp_path):
     assert [r["epoch"] for r in continued]==[1,2]
     np.testing.assert_allclose([r["val_loss"] for r in full],[r["val_loss"] for r in continued])
     for a,b in zip(m.parameters(),n.parameters()):torch.testing.assert_close(a,b)
+
+
+def test_manifest_rejects_out_of_range_source_index(tmp_path):
+    from vision_study import load_split, make_manifest
+
+    manifest, metadata = make_manifest("synthetic", tmp_path, cap=2)
+    first = manifest.index[manifest.split.eq("train")][0]
+    manifest.loc[first, "row"] = -1
+    with pytest.raises(ValueError, match="outside"):
+        load_split(manifest, metadata, "train", tmp_path)
+
+
+def test_minimum_pair_batch_preserves_training_tail():
+    from foundation_training import train_loop
+    from vision_study import seed
+
+    seed(3)
+    model = torch.nn.Linear(1, 2)
+    observations = []
+    inputs = np.arange(5, dtype=np.float32)[:, None]
+    labels = np.array([0, 1, 0, 1, 0])
+
+    def prepare(x, y):
+        return torch.from_numpy(x), torch.from_numpy(y)
+
+    def objective(task, fitted, x, y, options):
+        logits = fitted(x)
+        if fitted.training:
+            observations.extend(x.flatten().tolist())
+        return torch.nn.functional.cross_entropy(logits, y), (y, logits.argmax(1))
+
+    train_loop(
+        model, inputs, labels, "cpu", epochs=1, batch=2, min_batch=2,
+        validation=(inputs, labels), prepare=prepare, objective_fn=objective,
+        identity="singleton-tail-test-v1",
+        options={"preview_count": 0, "verbose": False, "metrics": ["accuracy"]},
+    )
+    np.testing.assert_array_equal(sorted(observations), inputs.ravel())
+
+
+def test_retrieval_rejects_misaligned_query_records():
+    with pytest.raises(ValueError, match="aligned"):
+        retrieval(np.eye(2), [0, 1], ["a", "b"], np.eye(2), [0], ["x", "y"])
