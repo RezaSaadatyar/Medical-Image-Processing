@@ -92,22 +92,10 @@ def fit_fingerprint(observation, protocol, initial=(1.,.1), *, solver=None):
 
 
 def inverse_network(length, hidden=(64,32), activation="relu", normalization="none", dropout=0.):
-    """Configurable bounded two-parameter inverse; output remains in [0,1]."""
-    import torch.nn as nn
-    if length<1 or any(w<1 for w in hidden) or not 0<=dropout<1:
-        raise ValueError("Invalid inverse architecture.")
-    if normalization not in ("none","batch","layer"):
-        raise ValueError("Unknown normalization.")
-    act={"relu":nn.ReLU,"gelu":nn.GELU,"silu":nn.SiLU,"tanh":nn.Tanh}[activation]
-    layers=[]; cin=length
-    for width in hidden:
-        layers.append(nn.Linear(cin,width))
-        if normalization=="batch":layers.append(nn.BatchNorm1d(width))
-        if normalization=="layer":layers.append(nn.LayerNorm(width))
-        layers.append(act())
-        if dropout:layers.append(nn.Dropout(dropout))
-        cin=width
-    return nn.Sequential(*layers,nn.Linear(cin,2),nn.Sigmoid())
+    """Construct the reusable two-parameter model through the existing study API."""
+    from models.quantitative import FingerprintInverse
+
+    return FingerprintInverse(length, hidden, activation, normalization, dropout)
 
 
 def simulated_samples(rng,n,protocol,noise=.003,b1=1.):

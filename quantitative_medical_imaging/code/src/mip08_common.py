@@ -12,6 +12,7 @@ from scipy.optimize import least_squares
 
 # =========================== 01. Output Contracts ============================
 SCHEMA = 'mip08.biomarker.v1'
+SYNTHETIC_STATUSES = {'synthetic_observed', 'synthetic_reference', 'synthetic_estimate'}
 FIELDS = ('schema', 'sample_id', 'subject_id', 'study_id', 'visit_id', 'modality',
           'region', 'feature', 'definition', 'unit', 'value', 'reference_value',
           'uncertainty_sd', 'qc', 'status', 'source', 'source_version',
@@ -27,7 +28,7 @@ def biomarker(sample_id, modality, region, feature, definition, unit, value,
     if not all(str(x).strip() for x in (sample_id, modality, region, feature,
                                        definition, unit, protocol, estimator)):
         raise ValueError('Measurement identity, definition, unit and method required.')
-    if status not in {'synthetic_observed', 'synthetic_reference', 'synthetic_estimate'}:
+    if status not in SYNTHETIC_STATUSES:
         raise ValueError('This writer is for synthetic teaching records only.')
     if not np.isfinite(value) and qc == 'valid':
         raise ValueError('Non-finite measurements cannot be marked valid.')
@@ -44,10 +45,28 @@ def biomarker(sample_id, modality, region, feature, definition, unit, value,
 def write_registry(directory, stage, rows):
     """Replace the producing stage's current synthetic biomarker table."""
     table = pd.DataFrame(rows, columns=FIELDS)
-    if table.empty or table[['sample_id', 'modality', 'region', 'feature',
-                             'protocol', 'estimator']].duplicated().any():
-        raise ValueError('Registry requires distinct measurement identities.')
+    validate_registry(table)
     return write_table(directory, f'{stage:02d}_biomarkers.csv', table)
+
+
+def validate_registry(table):
+    """Validate the same synthetic measurement contract on writing and restoration."""
+    if tuple(table.columns) != FIELDS or table.empty:
+        raise ValueError('A nonempty registry with the declared columns is required.')
+    if (not table['schema'].eq(SCHEMA).all()
+            or not table['status'].isin(SYNTHETIC_STATUSES).all()
+            or not table['source'].eq('runtime synthetic reference').all()):
+        raise ValueError('Registry requires the declared schema and synthetic provenance.')
+    identities = ['sample_id', 'modality', 'region', 'feature', 'protocol', 'estimator']
+    labels = table[identities + ['definition', 'unit', 'qc', 'source_version']]
+    if labels.isna().any().any() or labels.apply(lambda column: column.astype(str).str.strip().eq('').any()).any():
+        raise ValueError('Registry identity, definition, unit and QC must be present.')
+    if table[identities].duplicated().any():
+        raise ValueError('Registry requires distinct measurement identities.')
+    values = pd.to_numeric(table['value'], errors='raise')
+    uncertainty = pd.to_numeric(table['uncertainty_sd'], errors='raise')
+    if np.any(table['qc'].eq('valid') & ~np.isfinite(values)) or (uncertainty < 0).any():
+        raise ValueError('Invalid measurement or uncertainty in the synthetic registry.')
 
 
 def write_table(directory, name, rows):

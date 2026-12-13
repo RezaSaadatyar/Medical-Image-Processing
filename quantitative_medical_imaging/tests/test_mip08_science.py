@@ -9,7 +9,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'code' / 'src'))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'python_modules'))
 
-from mip08_common import (biomarker, write_registry, read_authorised_npz,
+from mip08_common import (biomarker, validate_registry, write_registry, read_authorised_npz,
     frame_average, bounded_fit, error_summary, FIELDS, SCHEMA)
 from mip08_radiomics import (phantom, voxel_volume, physical_roi, to_hu,
     density_from_calibration, cross_section, glcm_features, run_length_features,
@@ -21,7 +21,7 @@ from mip08_diffusion import (gradients, tensor_signal, tensor_fit,
     rotate_gradients, mixture, fit_mixture, discrete_fod, endpoint_graph)
 from mip08_pet import (suv_bw, suvr, one_tissue, two_tissue, arterial_input,
     fit_one, mix_tracers, poisson_nll, fit_one_counts)
-from mip08_perfusion import (asl_factor, asl_cbf, dsc_delta_r2,
+from mip08_perfusion import (asl_factor, asl_cbf, dsc_delta_r2, dsc_forward,
     dsc_deconvolution, tofts, fit_tofts, spgr_signal, dce_concentration,
     cvr_fit, delayed_stimulus)
 from mip08_vascular import (oct_thickness, vessel_features, tortuosity,
@@ -162,8 +162,13 @@ def test_asl_dsc_and_dce():
     s=spgr_signal(1/1.2+4.5*ct,.005,15,1000)
     assert np.allclose(dce_concentration(s,.005,15,1000,1.2,4.5),ct,atol=1e-10)
     fit=fit_tofts(t,cp,ct); assert np.allclose(fit['theta'],q,rtol=1e-4)
-    h=.7*np.exp(-t/2); a=np.r_[1.,np.zeros(len(t)-1)]; y=np.convolve(a,h)[:len(t)]*.1
-    deconv=dsc_deconvolution(t,a,y,regularisation=1e-8); assert np.allclose(deconv['residue'],h,atol=1e-5)
+    a = np.ones_like(t)
+    y = dsc_forward(t, a, flow=.7, mtt=2)
+    assert y[0] == 0
+    assert y[-1] == pytest.approx(.7 * 2 * (1 - np.exp(-4)), rel=3e-4)
+    deconv = dsc_deconvolution(t, a, y, regularisation=1e-8)
+    assert deconv['rmse'] < 1e-6
+    assert deconv['volume_proxy'] == pytest.approx(y[-1], abs=1e-6)
 
 
 def test_cvr_known_lag_and_missing_stimulus():
@@ -196,6 +201,16 @@ def test_spectral_dynamic_and_tracking():
     _,out=calibre_response(t,d,4,7); assert out['peak_percent']==pytest.approx(10.)
 
 
+def test_tracking_maximises_feasible_matches_and_accepts_an_empty_frame():
+    first = np.array([[0.], [.9]])
+    second = np.array([[0.], [-.9]])
+    i, j, velocity = track_pair(first, second, 1., 1., 1.)
+    assert i.tolist() == [0, 1] and j.tolist() == [1, 0]
+    assert np.allclose(velocity, -.9)
+    i, j, velocity = track_pair(first, np.empty((0, 1)), 1., 1., 1.)
+    assert not len(i) and not len(j) and velocity.shape == (0, 1)
+
+
 def test_normative_agreement_and_support():
     sizes=np.linspace(1,2,50); model,exponent=allometry(sizes,3*sizes**1.4)
     assert exponent==pytest.approx(1.4)
@@ -216,6 +231,17 @@ def test_registry_replace_and_authorised_input(tmp_path):
     with pytest.raises(FileNotFoundError):read_authorised_npz(tmp_path/'absent.npz',('x',))
     np.savez(tmp_path/'input.npz',x=[1,2]); assert np.array_equal(read_authorised_npz(tmp_path/'input.npz',('x',))['x'],[1,2])
     with pytest.raises(ValueError):read_authorised_npz(tmp_path/'input.npz',('missing',))
+
+
+def test_restored_registry_rejects_invalid_provenance_and_uncertainty():
+    row = biomarker('case', 'CT', 'ROI', 'volume', 'known ROI', 'mm3', 5.,
+                    qc='valid', protocol='reference', estimator='count')
+    table = pd.DataFrame([row], columns=FIELDS)
+    validate_registry(table)
+    for invalid in (table.assign(source='unknown'), table.assign(status='synthetic_other'),
+                    table.assign(uncertainty_sd=-1.), table.assign(value=np.nan)):
+        with pytest.raises(ValueError):
+            validate_registry(invalid)
 
 
 
