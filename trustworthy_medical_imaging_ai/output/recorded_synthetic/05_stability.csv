@@ -1,0 +1,6 @@
+condition,correlation
+IG black versus mean,0.5741583551791516
+occlusion black versus mean,0.7435357185090501
+random parameters,-0.11787679036703372
+shuffled labels,0.12075077067779649
+small intensity shift,0.9817784379545056

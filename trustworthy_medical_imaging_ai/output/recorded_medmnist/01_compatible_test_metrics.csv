@@ -1,0 +1,2 @@
+dataset,model_revision,independent_unit,target_definition,reference_definition,split,classes_observed,n,accuracy,nll,brier,ece,macro_f1,macro_auroc,macro_ap
+MedMNIST 3.0.2 OrganAMNIST 28,"MIP11 c7c1d3e, random CNN with locked logistic readout",released crop; patient linkage unavailable,11-class CT organ crop category,MedMNIST released crop label,test,11,17778,0.6697603779952751,0.9476723404863818,0.43346015869737564,0.024319385179754766,0.6637163033418629,0.942176389157575,0.7337834965881173
