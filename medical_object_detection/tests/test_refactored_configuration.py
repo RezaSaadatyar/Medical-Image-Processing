@@ -1,6 +1,8 @@
-"""Optional future tests; not executed during the refactor."""
+"""Synthetic checks for the configurable detection and localisation workflow."""
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 import sys
 import unittest
 import torch
@@ -10,6 +12,9 @@ sys.path[:0]=[str(ROOT),str(ROOT/"python_modules"),str(ROOT/"medical_object_dete
 from landmark_detection import HeatmapNet, CoordinateNet
 from detection_reporting import metric_names, detection_metrics
 from detection_evaluation import save_predictions, load_predictions
+from detection_config import protocol
+from detection_data import load_manifest
+from core.history import epoch_axis
 
 class ConfigTests(unittest.TestCase):
     def test_validation_predictions_match_fitted_weights(self):
@@ -34,9 +39,41 @@ class ConfigTests(unittest.TestCase):
             torch.zeros(2,1,8,8,8)).shape),(2,1,8,8,8))
         self.assertEqual(tuple(CoordinateNet(2,channels=(4,8),normalization="batch")(
             torch.zeros(2,1,48,48)).shape),(2,2,2))
+        model = CoordinateNet(landmarks=3, channels=(4, 8), normalization="group",
+                              input_channels=2)
+        self.assertEqual(tuple(model(torch.zeros(2, 2, 24, 32)).shape), (2, 3, 2))
+        self.assertEqual(model.configuration["input_channels"], 2)
+
+    def test_manifest_restores_from_stage_zip(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            cache = root / "cache"
+            cache.mkdir()
+            output = root / "medical_object_detection" / "output"
+            rows = []
+            for image_id, split in enumerate(("train", "val", "test"), start=1):
+                file = f"{image_id}.png"
+                (cache / file).touch()
+                rows.append(dict(image_id=image_id, split=split, file=file,
+                                 exact_group=f"synthetic-{image_id}"))
+            archive = root / "medical_object_detection_Notebook_01_Outputs.zip"
+            with ZipFile(archive, "w") as zipped:
+                zipped.writestr("01_manifest.json", json.dumps(dict(protocol=protocol(), rows=rows)))
+            self.assertEqual(load_manifest(cache, output, upload_dir=root), rows)
+            self.assertTrue((output / "01_manifest.json").is_file())
+            (cache / rows[0]["file"]).unlink()
+            with self.assertRaisesRegex(FileNotFoundError, "Restore the matching runtime cache"):
+                load_manifest(cache, output, upload_dir=root)
+
     def test_selection_metric_preserved(self):
         self.assertEqual(metric_names(["precision"]),["ap_50_95","precision"])
         with self.assertRaises(ValueError):metric_names(["accuracy"])
+
+    def test_coordinate_history_keeps_endpoints_without_crowding(self):
+        _, ticks = epoch_axis(range(1, 21))
+        self.assertEqual((ticks[0], ticks[-1]), (1, 20))
+        self.assertGreaterEqual(min(np.diff(ticks)), 2)
+
     def test_perfect_box_metrics(self):
         rows=[{"image_id":1,"boxes":[[10,10,30,30]]}]
         pred=[{"image_id":1,"boxes":[[10,10,30,30]],"scores":[.9]}]

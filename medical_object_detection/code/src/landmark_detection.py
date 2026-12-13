@@ -206,8 +206,11 @@ def preview_spatial(model, x, y, device, kind, epoch, path=None, title=None, *,
         axes[2].scatter(*(z*scale).T,c="cyan")
     else:
         pred=1/(1+np.exp(-np.clip(z,-60,60)))
-        # Primary heatmap channel only for gaze; max projection over channels.
-        truth=truth.max(0);pred=pred[:y.shape[1]].max(0)
+        # Gaze is an auxiliary training signal; display the primary target only.
+        if kind == "gaze":
+            truth, pred = truth[0], pred[0]
+        else:
+            truth, pred = truth.max(0), pred[:y.shape[1]].max(0)
         if image.ndim==3: image=image.max(0);truth=truth.max(0);pred=pred.max(0)
         for ax,v in zip(axes,[image,truth,pred]):ax.imshow(v,cmap="gray",vmin=0,vmax=1)
     for ax,label in zip(axes,["Input","Reference","Prediction"]):ax.set_title(label);ax.axis("off")
@@ -259,18 +262,20 @@ def fit_spatial(model, train_x, train_y, val_x, val_y, loss, device,
     amp=bool(cfg.get("mixed_precision",False) and torch.device(device).type=="cuda")
     scaler=torch.amp.GradScaler("cuda",enabled=amp)
     callbacks=list(cfg.get("callbacks",[]))
-    from core.training_config import preview_examples, preview_path
+    from core.training_config import preview_examples, preview_path, retain_epoch_previews
     indices, figure_dir = preview_examples(len(val_x), cfg, output_dir)
+    preview_stem = f"{stage:02d}_{tag}"
+    displayed_epochs = []
     if indices:
         def preview(candidate, epoch):
             for index in indices:
-                path = preview_path(figure_dir, f"{stage:02d}_{tag}", epoch,
+                path = preview_path(figure_dir, preview_stem, epoch,
                                     index=index if len(indices) > 1 else None)
                 preview_spatial(candidate, val_x[index:index+1], val_y[index:index+1],
                                 device, kind, epoch, path, tag,
                                 figsize=cfg.get("preview_figsize", (10, 3)))
+            displayed_epochs.append(epoch)
 
-        endpoints = cfg.get("preview_endpoints", False)
         callbacks.append(PredictionVisualizer(preview, epochs=cfg.get("preview_epochs", "first_last")))
     def fingerprint(a):
         a=np.ascontiguousarray(a);return (list(a.shape),str(a.dtype),sha256(a.tobytes()).hexdigest())
@@ -300,6 +305,9 @@ def fit_spatial(model, train_x, train_y, val_x, val_y, loss, device,
             **{"train_"+n:v for n,v in tr.items()},**{"val_"+n:v for n,v in va.items()}),epochs)
         if session.stop_training:break
     selected_epoch = session.finish()
+    if not cfg.get("resume_training") or session.first_epoch <= len(session.history):
+        retain_epoch_previews(figure_dir, preview_stem, displayed_epochs,
+                              indices=indices if len(indices) > 1 else (None,), output_dir=output_dir)
     history = pd.DataFrame(session.history)
     history.attrs["selected_epoch"] = selected_epoch
     history.attrs["optimizer"] = optimizer_settings

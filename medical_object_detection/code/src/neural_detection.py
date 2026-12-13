@@ -19,6 +19,7 @@ from detection_reporting import (metric_names, detection_metrics, optimizer_for,
 from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save, capture_rng, restore_rng
+from core.training_config import preview_examples, preview_path, retain_epoch_previews
 
 # =================== 01. Torchvision Detector Definitions ====================
 from python_modules.models.detection import build_detector, _freeze_backbone_norms
@@ -177,21 +178,22 @@ def fit_detector(name, cache, train_rows, val_rows, device, *, options=None, out
             restore_rng(state,[val_loader])
     callbacks=list(cfg.get("callbacks",[]))
     threshold=cfg.get("metric_threshold",.5)
-    from core.training_config import preview_examples, preview_path
     indices, figure_dir = preview_examples(len(val_rows), cfg, output_dir)
+    preview_stem = f"{stage:02d}_{name}"
+    displayed_epochs = []
     if indices:
         samples = [val_rows[index] for index in indices]
 
-        def preview(candidate, epoch):
+        def preview(_candidate, epoch):
             predictions = predict(make_loader(cache, samples, 1))
             for index, sample, prediction in zip(indices, samples, predictions, strict=True):
-                path = preview_path(figure_dir, f"{stage:02d}_{name}", epoch,
+                path = preview_path(figure_dir, preview_stem, epoch,
                                     index=index if len(indices) > 1 else None)
                 preview_boxes(cache, sample, prediction, threshold=threshold,
                               title=f"{name} | Validation | epoch {epoch}", path=path,
                               figsize=cfg.get("preview_figsize", (12, 4)))
+            displayed_epochs.append(epoch)
 
-        endpoints = cfg.get("preview_endpoints", False)
         callbacks.append(PredictionVisualizer(
             preview, epochs=cfg.get("preview_epochs", "first_last")))
     identity=dict(model=name,protocol=protocol(),revision=revision,
@@ -232,6 +234,9 @@ def fit_detector(name, cache, train_rows, val_rows, device, *, options=None, out
            "callbacks": [(type(c).__qualname__, c.configuration()) for c in session.callbacks],
            "development_metrics":names,"development_threshold":threshold}
     atomic_torch_save(saved,cache/"checkpoints"/f"{name}.pt")
+    if not cfg.get("resume_training") or session.first_epoch <= len(session.history):
+        retain_epoch_previews(figure_dir, preview_stem, displayed_epochs,
+                              indices=indices if len(indices) > 1 else (None,), output_dir=output_dir)
     history = pd.DataFrame(session.history)
     history.attrs["selected_epoch"] = epoch
     return history,best_predictions

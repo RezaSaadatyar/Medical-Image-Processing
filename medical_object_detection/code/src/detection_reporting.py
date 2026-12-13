@@ -48,11 +48,13 @@ def training_options(callback_names, *, metrics=None, kind=None, preview_count=1
 def report_history(history, path, title=None, *, columns=2, figsize=None, show=True):
     """Plot each recorded metric with a shared Epoch label."""
     return save_history_plot(
-        history, path, title, columns=columns, figsize=figsize, show=show, shared_labels=True, legend_subplot="loss", legend_location="best",
-        show_best_epoch=True,
+        history, path, title, columns=columns, figsize=figsize, show=show,
+        shared_labels=True, legend_subplot="loss", legend_location="best",
+        show_best_epoch=True, horizontal_pad=2,
         metric_labels={"ap_50_95": "AP50:95", "ap50": "AP50", "ap75": "AP75",
                        "ar100": "AR100", "fp_per_image": "FP per image",
-                       "pck_3": "PCK @ 3 px", "voxel_iou": "Voxel IoU"},
+                       "mean_error_px": "Mean error (px)", "pck_3": "PCK @ 3 px",
+                       "voxel_iou": "Voxel IoU"},
     )
 
 def metric_names(names=None):

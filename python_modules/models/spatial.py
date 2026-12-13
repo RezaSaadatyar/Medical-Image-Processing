@@ -57,7 +57,8 @@ class CoordinateNet(nn.Module):
     H height, W width. Output (N,landmarks,2) contains sigmoid-normalised
     x and y coordinates. Convert to pixel units using (W-1,H-1).
     """
-    def __init__(self, landmarks=2, channels=(8,16), hidden=64, pool=6, normalization="none", dropout=0.):
+    def __init__(self, landmarks=2, channels=(8,16), hidden=64, pool=6,
+                 normalization="none", dropout=0., input_channels=1):
         super().__init__()
         self.landmarks = landmarks
         if not channels or min(channels)<1 or min(input_channels, landmarks, hidden, pool)<1: raise ValueError("Invalid architecture.")

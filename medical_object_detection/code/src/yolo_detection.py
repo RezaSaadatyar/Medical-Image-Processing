@@ -108,7 +108,8 @@ def fit_yolo(cache, device, *, options=None, train_rows=None, val_rows=None):
                 preview_model = YOLO(str(checkpoint))
                 predictions = _predict_yolo(preview_model, cache, samples, device)
                 for row, pred in zip(samples, predictions, strict=True):
-                    preview_boxes(cache, row, pred, title=f"YOLO11n | Validation | epoch {epoch}",
+                    preview_boxes(cache, row, pred, threshold=cfg.get("preview_threshold", .5),
+                                  title=f"YOLO11n | Validation | epoch {epoch}",
                                   figsize=cfg.get("preview_figsize", (12, 4)))
                 del preview_model
     best=Path(model.trainer.best)
@@ -136,7 +137,7 @@ def _predict_yolo(model, cache, rows, device, corruption=None):
         image = read_image(cache, row, corruption)
         result = model.predict(source=image, imgsz=SIZE, conf=SCORE_FLOOR,
                                iou=NMS_IOU, max_det=MAX_DETECTIONS,
-                               device=0 if str(device).startswith("cuda") else "cpu",
+                               device=str(device),
                                verbose=False, save=False)[0]
         keep = result.boxes.cls.cpu().numpy() == 0
         records.append(prediction(row["image_id"],

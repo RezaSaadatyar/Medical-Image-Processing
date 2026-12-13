@@ -1,8 +1,6 @@
-> Source-only refactoring revision; all protocols retain their original scientific interpretation. No new runs or scores were produced.
-
 # Medical Object Detection and Localisation: Research Methods and Evidence
 
-This document describes the implemented comparison of classical, region-based, dense and transformer-based detectors. The [module README](README.md) provides the learning and execution sequence. Original-data execution and recorded results are pending.
+This document describes the implemented comparison of classical, region-based, dense and transformer-based detectors. The [module README](README.md) provides the learning and execution sequence. The pipeline has been checked with synthetic inputs. The original-data benchmark is pending.
 
 ## 1. Research Objective and Scope
 
@@ -53,7 +51,7 @@ Optional authorised external case adapters provide a classical template baseline
 
 ## 6. Results and Comparative Analysis
 
-No recorded V9 experimental results exist. Stage 01 saves classical Validation predictions; 02 and 03 save their respective Validation predictions and histories. Stage 04 records independent spatial evidence when executed. Stage 05 restores frozen models and records Test metrics. No outcome or superiority is asserted.
+There are no recorded Kvasir-SEG benchmark results. In CPU workflow verification, a synthetic archive with the Kvasir-SEG file layout exercised acquisition parsing, preparation, fitting, Validation selection, frozen Test scoring and export. Neural detector training used one epoch, locally initialised weights and a compact local DETR configuration for that check. These settings verified data flow and model interfaces. They provide no estimates for the Kvasir-SEG comparison.
 
 ## 7. Robustness, Uncertainty and Additional Analyses
 
@@ -71,7 +69,7 @@ A noisy image generator with known small targets and true empty references provi
 
 ## 8. Current Outputs and Reproducibility
 
-The current source uses the accepted NB02 structural standard: independent experiment cells, closed scientific Markdown topics, portable detector and spatial architectures, native PyTorch optimisers, shared EpochSession callbacks, model summary and history plotting. The native YOLO lifecycle remains separate. Current prediction and checkpoint identities are reconciled before comparative evaluation; independent synthetic spatial results are retained in the permitted local cache. Common detection metrics and native objectives are not conflated. Test reporting restores the development metric profile, reports any incompatible loss explicitly and retains the original frozen operating-point analyses. This revision has not executed any model, notebook or test.
+The notebooks use independent experiment cells, collapsible scientific explanations, shared PyTorch callbacks, model summaries and learning curves. YOLO uses the native Ultralytics lifecycle. Current predictions are matched to their selected checkpoints before comparative evaluation. Test reporting reads the producing candidate's development metric profile and explicitly marks objectives that the frozen scorer cannot compute. Operating-point comparisons use thresholds frozen on Validation.
 
 | Stage | Outputs created during execution |
 | --- | --- |
@@ -81,7 +79,7 @@ The current source uses the accepted NB02 structural standard: independent exper
 | 04 | Separate phantom and optional authorised external task manifests, spatial metrics, reference/prediction records and figures |
 | 05 | Frozen selection, six Test prediction sets plus tiled variant, AP/PR/FROC, size/error analysis, perturbations, paired intervals, synthetic rare/gaze controls and governed JSON export |
 
-Data, prepared images, pretrained weights and checkpoints stay in the runtime cache documented in the [README](README.md). Subsequent notebooks use the named current manifest and prediction files, not historical or newest-file discovery. Locally trained joblib and YOLO checkpoints must come from trusted storage. No dataset or trained weights are included in Git. Focused local synthetic geometry, spatial forward/loss and tiling/evaluation checks were performed during development. Full dependency-dependent testing and original-data execution remain pending. The governed JSON includes source and prepared coordinates, raw score, model identity, version and provenance; unavailable patient/time fields remain null. Cross-view stability is descriptive, not calibrated confidence. No independent reproducibility or completed Colab run is claimed.
+Data, prepared images, pretrained weights and checkpoints stay in the runtime cache documented in the [README](README.md). In a fresh session, the named stage ZIPs restore the current manifest, prediction files and supporting metadata. The corresponding fitted weights and prepared data must be available in the matching runtime cache. Restore locally trained joblib and YOLO checkpoints from trusted storage. The governed JSON records source and prepared coordinates, raw scores, model identity, version and provenance. Unavailable patient and acquisition fields remain null. Cross-view stability describes prediction changes under the specified transforms.
 
 ## 9. Discussion, Limitations and Future Work
 

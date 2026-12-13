@@ -13,15 +13,16 @@ def epoch_axis(epochs):
     if values.min() == 0:
         values += 1
     unique = sorted(values.unique())
-    stride = max(1, ceil((len(unique) - 1) / 7))
-    ticks = sorted(set(unique[::stride]) | {unique[-1]})
+    ticks = unique if len(unique) <= 8 else [unique[round(i * (len(unique) - 1) / 7)]
+                                             for i in range(8)]
     return values, ticks
 
 
 def plot_history(history, *, columns=2, figsize_per_axis=(5, 3), figsize=None, title=None,
                  metric_labels=None, shared_labels=False, metrics="all",
                  show_best_epoch=False, best_epoch=None,
-                 legend=True, legend_subplot=None, legend_location="best"):
+                 legend=True, legend_subplot=None, legend_location="best",
+                 horizontal_pad=None):
     """Plot all recorded train metrics and their matching validation columns."""
     table = pd.DataFrame(history)
     if columns < 1 or "epoch" not in table or table.empty:
@@ -81,7 +82,7 @@ def plot_history(history, *, columns=2, figsize_per_axis=(5, 3), figsize=None, t
             # tight_layout already reserves space for suptitle and supxlabel.
             # Place the title just above the actual first row of axes rather
             # than reserving an additional fraction of the figure height.
-            fig.tight_layout(pad=.8)
+            fig.tight_layout(pad=.8, w_pad=horizontal_pad)
             if title_artist is not None:
                 axes_top = max(ax.get_position().y1 for ax in axes.flat if ax.get_visible())
                 gap = 5 / (72 * fig.get_figheight())  # Five typographic points.
@@ -89,9 +90,9 @@ def plot_history(history, *, columns=2, figsize_per_axis=(5, 3), figsize=None, t
                 title_artist.set_verticalalignment("bottom")
         else:
             top = .88 if title else .93
-            fig.tight_layout(rect=(0, .025, 1, top))
+            fig.tight_layout(rect=(0, .025, 1, top), w_pad=horizontal_pad)
     else:
-        fig.tight_layout()
+        fig.tight_layout(w_pad=horizontal_pad)
     return fig
 
 

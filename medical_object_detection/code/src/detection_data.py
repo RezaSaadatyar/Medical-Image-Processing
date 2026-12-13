@@ -16,6 +16,7 @@ import torch
 from torch.utils.data import Dataset, DataLoader
 import yaml
 
+from core.stage_outputs import ensure_stage_inputs
 from detection_config import SIZE, SEED, SOURCE_URL, protocol
 from detection_geometry import mask_to_boxes, scale_boxes
 
@@ -160,10 +161,9 @@ def prepare_source(cache, output_dir):
     return rows
 
 # =================== 03. Reuse the Named Current Manifest ====================
-def load_manifest(cache, output_dir):
-    path = output_dir / "01_manifest.json"
-    if not path.is_file():
-        raise FileNotFoundError("Run Notebook 01 to produce 01_manifest.json.")
+def load_manifest(cache, output_dir, *, upload_dir="/content"):
+    """Read the current manifest or restore it from the Notebook 01 stage ZIP."""
+    [path] = ensure_stage_inputs(output_dir, 1, ("01_manifest.json",), upload_dir=upload_dir)
     manifest = json.loads(path.read_text(encoding="utf-8"))
     if manifest["protocol"] != protocol():
         raise ValueError("Notebook 01 protocol differs from the current configuration.")
@@ -175,7 +175,10 @@ def load_manifest(cache, output_dir):
     for row in rows:
         grouped[row["exact_group"]].add(row["split"])
         if not (cache / row["file"]).is_file():
-            raise FileNotFoundError("Runtime data missing; rerun Notebook 01.")
+            raise FileNotFoundError(
+                f"Prepared image missing: {cache / row['file']}. Restore the matching "
+                "runtime cache or rerun the data preparation cells in Notebook 01."
+            )
     if set(r["split"] for r in rows) != {"train", "val", "test"} or any(
             len(s) != 1 for s in grouped.values()):
         raise ValueError("Invalid partition or exact duplicate crossing a split.")
