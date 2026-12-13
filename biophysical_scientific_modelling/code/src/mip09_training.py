@@ -29,7 +29,11 @@ def report_fit(name, model, history, selected, configuration, output_dir, *, fig
     output_dir = Path(output_dir)
     monitor = configuration["monitor"]
     selected_row = next(row for row in history if row["epoch"] == selected)
-    history_plot(history, output_dir / f"05_{name}_history.png", name, figsize=figsize)
+    frame = pd.DataFrame(history)
+    if np.allclose(frame['val_loss'], frame['val_mse'], rtol=0, atol=0):
+        frame = frame.drop(columns=['train_mse', 'val_mse'])
+    history_plot(frame, output_dir / f"05_{name}_history.png", name, figsize=figsize,
+                 legend_subplot="loss", horizontal_pad=2, show_best_epoch=True, best_epoch=selected)
     save_checkpoint(output_dir / f"05_{name}_checkpoint.pt", model,
                     dict(configuration, selected_epoch=selected))
     return dict(model=name, selected_epoch=selected, validation_mse=selected_row["validation_mse"],
@@ -75,7 +79,10 @@ def fingerprint(value):
 
 
 def source_id():
-    return {p.name:sha256(p.read_bytes()).hexdigest() for p in Path(__file__).parent.glob("mip09_*.py")}
+    path = Path(__file__).resolve()
+    source = list(path.parent.glob("mip09_*.py"))
+    source.append(path.parents[3] / "python_modules/models/scientific.py")
+    return {p.name: sha256(p.read_bytes()).hexdigest() for p in source}
 
 
 def completed_fit(path, config, inputs, fit, *, resume=False):
@@ -87,7 +94,8 @@ def completed_fit(path, config, inputs, fit, *, resume=False):
 
 
 def fit_epochs(model, opt, options, *, train_epoch, evaluate, identity, epochs, seed, device,
-               checkpoint=None, preview=None, amp_safe=True, loaders=(), physics=False):
+               checkpoint=None, preview=None, amp_safe=True, loaders=(), physics=False,
+               loss_identity=None):
     """Shared epoch engine for field regression and higher-derivative objectives.
 
     Validation loss is data loss, preserving the original selection protocol.
@@ -106,11 +114,11 @@ def fit_epochs(model, opt, options, *, train_epoch, evaluate, identity, epochs, 
     scaler=torch.amp.GradScaler("cuda",enabled=amp)
     callbacks=list(cfg.get("callbacks",[]))
     if preview is not None and cfg.get("preview_every",1):
-        callbacks.append(PredictionVisualizer(preview, cfg.get("preview_every", 1),
-                                             last_epoch=total, after_epoch_callbacks=True))
+        callbacks.append(PredictionVisualizer(preview, cfg.get("preview_every", 1), epochs="first_last"))
     path=Path(checkpoint) if checkpoint is not None else None
     signature=dict(data=fingerprint(identity),architecture=repr(model),seed=seed,device=str(device),
-        source=source_id(),torch=str(torch.__version__),
+        source=source_id(),torch=str(torch.__version__), loss=loss_identity,
+        optimizer=type(opt).__qualname__, optimizer_defaults=opt.defaults,
         options=training_identity_options(cfg, exclude=("preview_figsize",)))
     keys={"epoch","lr","elapsed_seconds","train_loss","val_loss","train_mse","val_mse","validation_mse"}
     keys.update(prefix+n for prefix in ("train_","val_") for n in names)

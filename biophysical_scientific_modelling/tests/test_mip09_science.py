@@ -88,6 +88,17 @@ def test_mesh_orientation_volume_and_tags():
     with pytest.raises(ValueError): tetra_quality(v,bad)
 
 
+def test_staged_mesh_requires_complete_exterior_faces_with_correct_labels():
+    from mip09_geometry import validate_rectangular_mesh
+    lengths = (.04, .02, .01)
+    v, t, boundary, tags = structured_tetrahedra(lengths, (2, 2, 2))
+    validate_rectangular_mesh(v, t, boundary, tags, lengths)
+    for faces, labels in ((boundary[:-1], tags[:-1]),
+                          (boundary, np.roll(tags, 1))):
+        with pytest.raises(ValueError):
+            validate_rectangular_mesh(v, t, faces, labels, lengths)
+
+
 def test_mask_physical_volume_and_surface():
     mask=np.zeros((9,9,9),bool); mask[2:7,2:7,2:7]=True; v,f,vol=mask_surface(mask,np.diag([2.,3.,4.,1.]))
     assert np.isclose(vol,125*24*1e-9) and surface_topology(v,f)['watertight_edge_test']
@@ -146,6 +157,10 @@ def test_independent_solver_reference_and_surrogate_contract():
     assert sum(map(len,split.values()))==len(f['case_id']) and np.max(np.abs(f['targets']-f['analytic']))<.02
     bad=dict(f,case_id=np.repeat(f['case_id'][0],len(f['case_id'])))
     with pytest.raises(ValueError): validate_family(bad)
+    corrupted = f['targets'].copy()
+    corrupted[0, 5] += 1e-4
+    with pytest.raises(ValueError, match='discrete forcing'):
+        validate_family(dict(f, targets=corrupted))
 
 
 def test_torch_operator_shapes_finite_gradients_and_checkpoint(tmp_path):
@@ -190,6 +205,20 @@ def test_dose_scaling_geometry_and_contours():
     with pytest.raises(ValueError): check_ct_frame(ct,struct,result)
 
 
+def test_dose_coverage_and_boundary_are_geometric():
+    rt = fixture_dose()
+    dose = dose_grid(rt)
+    affine = dose['affine_kji_lps_mm']
+    indices = np.array([[1, 1, 1], [1, 3, 1], [1, 3, 4], [1, 1, 4]])
+    points = indices @ affine[:3, :3].T + affine[:3, 3]
+    mask = rasterise_contours([points], (3, 6, 7), affine)
+    assert mask.sum() == 12
+    assert np.array_equal(mask, rasterise_contours([points[::-1]], mask.shape, affine))
+    shifted = affine.copy()
+    shifted[:3, 3] += affine[:3, 2] * 2e-5
+    assert np.isnan(resample_dose(dose, mask.shape, shifted, dose['frame'])[:, :, -1]).all()
+
+
 def test_dvh_conventions_and_partial_volume():
     d=np.array([2.,4.,6.,8.]); w=np.array([1.,1.,.5,.5]); v=weighted_dvh(d,w,2.,[0.,3.,5.,7.,9.])
     assert np.isclose(v['volume_cm3'],.006) and np.isclose(v['mean_gy'],13/3)
@@ -217,6 +246,10 @@ def test_inverse_recovery_prior_prediction_and_grid():
     assert np.allclose(recovered,truth,atol=1e-5) and info['jacobian_singular_values'][-1]>0
     p,z,surrogate=forward_grid(forward,([.1,.3,.5],[.1,.2,.3])); assert np.allclose(surrogate(truth),obs)
     w=grid_posterior(p,z,obs,.01); assert np.isclose(w.sum(),1) and np.allclose(p[w.argmax()],truth)
+    with pytest.raises(ValueError, match='Cartesian'):
+        grid_posterior(p[:-1], z[:-1], obs, .01)
+    with pytest.raises(ValueError, match='aligned'):
+        direct_fit(lambda theta: obs[None, :], obs, .01, ([.1, .1], [.5, .3]), [[.2, .2]])
     rng=np.random.default_rng(902); pred=posterior_predictive(p,z,w,.01,rng,draws=300)
     assert pred['predictive_interval'].shape==(2,len(obs)) and np.isfinite(pred['parameter_mean']).all()
     j=local_sensitivity(forward,truth); assert j.shape==(len(obs),2) and np.linalg.matrix_rank(j)==2
