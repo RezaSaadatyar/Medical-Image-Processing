@@ -2,6 +2,7 @@
 """Independent microscopy instance and simulated label-efficiency experiments."""
 
 from copy import deepcopy
+from uuid import uuid4
 from hashlib import sha256
 from pathlib import Path
 from urllib.request import urlretrieve
@@ -19,7 +20,8 @@ from seg_losses import loss_value
 from seg_metrics import binary_metrics,instance_metrics,match_instances
 from seg_training import seed_all, make_optimizer
 from core.epoch_session import EpochSession
-from seg_reporting import average_metrics, make_mask_preview, metric_names
+from core.checkpoint import atomic_torch_save
+from seg_reporting import average_metrics, make_mask_preview, metric_names, preview_mask
 from seg_data import grouped_case_split
 
 # =========== 01. Independent field images and instance annotations ===========
@@ -224,15 +226,17 @@ def _field_session(model,opt,rng,train,val,config,options,tag,monitor,names,prev
         save_every=options.get("checkpoint_every",1),keep=options.get("checkpoint_keep",1),extra=extra,
         verbose=options.get("verbose",True), csv_logger=options.get("csv_logger", True), experiment_name=tag, settings=options)
 
-def train_radial(train,val,device,epochs=5,seed=2026,*,options=None,lr=.001,rays=16,model_kwargs=None,ray_weight=.1):
-    seed_all(seed)
+def train_radial(train,val,device,epochs=5,seed=2026,*,options=None,lr=.001,rays=16,model_kwargs=None,ray_weight=.1,
+                 model=None, optimizer=None):
+    if model is None:
+        seed_all(seed)
     rng=np.random.default_rng(seed)
     if not np.isfinite(ray_weight) or ray_weight < 0:
         raise ValueError("ray_weight must be finite and nonnegative.")
-    model=RadialNet(rays=rays, model_kwargs=model_kwargs).to(device)
+    model=RadialNet(rays=rays, model_kwargs=model_kwargs).to(device) if model is None else model.to(device)
     options=dict(options or {})
     opt=make_optimizer(model,{"lr":lr,"optimizer":options.get("optimizer","adamw"),
-                              "optimizer_kwargs":options.get("optimizer_kwargs",{})})
+                              "optimizer_kwargs":options.get("optimizer_kwargs",{})}) if optimizer is None else optimizer
     names=list(dict.fromkeys(["object_f1",*options.get("instance_metrics",("panoptic_quality",))]))
     session=_field_session(model,opt,rng,train,val,{"seed":seed,"rays":rays,"lr":lr,"model":model_kwargs or {}, "ray_weight":ray_weight,
         "optimizer":options.get("optimizer","adamw"),"optimizer_kwargs":options.get("optimizer_kwargs",{})},
@@ -267,8 +271,10 @@ def train_radial(train,val,device,epochs=5,seed=2026,*,options=None,lr=.001,rays
             **{"train_"+k:v for k,v in tr.items()},**{"val_"+k:v for k,v in va.items()},
             "validation_object_f1":va["object_f1"]},epochs)
         if session.stop_training: break
-    session.finish()
-    return model,pd.DataFrame(session.history)
+    selected_epoch = session.finish()
+    history = pd.DataFrame(session.history)
+    history.attrs["selected_epoch"] = selected_epoch
+    return model,history
 
 # ============ 03. Sparse labels and simulated annotation budgets =============
 def scribble_mask(labels,seed=2026):
@@ -331,14 +337,16 @@ def crop_boxes(boxes,sl):
     return complete,partial
 
 
-def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026,*,options=None,tag=None,lr=.001,model_kwargs=None):
+def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026,*,options=None,tag=None,lr=.001,model_kwargs=None,
+             model=None, optimizer=None):
     """Train-only oracle simulator; unlabelled masks never enter optimisation."""
-    seed_all(seed)
+    if model is None:
+        seed_all(seed)
     rng=np.random.default_rng(seed)
     options=dict(options or {})
-    model=UNet(**dict({"width":12},**(model_kwargs or {}))).to(device)
+    model=UNet(**dict({"width":12},**(model_kwargs or {}))).to(device) if model is None else model.to(device)
     teacher=deepcopy(model).eval()
-    opt=make_optimizer(model,{"lr":lr,"optimizer":options.get("optimizer","adamw"),"optimizer_kwargs":options.get("optimizer_kwargs",{})})
+    opt=make_optimizer(model,{"lr":lr,"optimizer":options.get("optimizer","adamw"),"optimizer_kwargs":options.get("optimizer_kwargs",{})}) if optimizer is None else optimizer
     labelled=set(labelled)
     observed=[(i,x,y) for i,x,y in train if i in labelled]
     unlabelled=[x for i,x,_ in train if i not in labelled]
@@ -419,8 +427,10 @@ def fit_weak(train,val,labelled,mode,device,epochs=4,steps=32,seed=2026,*,option
             "pseudo_foreground_fraction":pseudo_foreground/pseudo_total if pseudo_total else np.nan,
             "pseudo_background_fraction":pseudo_background/pseudo_total if pseudo_total else np.nan},epochs)
         if session.stop_training: break
-    session.finish()
-    return model,pd.DataFrame(session.history),annotations
+    selected_epoch = session.finish()
+    history = pd.DataFrame(session.history)
+    history.attrs["selected_epoch"] = selected_epoch
+    return model,history,annotations
 
 def entropy_selection(model,train,initial,budget,device):
     """Image-level uncertainty acquisition over the unlabelled training pool."""
@@ -469,14 +479,110 @@ def evaluate_instance_fields(fields, predictions, method, source, threshold=.5):
     return case_rows, object_rows
 
 
-def evaluate_weak_fields(fields, model, device, condition, source, threshold=.5):
+def evaluate_weak_fields(fields, model, device, condition, source, threshold=.5,
+                         *, preview_count=0, preview_figsize=(12, 3.5)):
     """Score a fixed weak-supervision model on the requested image fields."""
+    rows = []
+    model.eval()
+    with torch.no_grad():
+        return _evaluate_weak_fields(fields, model, device, condition, source, threshold,
+                                     preview_count, preview_figsize)
+
+
+def _evaluate_weak_fields(fields, model, device, condition, source, threshold,
+                          preview_count, preview_figsize):
     rows = []
     for field_id, image, reference in fields:
         logits = native_logits(model, image, device)
         target = torch.from_numpy((reference > 0)[None, None]).float()
-        prediction = logits[0].sigmoid().numpy() >= threshold
+        probability = logits[0].sigmoid().numpy()
+        prediction = probability >= threshold
+        if len(rows) < preview_count:
+            preview_mask(image, reference > 0, probability, threshold,
+                         title=f"{condition} | {field_id}", figsize=preview_figsize)
         rows.append(dict(field_id=field_id, condition=condition, source=source,
                          loss=float(loss_value(logits[None], target)),
                          **binary_metrics(reference > 0, prediction)))
     return rows
+
+
+@torch.no_grad()
+def evaluate_radial_fields(fields, model, device, source, *, rays=16,
+                           preview_count=0, preview_figsize=(12, 3.5)):
+    """Score the fixed radial model on native fields and report objectness BCE.
+
+    BCE matches its Validation loss, not the joint sampled ray-regression
+    training objective. Instance matching uses IoU >= 0.5.
+    """
+    model.eval()
+    rows, objects = [], []
+    for field_id, image, reference in fields:
+        logits = native_logits(model, image, device, radial=True)
+        prediction = decode_radial(logits[0].sigmoid().numpy(), logits[1:].numpy())
+        obj, _ = radial_targets(reference, rays=rays)
+        identity = dict(field_id=field_id, method="radial_teaching", source=source)
+        rows.append(dict(identity, loss=float(F.binary_cross_entropy_with_logits(
+            logits[0], torch.from_numpy(obj).float())), **instance_metrics(reference, prediction, .5)))
+        objects.extend(dict(identity, **row) for row in instance_size_rows(reference, prediction, .5))
+        if len(rows) <= preview_count:
+            preview_mask(image, reference, prediction, title=f"Radial | {field_id}",
+                         instance=True, figsize=preview_figsize)
+    return rows, objects
+
+
+# ======================= 04. Selected field fits and evidence ======================
+def field_fit_path(folder, tag):
+    """Return the local selected-weight path; latest epoch state is separate."""
+    return Path(folder) / "selected" / f"{tag}.pt"
+
+
+def field_cohort_identity(manifest):
+    """Identify the actual field split, image groups and reference dimensions."""
+    return sha256(manifest.sort_values("field_id").to_csv(index=False).encode()).hexdigest()
+
+
+def save_field_fit(folder, tag, model, history, manifest, *, configuration,
+                   labelled_ids=None, annotation_count=None, annotation_unit=None,
+                   parent_fit_id=None):
+    """Save a selected model and its actual configuration, never raw images."""
+    path = field_fit_path(folder, tag)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    record = dict(tag=tag, configuration=configuration, cohort=field_cohort_identity(manifest),
+                  fit_id=uuid4().hex, selected_epoch=int(history.attrs["selected_epoch"]),
+                  labelled_ids=list(labelled_ids or []), annotation_count=annotation_count,
+                  annotation_unit=annotation_unit, parent_fit_id=parent_fit_id)
+    history.to_csv(path.with_suffix(".csv"), index=False)
+    atomic_torch_save({"record":record,
+                       "state_dict":{k:v.detach().cpu().clone() for k,v in model.state_dict().items()}},
+                      path)
+    return record
+
+
+def read_field_fit(folder, tag, manifest):
+    """Read a trusted local selected fit; reject a changed field cohort or parent."""
+    path = field_fit_path(folder, tag)
+    saved = torch.load(path, map_location="cpu", weights_only=True)
+    record = saved["record"]
+    if record["tag"] != tag or record["cohort"] != field_cohort_identity(manifest):
+        raise ValueError(f"Incompatible selected field fit: {tag}")
+    if tag == "active_dense":
+        parent = torch.load(field_fit_path(folder, "dense"), map_location="cpu",
+                            weights_only=True)["record"]
+        if parent["cohort"] != record["cohort"] or parent["fit_id"] != record["parent_fit_id"]:
+            raise ValueError("Active acquisition requires the current initial dense fit.")
+    history = pd.read_csv(path.with_suffix(".csv"))
+    if record["selected_epoch"] not in history.epoch.values:
+        raise ValueError("Selected epoch is absent from the stored field history.")
+    history.attrs["selected_epoch"] = record["selected_epoch"]
+    return saved, record, history
+
+
+def load_field_fit(folder, tag, manifest, device):
+    """Rebuild the original radial or semantic architecture from its selected weights."""
+    saved, record, history = read_field_fit(folder, tag, manifest)
+    config = record["configuration"]
+    with torch.random.fork_rng(devices=[]):
+        model = (RadialNet(rays=config["rays"], model_kwargs=config["model_kwargs"])
+                 if tag == "radial" else UNet(**config["model_kwargs"]))
+    model.load_state_dict(saved["state_dict"], strict=True)
+    return model.to(device).eval(), record, history

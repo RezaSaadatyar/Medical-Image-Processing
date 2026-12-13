@@ -21,7 +21,7 @@ from seg_losses import loss_value
 from core.epoch_session import EpochSession
 from core.checkpoint import array_identity, atomic_torch_save, checkpoint_digest
 from core.history import plot_history
-from seg_reporting import evaluate_epoch, make_mask_preview, metric_names, preview_mask
+from seg_reporting import evaluate_epoch, make_mask_preview, metric_names, preview_mask, inference_case_metrics
 
 # ================= 01. Controlled sampling and configuration =================
 def seed_all(seed):
@@ -143,7 +143,7 @@ def segmentation_options(callback_names, *, metrics=None, preview_count=1, previ
 
 
 def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, output_dir=None,
-                  development_cases=None, model_factory=make_model):
+                  development_cases=None, model_factory=make_model, model=None, optimizer=None):
     options = dict(options or {})
     names = metric_names(options.get("metrics"))
     training_options = {**options, **{k: spec[k] for k in (
@@ -159,13 +159,16 @@ def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, outp
         return loss_value(logits, target, kind, **kwargs)
     if device.type != "cuda":
         raise RuntimeError("Select a GPU runtime for neural segmentation training.")
-    seed_all(spec["seed"])
+    if model is None:
+        seed_all(spec["seed"])
     rng=np.random.default_rng(spec["seed"])
     if development_cases is None:
         development_cases = load_development_cases(root, manifest, protocol)
     training, validation = development_cases
-    model = model_factory(spec).to(device)
-    opt=make_optimizer(model,spec)
+    model = model_factory(spec).to(device) if model is None else model.to(device)
+    opt = make_optimizer(model,spec) if optimizer is None else optimizer
+    if {id(p) for group in opt.param_groups for p in group["params"]} != {id(p) for p in model.parameters()}:
+        raise ValueError("Optimizer parameters do not belong to this segmentation model.")
     precision=spec.get("precision","amp_fp16")
     if precision not in {"amp_fp16","fp32"}:
         raise ValueError(f"Unsupported training precision: {precision}")
@@ -175,6 +178,8 @@ def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, outp
         raise ValueError("max_grad_norm must be finite and positive.")
     scaler=torch.amp.GradScaler("cuda",enabled=amp)
     path=checkpoint_path(root,protocol,stage,spec["tag"])
+    if output_dir is not None:
+        candidate_record_path(output_dir, stage, spec["tag"]).unlink(missing_ok=True)
     callbacks=list(options.get("callbacks", ()))
     preview = make_mask_preview(
         validation, options, f"{stage:02d}_{spec['tag']}",
@@ -239,7 +244,8 @@ def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, outp
     history=session.history
     best_state=session.best.state
     # One prespecified threshold grid, Validation only; Test remains unseen.
-    probabilities=[predict_volume(model,x,spec,device) for _,x,_,_ in validation]
+    selected_logits=[predict_volume(model,x,spec,device,probability=False) for _,x,_,_ in validation]
+    probabilities=[torch.from_numpy(z).sigmoid().numpy() for z in selected_logits]
     candidates=[]
     for threshold in (.3,.4,.5,.6,.7):
         dice=[binary_metrics(y,p>=threshold,surface=False)["dice"] for (_,_,y,_),p in zip(validation,probabilities)]
@@ -248,17 +254,18 @@ def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, outp
     folder=cache_root(root,protocol["profile"])/"validation_masks"/f'{stage:02d}_{spec["tag"]}'
     folder.mkdir(parents=True,exist_ok=True)
     rows=[]
-    for (case,_,y,a),p in zip(validation,probabilities):
+    for (case,_,y,a),p,z in zip(validation,probabilities,selected_logits):
         mask=(p>=threshold).astype(np.uint8)
         np.savez_compressed(folder/f"{case}.npz",mask=mask,affine=a,case_id=case,
                             source=protocol["source"],threshold=threshold,axis_order="ZYX")
-        rows.append({"case_id":case,"model":spec["tag"],**binary_metrics(y,mask,spacing_zyx(a)),
+        rows.append({"case_id":case,"model":spec["tag"],"loss":inference_case_metrics(z,y,spacing_zyx(a),[],spec,objective)["loss"],
+                     **binary_metrics(y,mask,spacing_zyx(a)),
                      **native_mask_metrics(root,protocol,case,mask,a)})
     final=pd.DataFrame(rows)
     final["split"]="validation";final["source"]=protocol["source"]
     path=checkpoint_path(root,protocol,stage,spec["tag"])
     record=dict({k:v for k,v in spec.items() if k not in {"checkpoint_dir","resume_from"}},selection_monitor=session.best.monitor,selection_mode=session.best.mode,
-                loss_id=options.get("loss_id"),training_metrics=names,training_options={k:v for k,v in options.items() if k in {"early_stopping","reduce_lr","preview_every","resume_training","checkpoint_every","checkpoint_keep","verbose"}},stage=stage,threshold=threshold,selected_epoch=selected_epoch,
+                loss_id=options.get("loss_id"),training_metrics=names,callback_configuration=[{"type":type(c).__name__,"settings":c.configuration()} for c in session.callbacks],training_options={k:v for k,v in options.items() if k in {"early_stopping","reduce_lr","preview_every","resume_training","checkpoint_every","checkpoint_keep","verbose","display_every"}},stage=stage,threshold=threshold,selected_epoch=selected_epoch,
                 source=protocol["source"],grid=protocol["shape"],
                 case_assignments=manifest[["case_id","split"]].sort_values("case_id").to_dict("records"),
                 parameters=sum(p.numel() for p in model.parameters()),
@@ -287,7 +294,11 @@ def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, outp
         staged.replace(path)
     del model,opt
     if device.type=="cuda": torch.cuda.empty_cache()
-    return record,pd.DataFrame(history),final
+    history_table = pd.DataFrame(history)
+    history_table.attrs["selected_epoch"] = selected_epoch
+    if output_dir is not None:
+        save_candidate_result(output_dir, stage, spec["tag"], record, history_table, final)
+    return record,history_table,final
 
 def export_programme(results, tags, stage, output_dir):
     """Write the complete model comparison consumed by the held-out notebook."""
@@ -356,3 +367,93 @@ def load_candidate(root,manifest,protocol,record,device):
     model.eval()
     return model
 
+
+
+def candidate_record_path(output_dir, stage, tag):
+    """Local completion record for a single current candidate."""
+    return Path(output_dir) / f"{stage:02d}_{tag}_record.json"
+
+
+def save_candidate_result(output_dir, stage, tag, record, history, validation):
+    """Save one completed candidate; write its record only after both tables."""
+    prefix = f"{stage:02d}_{tag}"
+    output_dir = Path(output_dir)
+    history.to_csv(output_dir / f"{prefix}_training_history.csv", index=False)
+    validation.to_csv(output_dir / f"{prefix}_validation_metrics.csv", index=False)
+    path = candidate_record_path(output_dir, stage, tag)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(record, indent=2), encoding="utf-8")
+    temporary.replace(path)
+
+
+def compare_current_candidates(root, manifest, protocol, tags, stage, output_dir):
+    """Assemble compatible current candidate tables, not historical evidence."""
+    results = {}
+    expected = set(manifest.loc[manifest.split.eq("validation"), "case_id"])
+    output_dir = Path(output_dir)
+    for tag in tags:
+        prefix = f"{stage:02d}_{tag}"
+        path = candidate_record_path(output_dir, stage, tag)
+        if not path.is_file():
+            print(f"Awaiting current {tag} results.")
+            return None
+        record = json.loads(path.read_text(encoding="utf-8"))
+        if record["stage"] != stage or record["tag"] != tag:
+            raise ValueError("Candidate record identity differs.")
+        model = load_candidate(root, manifest, protocol, record, torch.device("cpu"))
+        del model
+        history = pd.read_csv(output_dir / f"{prefix}_training_history.csv")
+        validation = pd.read_csv(output_dir / f"{prefix}_validation_metrics.csv")
+        if (set(validation.case_id) != expected or validation.case_id.duplicated().any()
+                or not validation.model.eq(tag).all() or not validation.source.eq(protocol["source"]).all()
+                or not history.model.eq(tag).all() or record["selected_epoch"] not in history.epoch.values):
+            raise ValueError(f"Incompatible current development evidence: {tag}")
+        results[tag] = record, history, validation
+    return export_programme(results, tags, stage, output_dir)
+
+
+class SegmentationTrainer:
+    """Study adapter for case-sampled dense segmentation, not a second epoch engine.
+
+    The existing fit_candidate loop handles full-volume inference, case-mean
+    metrics and Validation-only threshold selection. EpochSession supplies
+    the shared callback and checkpoint lifecycle. The caller constructs the
+    seeded model and native optimiser explicitly; spec records their settings.
+    """
+
+    def __init__(self, model, optimizer, *, spec, device, callbacks, metrics):
+        self.model, self.optimizer = model, optimizer
+        self.spec, self.device = dict(spec), device
+        self.callbacks, self.metrics = list(callbacks), list(metrics)
+        self.record, self.validation = None, None
+
+    def fit(self, root, manifest, protocol, development_cases, *, stage, output_dir,
+            epochs, display_every=1, resume_training=False, checkpoint_every=1):
+        """Return complete history; restore the selected model and save its record."""
+        self.spec["epochs"] = epochs
+        self.record, history, self.validation = fit_candidate(
+            root, manifest, protocol, self.spec, self.device, stage,
+            model=self.model, optimizer=self.optimizer,
+            development_cases=development_cases, output_dir=output_dir,
+            options=dict(metrics=self.metrics, callbacks=self.callbacks,
+                         csv_logger=False, preview_every=0,
+                         display_every=display_every, resume_training=resume_training,
+                         checkpoint_every=checkpoint_every, checkpoint_keep=2),
+        )
+        return history
+
+    def evaluate(self):
+        """Return the complete selected-checkpoint Validation case table.
+
+        The full inference pass was already performed by fit_candidate when
+        choosing the Validation threshold and saving native-grid metrics.
+        """
+        if self.validation is None:
+            raise RuntimeError("Fit the candidate before evaluation.")
+        return self.validation.copy()
+
+    def predict(self, volume):
+        """Return foreground probabilities on a Z,Y,X input grid."""
+        if self.record is None:
+            raise RuntimeError("Fit the candidate before prediction.")
+        return predict_volume(self.model, volume, self.spec, self.device)

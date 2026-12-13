@@ -35,13 +35,27 @@ class EpochSession:
         self.global_step = 0
         self.steps_since_resume = 0
         monitor, mode = selection_options(settings or {}, monitor, mode, self.log_keys)
-        self.best = ModelCheckpoint(monitor, mode=mode, restore_best=restore_best)
-        self.callbacks = [self.best, *callbacks]
+        callbacks = list(callbacks)
+        selectors = [c for c in callbacks if isinstance(c, ModelCheckpoint)]
+        if len(selectors) > 1:
+            raise ValueError("Use one checkpoint selector per experiment.")
+        if selectors:
+            self.best = selectors[0]
+            if (self.best.monitor, self.best.mode, self.best.restore_best) != (monitor, mode, restore_best):
+                raise ValueError("Checkpoint callback differs from the task selection protocol.")
+            self.callbacks = [self.best, *[c for c in callbacks if c is not self.best]]
+        else:
+            self.best = ModelCheckpoint(monitor, mode=mode, restore_best=restore_best)
+            self.callbacks = [self.best, *callbacks]
+        self.display_every = int((settings or {}).get("display_every", 1))
+        if self.display_every < 1:
+            raise ValueError("display_every must be positive.")
+        self.report_epoch = True
         if early_stopping is not None:
             self.callbacks.append(EarlyStopping(**dict({"monitor":monitor,"mode":mode}, **early_stopping)))
         if reduce_lr is not None:
             self.callbacks.append(ReduceLROnPlateau(**dict({"monitor":monitor,"mode":mode}, **reduce_lr)))
-        if self.path and csv_logger:
+        if self.path and csv_logger and not any(isinstance(c, CSVLogger) for c in self.callbacks):
             self.callbacks.append(CSVLogger(self.path.with_suffix(".csv")))
         self.signature = experiment_signature({"experiment":configuration,
             "callbacks":[(type(c).__module__,type(c).__qualname__,c.configuration()) for c in self.callbacks]})
@@ -91,6 +105,8 @@ class EpochSession:
         if total < 1 or total < len(self.history):
             raise ValueError("Total epochs must be positive and at least the saved epoch.")
         import torch
+        self.first_epoch = len(self.history) + 1
+        self.target_epochs = total
 
         def count_step(optimizer, args, kwargs):
             self.steps_since_resume += 1
@@ -122,7 +138,9 @@ class EpochSession:
         else:
             logs.setdefault("optimizer_steps", self.global_step)
         self.history.append(logs)
-        if self.verbose:
+        self.report_epoch = (logs["epoch"] == self.first_epoch or logs["epoch"] == total
+                             or logs["epoch"] % self.display_every == 0)
+        if self.verbose and self.report_epoch:
             label = self.experiment_name or logs.get("model") or type(self.model).__name__
             values = " | ".join(
                 f"{key}: {value:.5g}" for key, value in logs.items()
