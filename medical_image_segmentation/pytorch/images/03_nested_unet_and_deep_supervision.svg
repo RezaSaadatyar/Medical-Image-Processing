@@ -1,1 +1,100 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1350" height="538" viewBox="0 0 1350 538" font-family="DejaVu Sans, Arial, sans-serif" role="img"><title>Nested U-Net and deep supervision</title><defs><marker id="a" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#303030"/></marker></defs><rect width="1350" height="538" fill="white"/><g stroke="#888" stroke-width="1.4" rx="5"><rect x="30" y="155" width="160" height="44" fill="#F8CCCC" rx="5"/><rect x="275" y="155" width="160" height="44" fill="#D9ECA8" rx="5"/><rect x="520" y="155" width="160" height="44" fill="#D9ECA8" rx="5"/><rect x="765" y="155" width="160" height="44" fill="#D9ECA8" rx="5"/><rect x="30" y="262" width="160" height="44" fill="#F8CCCC" rx="5"/><rect x="275" y="262" width="160" height="44" fill="#D9ECA8" rx="5"/><rect x="520" y="262" width="160" height="44" fill="#D9ECA8" rx="5"/><rect x="30" y="369" width="160" height="44" fill="#F8CCCC" rx="5"/><rect x="275" y="369" width="160" height="44" fill="#D9ECA8" rx="5"/><rect x="30" y="476" width="160" height="44" fill="#F8CCCC" rx="5"/><rect x="263" y="83" width="184" height="46" fill="#DEEEF1" rx="5"/><rect x="508" y="83" width="184" height="46" fill="#DEEEF1" rx="5"/><rect x="753" y="83" width="184" height="46" fill="#DEEEF1" rx="5"/><rect x="263" y="12" width="684" height="50" fill="#D7E9CD" rx="5"/><rect x="1005" y="77" width="325" height="58" fill="#F1F1F1" rx="5"/></g><g fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M110.0 199 V260" marker-end="url(#a)"/><path d="M110.0 306 V367" marker-end="url(#a)"/><path d="M110.0 413 V474" marker-end="url(#a)"/><path d="M190 284 H249 V167 H273" marker-end="url(#a)"/><path d="M190 188 H273" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)"/><path d="M435 284 H494 V167 H518" marker-end="url(#a)"/><path d="M435 188 H518" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)"/><path d="M156 199 V220 H575 V201" stroke="white" stroke-width="5"/><path d="M156 199 V220 H575 V201" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)"/><path d="M680 284 H739 V167 H763" marker-end="url(#a)"/><path d="M680 188 H763" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)"/><path d="M178 199 V235 H820 V201" stroke="white" stroke-width="5"/><path d="M178 199 V235 H820 V201" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)"/><path d="M423 199 V249 H846 V201" stroke="white" stroke-width="5"/><path d="M423 199 V249 H846 V201" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)"/><path d="M190 391 H231 V274 H273" marker-end="url(#a)"/><path d="M190 295 H273" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)"/><path d="M435 391 H476 V274 H518" marker-end="url(#a)"/><path d="M435 295 H518" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)"/><path d="M156 306 V329 H575 V308" stroke="white" stroke-width="5"/><path d="M156 306 V329 H575 V308" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)"/><path d="M190 498 H213 V381 H273" marker-end="url(#a)"/><path d="M190 402 H273" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)"/><path d="M355.0 155 V131" marker-end="url(#a)"/><path d="M355.0 83 V64" marker-end="url(#a)"/><path d="M600.0 155 V131" marker-end="url(#a)"/><path d="M600.0 83 V64" marker-end="url(#a)"/><path d="M845.0 155 V131" marker-end="url(#a)"/><path d="M845.0 83 V64" marker-end="url(#a)"/><path d="M937 106 H1003" marker-end="url(#a)"/><path d="M1005 240 H1075" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)"/><path d="M1005 285 H1075" marker-end="url(#a)"/></g><g fill="#222" text-anchor="middle"><text x="110.0" y="172.95" font-size="17">X(0, 0)</text><text x="110.0" y="192.95" font-size="17">w channels</text><text x="355.0" y="172.95" font-size="17">X(0, 1)</text><text x="355.0" y="192.95" font-size="17">w channels</text><text x="600.0" y="172.95" font-size="17">X(0, 2)</text><text x="600.0" y="192.95" font-size="17">w channels</text><text x="845.0" y="172.95" font-size="17">X(0, 3)</text><text x="845.0" y="192.95" font-size="17">w channels</text><text x="110.0" y="279.95" font-size="17">X(1, 0)</text><text x="110.0" y="299.95" font-size="17">2w channels</text><text x="355.0" y="279.95" font-size="17">X(1, 1)</text><text x="355.0" y="299.95" font-size="17">2w channels</text><text x="600.0" y="279.95" font-size="17">X(1, 2)</text><text x="600.0" y="299.95" font-size="17">2w channels</text><text x="110.0" y="386.95" font-size="17">X(2, 0)</text><text x="110.0" y="406.95" font-size="17">4w channels</text><text x="355.0" y="386.95" font-size="17">X(2, 1)</text><text x="355.0" y="406.95" font-size="17">4w channels</text><text x="110.0" y="493.95" font-size="17">X(3, 0)</text><text x="110.0" y="513.95" font-size="17">8w channels</text><text x="73.0" y="234.5" font-size="14">Pool</text><text x="73.0" y="341.5" font-size="14">Pool</text><text x="73.0" y="448.5" font-size="14">Pool</text><text x="355.0" y="102.1" font-size="16">Projection 1</text><text x="355.0" y="121.1" font-size="16">1 × 1 conv, logits</text><text x="600.0" y="102.1" font-size="16">Projection 2</text><text x="600.0" y="121.1" font-size="16">1 × 1 conv, logits</text><text x="845.0" y="102.1" font-size="16">Projection 3</text><text x="845.0" y="121.1" font-size="16">1 × 1 conv, logits</text><text x="605.0" y="32.95" font-size="17">Deep-supervision training</text><text x="605.0" y="52.95" font-size="17">Mean of the three segmentation losses</text><text x="1167.5" y="101.95" font-size="17">Inference / no deep supervision</text><text x="1167.5" y="121.95" font-size="17">Final projection logits</text><text x="1158" y="163" font-size="19" font-weight="700">Output projections</text><text x="1158" y="188" font-size="16">Map features to foreground logits</text><text x="1090" y="246" font-size="16" text-anchor="start">Dense same-level skip</text><text x="1090" y="291" font-size="16" text-anchor="start">Lower-level upsampling</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1350" height="538" viewBox="0 0 1350 538" font-family="DejaVu Sans, Arial, sans-serif" role="img">
+  <title>Nested U-Net and deep supervision</title>
+  <defs>
+    <marker id="a" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto">
+      <path d="M0 0 L9 4.5 L0 9 Z" fill="#303030" />
+    </marker>
+  </defs>
+  <rect width="1350" height="538" fill="white" />
+  <rect id="shared-frame" x="12" y="4" width="1326" height="528" fill="none" rx="5" stroke="#888" stroke-width="1.4" />
+  <g stroke="#888" stroke-width="1.4" rx="5">
+    <rect x="43" y="155" width="134" height="44" fill="#F8CCCC" rx="5" />
+    <rect x="288" y="155" width="134" height="44" fill="#D9ECA8" rx="5" />
+    <rect x="533" y="155" width="134" height="44" fill="#D9ECA8" rx="5" />
+    <rect x="778" y="155" width="134" height="44" fill="#D9ECA8" rx="5" />
+    <rect x="43" y="262" width="134" height="44" fill="#F8CCCC" rx="5" />
+    <rect x="288" y="262" width="134" height="44" fill="#D9ECA8" rx="5" />
+    <rect x="533" y="262" width="134" height="44" fill="#D9ECA8" rx="5" />
+    <rect x="43" y="369" width="134" height="44" fill="#F8CCCC" rx="5" />
+    <rect x="288" y="369" width="134" height="44" fill="#D9ECA8" rx="5" />
+    <rect x="43" y="476" width="134" height="44" fill="#F8CCCC" rx="5" />
+    <rect x="272" y="83" width="166" height="46" fill="#DEEEF1" rx="5" />
+    <rect x="517" y="83" width="166" height="46" fill="#DEEEF1" rx="5" />
+    <rect x="762" y="83" width="166" height="46" fill="#DEEEF1" rx="5" />
+    <rect x="340" y="12" width="530" height="50" fill="#D7E9CD" rx="5" />
+    <rect x="1020.5" y="77" width="294" height="58" fill="#F1F1F1" rx="5" />
+  </g>
+  <g fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M110.0 199 V260" marker-end="url(#a)" />
+    <path d="M110.0 306 V367" marker-end="url(#a)" />
+    <path d="M110.0 413 V474" marker-end="url(#a)" />
+    <path d="M177 284 H249 V167 H286" marker-end="url(#a)" />
+    <path d="M177 188 H286" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)" />
+    <path d="M422 284 H494 V167 H531" marker-end="url(#a)" />
+    <path d="M422 188 H531" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)" />
+    <path d="M156 199 V220 H575 V201" stroke="white" stroke-width="5" />
+    <path d="M156 199 V220 H575 V201" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)" />
+    <path d="M667 284 H739 V167 H776" marker-end="url(#a)" />
+    <path d="M667 188 H776" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)" />
+    <path d="M169 199 V235 H820 V201" stroke="white" stroke-width="5" />
+    <path d="M169 199 V235 H820 V201" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)" />
+    <path d="M414 199 V249 H846 V201" stroke="white" stroke-width="5" />
+    <path d="M414 199 V249 H846 V201" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)" />
+    <path d="M177 391 H231 V274 H286" marker-end="url(#a)" />
+    <path d="M177 295 H286" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)" />
+    <path d="M422 391 H476 V274 H531" marker-end="url(#a)" />
+    <path d="M422 295 H531" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)" />
+    <path d="M156 306 V329 H575 V308" stroke="white" stroke-width="5" />
+    <path d="M156 306 V329 H575 V308" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)" />
+    <path d="M177 498 H213 V381 H286" marker-end="url(#a)" />
+    <path d="M177 402 H286" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)" />
+    <path d="M355.0 155 V131" marker-end="url(#a)" />
+    <path d="M355.0 83 V64" marker-end="url(#a)" />
+    <path d="M600.0 155 V131" marker-end="url(#a)" />
+    <path d="M600.0 83 V64" marker-end="url(#a)" />
+    <path d="M845.0 155 V131" marker-end="url(#a)" />
+    <path d="M845.0 83 V64" marker-end="url(#a)" />
+    <path d="M928 106 H1018.5" marker-end="url(#a)" />
+    <path d="M1005 240 H1075" stroke-dasharray="5 4" stroke="#333333" marker-end="url(#a)" />
+    <path d="M1005 285 H1075" marker-end="url(#a)" />
+  </g>
+  <g fill="#222" text-anchor="middle">
+    <text x="110.0" y="172.95" font-size="17">X(0, 0)</text>
+    <text x="110.0" y="192.95" font-size="17">w channels</text>
+    <text x="355.0" y="172.95" font-size="17">X(0, 1)</text>
+    <text x="355.0" y="192.95" font-size="17">w channels</text>
+    <text x="600.0" y="172.95" font-size="17">X(0, 2)</text>
+    <text x="600.0" y="192.95" font-size="17">w channels</text>
+    <text x="845.0" y="172.95" font-size="17">X(0, 3)</text>
+    <text x="845.0" y="192.95" font-size="17">w channels</text>
+    <text x="110.0" y="279.95" font-size="17">X(1, 0)</text>
+    <text x="110.0" y="299.95" font-size="17">2w channels</text>
+    <text x="355.0" y="279.95" font-size="17">X(1, 1)</text>
+    <text x="355.0" y="299.95" font-size="17">2w channels</text>
+    <text x="600.0" y="279.95" font-size="17">X(1, 2)</text>
+    <text x="600.0" y="299.95" font-size="17">2w channels</text>
+    <text x="110.0" y="386.95" font-size="17">X(2, 0)</text>
+    <text x="110.0" y="406.95" font-size="17">4w channels</text>
+    <text x="355.0" y="386.95" font-size="17">X(2, 1)</text>
+    <text x="355.0" y="406.95" font-size="17">4w channels</text>
+    <text x="110.0" y="493.95" font-size="17">X(3, 0)</text>
+    <text x="110.0" y="513.95" font-size="17">8w channels</text>
+    <text x="73.0" y="234.5" font-size="14">Pool</text>
+    <text x="73.0" y="341.5" font-size="14">Pool</text>
+    <text x="73.0" y="448.5" font-size="14">Pool</text>
+    <text x="355.0" y="102.1" font-size="16">Projection 1</text>
+    <text x="355.0" y="121.1" font-size="16">1 × 1 conv, logits</text>
+    <text x="600.0" y="102.1" font-size="16">Projection 2</text>
+    <text x="600.0" y="121.1" font-size="16">1 × 1 conv, logits</text>
+    <text x="845.0" y="102.1" font-size="16">Projection 3</text>
+    <text x="845.0" y="121.1" font-size="16">1 × 1 conv, logits</text>
+    <text x="605.0" y="32.95" font-size="17">Deep-supervision training</text>
+    <text x="605.0" y="52.95" font-size="17">Mean of the three segmentation losses</text>
+    <text x="1167.5" y="101.95" font-size="17">Inference / no deep supervision</text>
+    <text x="1167.5" y="121.95" font-size="17">Final projection logits</text>
+    <text x="1158" y="163" font-size="19" font-weight="700">Output projections</text>
+    <text x="1158" y="188" font-size="16">Map features to foreground logits</text>
+    <text x="1090" y="246" font-size="16" text-anchor="start">Dense same-level skip</text>
+    <text x="1090" y="291" font-size="16" text-anchor="start">Lower-level upsampling</text>
+  </g>
+</svg>
