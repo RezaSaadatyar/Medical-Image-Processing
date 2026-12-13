@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="670" viewBox="0 0 1460 670" role="img" aria-labelledby="title description" font-family="DejaVu Sans, Arial, sans-serif">
+  <title id="title">Compact CNN and weighted cross-entropy</title>
+  <desc id="description">A 64 by 64 RGB patch passes through three convolutional stages, global average pooling and a nine-logit classifier. The standard and class-weighted experiments train independent copies using different cross-entropy objectives. Prediction transforms logits into class probabilities.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#333333"/>
+    </marker>
+  </defs>
+  <rect width="1460" height="670" fill="#FFFFFF"/>
+  <g id="cnn-architecture">
+    <rect x="20" y="16" width="650" height="638" rx="8" fill="none" stroke="#999999" stroke-width="1.4"/>
+    <text x="345" y="52" text-anchor="middle" font-size="24" font-weight="700" fill="#222222">Compact CNN · shared architecture</text>
+    <rect x="68" y="75" width="554" height="62" rx="6" fill="#F1F1F1" stroke="#868686" stroke-width="1.5"/>
+    <text x="345" y="102" text-anchor="middle" font-size="18" font-weight="700" fill="#222222">RGB histology patch</text>
+    <text x="345" y="124" text-anchor="middle" font-size="16" font-weight="400" fill="#222222">3 × 64 × 64 input tensor</text>
+    <path d="M 345 142 V 157" fill="none" stroke="#333333" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <rect x="68" y="163" width="554" height="62" rx="6" fill="#C3E5F5" stroke="#468CA6" stroke-width="1.5"/>
+    <text x="345" y="190" text-anchor="middle" font-size="18" font-weight="700" fill="#222222">Stage 1 · Conv + BatchNorm + ReLU</text>
+    <text x="345" y="212" text-anchor="middle" font-size="16" font-weight="400" fill="#222222">32 × 64 × 64; max-pool to 32 × 32 × 32</text>
+    <path d="M 345 230 V 245" fill="none" stroke="#333333" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <rect x="68" y="251" width="554" height="62" rx="6" fill="#C3E5F5" stroke="#468CA6" stroke-width="1.5"/>
+    <text x="345" y="278" text-anchor="middle" font-size="18" font-weight="700" fill="#222222">Stage 2 · Conv + BatchNorm + ReLU</text>
+    <text x="345" y="300" text-anchor="middle" font-size="16" font-weight="400" fill="#222222">64 × 32 × 32; max-pool to 64 × 16 × 16</text>
+    <path d="M 345 318 V 333" fill="none" stroke="#333333" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <rect x="68" y="339" width="554" height="62" rx="6" fill="#C3E5F5" stroke="#468CA6" stroke-width="1.5"/>
+    <text x="345" y="366" text-anchor="middle" font-size="18" font-weight="700" fill="#222222">Stage 3 · Conv + BatchNorm + ReLU</text>
+    <text x="345" y="388" text-anchor="middle" font-size="16" font-weight="400" fill="#222222">128 × 16 × 16; pooling disabled at this stage</text>
+    <path d="M 345 406 V 421" fill="none" stroke="#333333" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <rect x="68" y="427" width="554" height="62" rx="6" fill="#BCE7D7" stroke="#408C78" stroke-width="1.5"/>
+    <text x="345" y="454" text-anchor="middle" font-size="18" font-weight="700" fill="#222222">Global average pooling + flatten</text>
+    <text x="345" y="476" text-anchor="middle" font-size="16" font-weight="400" fill="#222222">128 × 1 × 1 becomes a 128-feature vector</text>
+    <path d="M 345 494 V 509" fill="none" stroke="#333333" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <rect x="68" y="515" width="554" height="62" rx="6" fill="#D9ECA8" stroke="#829E38" stroke-width="1.5"/>
+    <text x="345" y="542" text-anchor="middle" font-size="18" font-weight="700" fill="#222222">Dropout (p = 0.2) + linear classifier</text>
+    <text x="345" y="564" text-anchor="middle" font-size="16" font-weight="400" fill="#222222">128 input features; 9 output logits</text>
+    <text x="345" y="608" text-anchor="middle" font-size="16" font-weight="400" fill="#222222">Conv: 3 × 3, stride 1, padding 1</text>
+    <text x="345" y="631" text-anchor="middle" font-size="16" font-weight="400" fill="#222222">Max-pool: 2 × 2, stride 2 · Shapes per patch (C × H × W)</text>
+  </g>
+  <g id="training-and-prediction">
+    <rect x="690" y="16" width="750" height="638" rx="8" fill="none" stroke="#999999" stroke-width="1.4"/>
+    <text x="1065" y="52" text-anchor="middle" font-size="24" font-weight="700" fill="#222222">Training objectives and prediction</text>
+    <rect x="900" y="86" width="330" height="58" rx="6" fill="#DEEEF1" stroke="#5C8791" stroke-width="1.5"/>
+    <text x="1065" y="121" text-anchor="middle" font-size="18" font-weight="700" fill="#222222">Nine class logits per patch</text>
+    <path d="M 1065 150 V 174" fill="none" stroke="#333333" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M 823 174 H 1307" fill="none" stroke="#333333" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 823 174 V 214" fill="none" stroke="#333333" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M 1065 174 V 214" fill="none" stroke="#333333" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M 1307 174 V 214" fill="none" stroke="#333333" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <rect x="713" y="220" width="220" height="64" rx="6" fill="#D9ECA8" stroke="#829E38" stroke-width="1.5"/>
+    <text x="823" y="248" text-anchor="middle" font-size="18" font-weight="700" fill="#222222">CNN</text>
+    <text x="823" y="270" text-anchor="middle" font-size="16" font-weight="400" fill="#222222">Standard training</text>
+    <path d="M 823 289 V 323" fill="none" stroke="#333333" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <rect x="713" y="329" width="220" height="64" rx="6" fill="#D9ECA8" stroke="#829E38" stroke-width="1.5"/>
+    <text x="823" y="357" text-anchor="middle" font-size="18" font-weight="700" fill="#222222">Cross-entropy</text>
+    <text x="823" y="379" text-anchor="middle" font-size="16" font-weight="400" fill="#222222">Equal class weights</text>
+    <path d="M 823 398 V 434" fill="none" stroke="#333333" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <rect x="713" y="440" width="220" height="64" rx="6" fill="#D9ECA8" stroke="#829E38" stroke-width="1.5"/>
+    <text x="823" y="468" text-anchor="middle" font-size="18" font-weight="700" fill="#222222">AdamW update</text>
+    <text x="823" y="490" text-anchor="middle" font-size="16" font-weight="400" fill="#222222">Own fitted weights</text>
+    <rect x="955" y="220" width="220" height="64" rx="6" fill="#F8CCCC" stroke="#B95151" stroke-width="1.5"/>
+    <text x="1065" y="248" text-anchor="middle" font-size="18" font-weight="700" fill="#222222">Weighted CNN</text>
+    <text x="1065" y="270" text-anchor="middle" font-size="16" font-weight="400" fill="#222222">Class-weighted training</text>
+    <path d="M 1065 289 V 323" fill="none" stroke="#333333" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <rect x="955" y="329" width="220" height="64" rx="6" fill="#F8CCCC" stroke="#B95151" stroke-width="1.5"/>
+    <text x="1065" y="357" text-anchor="middle" font-size="18" font-weight="700" fill="#222222">Cross-entropy</text>
+    <text x="1065" y="379" text-anchor="middle" font-size="16" font-weight="400" fill="#222222">Weight by target class</text>
+    <path d="M 1065 398 V 434" fill="none" stroke="#333333" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <rect x="955" y="440" width="220" height="64" rx="6" fill="#F8CCCC" stroke="#B95151" stroke-width="1.5"/>
+    <text x="1065" y="468" text-anchor="middle" font-size="18" font-weight="700" fill="#222222">AdamW update</text>
+    <text x="1065" y="490" text-anchor="middle" font-size="16" font-weight="400" fill="#222222">Own fitted weights</text>
+    <rect x="1197" y="220" width="220" height="64" rx="6" fill="#BCE7D7" stroke="#408C78" stroke-width="1.5"/>
+    <text x="1307" y="248" text-anchor="middle" font-size="18" font-weight="700" fill="#222222">Prediction</text>
+    <text x="1307" y="270" text-anchor="middle" font-size="16" font-weight="400" fill="#222222">Either fitted CNN</text>
+    <path d="M 1307 289 V 323" fill="none" stroke="#333333" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <rect x="1197" y="329" width="220" height="64" rx="6" fill="#BCE7D7" stroke="#408C78" stroke-width="1.5"/>
+    <text x="1307" y="357" text-anchor="middle" font-size="18" font-weight="700" fill="#222222">Softmax</text>
+    <text x="1307" y="379" text-anchor="middle" font-size="16" font-weight="400" fill="#222222">Nine probabilities</text>
+    <path d="M 1307 398 V 434" fill="none" stroke="#333333" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <rect x="1197" y="440" width="220" height="64" rx="6" fill="#BCE7D7" stroke="#408C78" stroke-width="1.5"/>
+    <text x="1307" y="468" text-anchor="middle" font-size="18" font-weight="700" fill="#222222">Argmax</text>
+    <text x="1307" y="490" text-anchor="middle" font-size="16" font-weight="400" fill="#222222">One tissue class</text>
+    <text x="1065" y="564" text-anchor="middle" font-size="18" font-weight="700" fill="#222222">Class weights: N / (9 × nₖ)</text>
+    <text x="1065" y="591" text-anchor="middle" font-size="16" font-weight="400" fill="#222222">N is the number of Training patches; nₖ is the Training count for class k.</text>
+    <text x="1065" y="623" text-anchor="middle" font-size="16" font-weight="400" fill="#222222">Both training runs use the same architecture, split and optimisation budget.</text>
+  </g>
+</svg>
