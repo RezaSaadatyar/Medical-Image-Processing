@@ -68,10 +68,12 @@ def build_detr(cache, model_kwargs=None):
     hf_cache = cache / "weights" / "huggingface"
     processor = DetrImageProcessor.from_pretrained(
         DETR_ID, revision=revision, cache_dir=hf_cache, do_resize=False)
+    # The full DETR checkpoint already contains the ResNet backbone weights.
+    settings = {"use_pretrained_backbone": False, **(model_kwargs or {})}
     model = DetrForObjectDetection.from_pretrained(
         DETR_ID, revision=revision, cache_dir=hf_cache, num_labels=1,
         id2label={0: "polyp"}, label2id={"polyp": 0},
-        ignore_mismatched_sizes=True, use_safetensors=True, **(model_kwargs or {}))
+        ignore_mismatched_sizes=True, use_safetensors=True, **settings)
     # Save the exact configuration and preprocessing for offline restoration.
     config_dir = cache / "checkpoints" / "detr_configuration"
     config_dir.mkdir(parents=True, exist_ok=True)
