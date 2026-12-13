@@ -2,7 +2,6 @@
 """Compact VoxelMorph-inspired CNN and attention-assisted dense registration."""
 
 from time import perf_counter
-from math import gcd
 
 import numpy as np
 import pandas as pd
@@ -19,23 +18,10 @@ from registration_reporting import metric_names, registration_metrics, average_m
 from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save
-from core.training_config import training_identity_options
-
-# =================== 01. Differentiable Pullback Sampling ====================
-def torch_warp(moving, field, padding_mode="zeros"):
-    """Inputs [B,1,D,H,W] and [B,3,D,H,W]; offsets in z,y,x voxels."""
-    if moving.ndim != 5 or field.ndim != 5 or field.shape[1] != 3 or moving.shape[0] != field.shape[0] or moving.shape[2:] != field.shape[2:] or min(moving.shape[2:]) < 2:
-        raise ValueError("Expected compatible B,C,D,H,W and B,3,D,H,W tensors.")
-    d,h,w = moving.shape[2:]
-    z,y,x = torch.meshgrid(
-        torch.arange(d, device=moving.device, dtype=moving.dtype),
-        torch.arange(h, device=moving.device, dtype=moving.dtype),
-        torch.arange(w, device=moving.device, dtype=moving.dtype), indexing="ij")
-    grid = torch.stack((z,y,x),dim=0)[None] + field
-    grid = torch.stack((2*grid[:,2]/(w-1)-1, 2*grid[:,1]/(h-1)-1,
-                        2*grid[:,0]/(d-1)-1),dim=-1)
-    return F.grid_sample(moving,grid,mode="bilinear",padding_mode=padding_mode,
-                         align_corners=True)
+from core.training_config import (make_optimizer, preview_examples, preview_path,
+                                  retain_epoch_previews, training_identity_options)
+from python_modules.models.registration import (DenseRegistration, conv_block, torch_warp,
+                                               compose_fields_torch, integrate_velocity_torch)
 
 def similarity_loss(fixed, warped, kind="ncc"):
     if kind=="mse":return F.mse_loss(fixed,warped)
@@ -54,77 +40,6 @@ def smoothness(field, spacing_xyz):
     terms = [torch.diff(physical,dim=axis+2).square().mean()/spacing[axis].square()
              for axis in range(3)]
     return sum(terms)/3
-
-# ================== 02. Compact Shared Encoder and Decoder ===================
-def conv_block(cin,cout,normalization="group",dropout=0.,activation_slope=.2):
-    def norm():
-        if normalization=="group":return nn.GroupNorm(gcd(4,cout),cout)
-        if normalization=="batch":return nn.BatchNorm3d(cout)
-        if normalization=="none":return nn.Identity()
-        raise ValueError("Unknown normalization.")
-    if not 0<=dropout<1:raise ValueError("Invalid dropout.")
-    layers=[nn.Conv3d(cin,cout,3,padding=1),norm(),nn.LeakyReLU(activation_slope),
-            nn.Conv3d(cout,cout,3,padding=1),norm(),nn.LeakyReLU(activation_slope)]
-    if dropout:layers.append(nn.Dropout3d(dropout))
-    return nn.Sequential(*layers)
-
-class DenseRegistration(nn.Module):
-    """Configurable 3D encoder/decoder with optional global attention or SVF."""
-    def __init__(self, attention=False, stationary_velocity=False, channels=(8,16,32),
-                 normalization="group", dropout=0., activation_slope=.2,
-                 attention_heads=4, attention_layers=2, attention_dropout=0.,
-                 token_grid=4,max_displacement=MAX_DISPLACEMENT,integration_steps=INTEGRATION_STEPS):
-        super().__init__()
-        channels=list(channels)
-        if len(channels)<2 or min(channels)<1 or max_displacement<=0 or integration_steps<0 or token_grid<1:
-            raise ValueError("Invalid registration architecture.")
-        self.attention,self.stationary_velocity=attention,stationary_velocity
-        self.max_displacement,self.integration_steps=max_displacement,integration_steps
-        self.token_grid=token_grid
-        self.enc=nn.ModuleList([conv_block(a,b,normalization,dropout,activation_slope)
-                               for a,b in zip([2]+channels[:-1],channels)])
-        self.pool=nn.AvgPool3d(2)
-        width=channels[-1]
-        if attention:
-            self.position=nn.Parameter(torch.zeros(1,token_grid**3,width))
-            layer=nn.TransformerEncoderLayer(d_model=width,nhead=attention_heads,dim_feedforward=2*width,
-                dropout=attention_dropout,batch_first=True,norm_first=True)
-            self.transformer=nn.TransformerEncoder(layer,num_layers=attention_layers)
-        self.dec=nn.ModuleList([conv_block(a+b,b,normalization,dropout,activation_slope)
-                              for a,b in zip(channels[:0:-1],channels[-2::-1])])
-        self.flow=nn.Conv3d(channels[0],3,3,padding=1)
-        nn.init.zeros_(self.flow.weight);nn.init.zeros_(self.flow.bias)
-
-    def predict_parameters(self,fixed,moving):
-        x=torch.cat((fixed,moving),dim=1);levels=[]
-        for i,block in enumerate(self.enc):
-            x=block(x if i==0 else self.pool(x));levels.append(x)
-        if self.attention:
-            g=self.token_grid
-            pooled=F.adaptive_avg_pool3d(x,(g,g,g))
-            tokens=self.transformer(pooled.flatten(2).transpose(1,2)+self.position)
-            tokens=tokens.transpose(1,2).reshape(pooled.shape)
-            x=x+F.interpolate(tokens,size=x.shape[2:],mode="trilinear",align_corners=True)
-        for block,skip in zip(self.dec,levels[-2::-1]):
-            x=F.interpolate(x,size=skip.shape[2:],mode="trilinear",align_corners=True)
-            x=block(torch.cat((x,skip),dim=1))
-        return self.max_displacement*torch.tanh(self.flow(x))
-
-    def forward(self,fixed,moving):
-        raw=self.predict_parameters(fixed,moving)
-        return integrate_velocity_torch(raw,self.integration_steps) if self.stationary_velocity else raw
-
-
-def compose_fields_torch(outer, inner):
-    return inner + torch_warp(outer, inner, padding_mode="border")
-
-
-def integrate_velocity_torch(velocity, steps=INTEGRATION_STEPS):
-    field = velocity / (2 ** steps)
-    for _ in range(steps):
-        field = compose_fields_torch(field, field)
-    return field
-
 
 def inverse_loss(forward, backward, spacing_xyz):
     grid = torch.stack(torch.meshgrid(*[
@@ -164,8 +79,9 @@ def soft_dice_loss(fixed_mask, moving_mask, field):
 def build_model(name, **kwargs):
     if name not in ("cnn_dense","attention_dense","cnn_svf"):
         raise ValueError(name)
+    settings = {"max_displacement": MAX_DISPLACEMENT, "integration_steps": INTEGRATION_STEPS, **kwargs}
     return DenseRegistration(attention=name=="attention_dense",
-                             stationary_velocity=name=="cnn_svf",**kwargs)
+                             stationary_velocity=name=="cnn_svf", **settings)
 
 
 def inspect_model(name, **kwargs):
@@ -211,50 +127,63 @@ def registration_objective(model, case, device, cfg):
     loss=sim+cfg.get("smooth_weight",SMOOTH_WEIGHT)*reg+cfg.get("inverse_weight",INVERSE_WEIGHT)*inv
     return loss,sim,reg,inv,field
 
-def fit_model(name,cache,train_rows,val_rows,device,*,options=None,output_dir=None,
-              model_factory=build_model):
+def fit_model(name, cache, train_rows, val_rows, device, *, options=None, output_dir=None,
+              model_factory=build_model, model=None, optimizer=None):
+    """Fit one model on Training pairs and restore the Validation-selected weights."""
     cfg=dict(options or {})
     if not train_rows or not val_rows or any(r["split"]!="train" for r in train_rows) or any(r["split"]!="val" for r in val_rows):
         raise ValueError("Expected distinct Train and Validation partitions.")
-    seed=cfg.get("seed",17);seed_everything(seed)
+    seed = cfg.get("seed", 17)
     names=metric_names(cfg.get("metrics"))
-    model=model_factory(name,**cfg.get("model_kwargs",{})).to(device)
-    from core.training_config import make_optimizer
-    opt=make_optimizer(
-        model.parameters(), name=cfg.get("optimizer","adamw"), lr=cfg.get("lr",LR),
-        weight_decay=cfg.get("weight_decay",1e-4), kwargs=cfg.get("optimizer_kwargs"),
+    if model is None:
+        seed_everything(seed)
+        model = model_factory(name, **cfg.get("model_kwargs", {})).to(device)
+    model_settings = getattr(model, "configuration", cfg.get("model_kwargs", {}))
+    opt = optimizer if optimizer is not None else make_optimizer(
+        model.parameters(), name=cfg.get("optimizer", "adamw"), lr=cfg.get("lr", LR),
+        weight_decay=cfg.get("weight_decay", 1e-4), kwargs=cfg.get("optimizer_kwargs"),
     )
+    parameter_names = {id(parameter): key for key, parameter in model.named_parameters()}
+    optimizer_configuration = {
+        "type": type(opt).__qualname__,
+        "groups": [{**group, "params": [parameter_names[id(p)] for p in group["params"]]}
+                   for group in opt.param_groups],
+    }
     rng=np.random.default_rng(seed)
     checkpoint=cache/"checkpoints_v9"/f"{name}.pt"
     epochs=cfg.get("epochs",EPOCHS)
     amp=bool(cfg.get("mixed_precision",False) and torch.device(device).type=="cuda")
     scaler=torch.amp.GradScaler("cuda",enabled=amp)
     callbacks=list(cfg.get("callbacks",[]))
-    from core.training_config import preview_examples, preview_path
-    indices, figure_dir = preview_examples(len(val_rows), cfg, output_dir)
+    preview_cfg = {**cfg, "preview_dir": cfg.get("preview_dir") or cache / "spatial_v9"}
+    indices, figure_dir = preview_examples(len(val_rows), preview_cfg, output_dir)
+    preview_stem = f"04_{name}"
+    displayed_epochs = []
     if indices:
         samples = [(index, load_case(cache, val_rows[index])) for index in indices]
 
         def preview(candidate, epoch):
             for index, sample in samples:
-                path = preview_path(figure_dir, f"04_{name}", epoch,
+                path = preview_path(figure_dir, preview_stem, epoch,
                                     index=index if len(indices) > 1 else None)
                 preview_registration(sample, predict_field(candidate, sample, device),
                                      title=f"{name} | Validation | epoch {epoch}", path=path,
                                      figsize=cfg.get("preview_figsize", (14, 7)))
+            displayed_epochs.append(epoch)
 
         endpoints = cfg.get("preview_endpoints", False)
         callbacks.append(PredictionVisualizer(
             preview, cfg.get("preview_every", 1), last_epoch=epochs if endpoints else None,
-            after_epoch_callbacks=endpoints,
+            after_epoch_callbacks=endpoints, epochs=cfg.get("preview_epochs"),
         ))
     keys=["loss","similarity_loss","smoothness","inverse_mm2"]
     fingerprint=[(r,file_fingerprint(cache/"prepared"/r["file"])) for r in [*train_rows,*val_rows]]
     identity={"model":name,"protocol":protocol(),"cases":fingerprint,"metrics":names,
+        "architecture": model_settings, "optimizer": optimizer_configuration,
         "torch":str(torch.__version__),"device":str(device),
-        "options":training_identity_options(
-            cfg, exclude=("preview_endpoints", "preview_figsize", "preview_count")
-            if cfg.get("preview_endpoints") else ())}
+        "options": training_identity_options(
+            cfg, exclude=("preview_every", "preview_endpoints", "preview_epochs", "preview_seed",
+                          "preview_figsize", "preview_count", "display_every"))}
     session=EpochSession(model,opt,rng,checkpoint.with_suffix(".latest.pt"),identity,
         monitor="val_dice",log_keys={p+k for p in ("train_","val_") for k in keys+names},
         resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
@@ -293,12 +222,17 @@ def fit_model(name,cache,train_rows,val_rows,device,*,options=None,output_dir=No
         if session.stop_training:break
     selected=session.finish()
     atomic_torch_save({"model":name,"protocol":protocol(),"epoch":selected,
-        "model_kwargs":cfg.get("model_kwargs",{}),
+        "model_kwargs": model_settings,
         "objective_settings": {key: cfg[key] for key in (
             "similarity", "smooth_weight", "inverse_weight", "mixed_precision",
         ) if key in cfg},
         "state_dict":session.best.state},checkpoint)
-    return pd.DataFrame(session.history)
+    if not cfg.get("resume_training") or session.first_epoch <= len(session.history):
+        retain_epoch_previews(figure_dir, preview_stem, displayed_epochs,
+                              indices=indices if len(indices) > 1 else (None,), output_dir=output_dir)
+    history = pd.DataFrame(session.history)
+    history.attrs["selected_epoch"] = selected
+    return history
 
 def restore_model(name,cache,device):
     path = cache/"checkpoints_v9"/f"{name}.pt"

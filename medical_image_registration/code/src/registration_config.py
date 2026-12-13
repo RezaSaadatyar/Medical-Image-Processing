@@ -25,8 +25,10 @@ MAX_DISPLACEMENT = 12.0
 def classical_settings():
     """Return a fresh copy of the shared four-stage optimizer settings."""
     return {
-        "rigid": dict(iterations=100, learning_rate=1., shrink=[4, 2, 1], sigma=[2, 1, 0]),
-        "affine": dict(iterations=100, learning_rate=1., shrink=[4, 2, 1], sigma=[2, 1, 0]),
+        "rigid": dict(iterations=100, learning_rate=1., shrink=[4, 2, 1], sigma=[2, 1, 0],
+                      max_step_voxels=1.0),
+        "affine": dict(iterations=100, learning_rate=1., shrink=[4, 2, 1], sigma=[2, 1, 0],
+                       max_step_voxels=1.0),
         "bspline": dict(iterations=60, mesh=[4, 4, 4], shrink=[2, 1], sigma=[1, 0]),
         "demons": dict(iterations=60, sigma=1.5),
     }

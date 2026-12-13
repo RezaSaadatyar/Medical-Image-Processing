@@ -5,8 +5,9 @@ import numpy as np
 import pandas as pd
 from scipy.ndimage import gaussian_filter
 import json
+from uuid import uuid4
 from core.checkpoint import experiment_signature
-from registration_reporting import file_fingerprint, preview_registration, registration_metrics
+from registration_reporting import file_fingerprint, metric_names, preview_registration, registration_metrics
 
 from registration_config import MODELS, SOURCE_URL
 from registration_data import load_case
@@ -46,6 +47,19 @@ def _spatial_path(cache, stage, row, name):
     return cache / "spatial_v9" / f"{stage}_{row['split']}_{row['case_id']}_{name}.npz"
 
 
+def _candidate_path(output_dir, stage, split, name):
+    return output_dir / f"{stage}_{split}_{name}_cases.csv"
+
+
+def _save_case_table(path, table):
+    temporary = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
+    try:
+        table.to_csv(temporary, index=False)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def _check_spatial_metadata(archive, path, signature):
     metadata = json.loads(str(archive["metadata_json"]))
     if metadata.get("signature") != signature:
@@ -65,8 +79,12 @@ def load_spatial(cache, stage, row, name, *, settings=None, arrays=("field_zyx",
 def evaluate_candidate(name,cache,rows,device=None,condition="clean",stage=None,*,settings=None,
                        resume=False,metrics=None,output_dir=None,trace=False,
                        preview_figsize=(14, 7),show_preview=True):
-    if name not in MODELS:
-        raise ValueError(name)
+    if name not in MODELS or not rows:
+        raise ValueError("Expected an existing registration method and at least one case.")
+    split = rows[0]["split"]
+    if any(row["split"] != split for row in rows):
+        raise ValueError("Evaluate one declared split at a time.")
+    names = metric_names(metrics)
     weights_digest = _weights_digest(name, cache)
     trace_requested = trace and name in MODELS[1:5]
     if name in MODELS[5:]:
@@ -110,9 +128,12 @@ def evaluate_candidate(name,cache,rows,device=None,condition="clean",stage=None,
                     signature=signature,elapsed=elapsed,trace=local_trace,trace_recorded=trace_requested)
         if values is None:values=evaluate_field(case,field)
         # Keep the full scientific evidence; configured metrics control reporting.
-        selected=registration_metrics(case,field,metrics)
+        selected = {key: values[key] for key in names if key in values}
+        missing = [key for key in names if key not in values]
+        if missing:
+            selected.update(registration_metrics(case, field, missing))
         evaluation_objective = {}
-        if stage == "06" and name in MODELS[5:] and model.objective_settings is not None:
+        if stage in ("04", "06") and name in MODELS[5:] and model.objective_settings is not None:
             with torch.inference_mode():
                 loss, similarity, smooth, inverse, _ = registration_objective(
                     model, case, device, model.objective_settings,
@@ -120,16 +141,22 @@ def evaluate_candidate(name,cache,rows,device=None,condition="clean",stage=None,
             evaluation_objective = dict(loss=float(loss), similarity_loss=float(similarity),
                                         smoothness=float(smooth), inverse_mm2=float(inverse))
         records.append({"model":name,"case_id":row["case_id"],"split":row["split"],
-                        "condition":condition,"registration_seconds":elapsed,**values,**selected,**evaluation_objective})
+                        "condition":condition,"registration_seconds":elapsed,**values,**selected,
+                        **evaluation_objective, "field_signature": signature})
         print(f"{name} | case {index+1}/{len(rows)} ({row['case_id']}) | "+
               " | ".join(f"{k}: {v:.5g}" for k,v in selected.items()),flush=True)
         if index==0 and output_dir is not None and stage is not None:
+            figure = f"{stage}_{row['split']}_{name}_prediction.png"
             preview_registration(case,field,title=f"{name} | {row['split']} | case {row['case_id']}",
-                path=output_dir/f"{stage}_{row['split']}_{name}_prediction.png",
+                path=cache/"spatial_v9"/figure,
                 figsize=preview_figsize,show=show_preview)
+            (output_dir / figure).unlink(missing_ok=True)
     if traces and output_dir is not None and stage is not None:
         pd.DataFrame(traces).to_csv(output_dir/f"{stage}_{name}_iteration_trace.csv",index=False)
-    return pd.DataFrame(records)
+    table = pd.DataFrame(records)
+    if stage is not None and output_dir is not None and condition == "clean":
+        _save_case_table(_candidate_path(output_dir, stage, split, name), table)
+    return table.drop(columns="field_signature")
 
 
 def reconcile(table,rows,models):
@@ -150,6 +177,24 @@ def collect_candidate_results(results, rows, models):
     if missing:
         raise ValueError("Run these registration cells before comparing: " + ", ".join(missing))
     return reconcile(pd.concat([results[name] for name in models], ignore_index=True), rows, models)
+
+
+def load_candidate_results(cache, output_dir, stage, rows, models, *, settings=None):
+    """Combine completed candidate tables with matching inputs and fitted weights."""
+    results = {}
+    split = rows[0]["split"]
+    for name in models:
+        path = _candidate_path(output_dir, stage, split, name)
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing {path.name}. Run the {name} cell in Notebook {stage}.")
+        table = reconcile(pd.read_csv(path, dtype={"field_signature": str}), rows, (name,))
+        weights = _weights_digest(name, cache)
+        signatures = {row["case_id"]: _field_signature(name, cache, row, "clean", settings, weights)
+                      for row in rows}
+        if not table["field_signature"].eq(table["case_id"].map(signatures)).all():
+            raise ValueError(f"Stale case results in {path.name}. Rerun its method cell.")
+        results[name] = table.drop(columns="field_signature")
+    return results
 
 def summary(table):
     return table.groupby("model",sort=False).agg(

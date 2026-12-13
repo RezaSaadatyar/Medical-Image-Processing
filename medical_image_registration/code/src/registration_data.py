@@ -78,9 +78,27 @@ def extract_case(archive, cache, case, members):
 # =================== 02. Physical Geometry and Resampling ====================
 def same_geometry(a, b):
     return (a.GetSize() == b.GetSize()
-            and np.allclose(a.GetSpacing(), b.GetSpacing(), atol=1e-5)
-            and np.allclose(a.GetOrigin(), b.GetOrigin(), atol=1e-4)
-            and np.allclose(a.GetDirection(), b.GetDirection(), atol=1e-5))
+            and np.allclose(a.GetSpacing(), b.GetSpacing(), atol=1e-5, rtol=0)
+            and np.allclose(a.GetOrigin(), b.GetOrigin(), atol=1e-4, rtol=0)
+            and np.allclose(a.GetDirection(), b.GetDirection(), atol=1e-5, rtol=0))
+
+
+def mask_origin_offset(scan, mask):
+    """Confirm the scan and label represent the same native voxel lattice.
+
+    The released inspiration masks can have a subvoxel origin offset. A scan
+    voxel centre must still map to the same nearest mask index. Keep the
+    individual headers when sampling both into the prepared physical grid.
+    """
+    if (scan.GetDimension() != 3 or mask.GetDimension() != 3
+            or scan.GetSize() != mask.GetSize()
+            or not np.allclose(scan.GetSpacing(), mask.GetSpacing(), atol=1e-5, rtol=0)
+            or not np.allclose(scan.GetDirection(), mask.GetDirection(), atol=1e-5, rtol=0)):
+        raise ValueError("Scan and mask have different native dimensions, spacing or direction.")
+    offset = np.asarray(scan.TransformPhysicalPointToContinuousIndex(mask.GetOrigin()))
+    if not np.isfinite(offset).all() or np.any(np.abs(offset) >= .5):
+        raise ValueError("Mask origin shifts native voxel correspondence by at least half a voxel.")
+    return offset
 
 def reference_grid(fixed):
     """Retain the first/last voxel centre extent, origin and direction."""
@@ -110,9 +128,7 @@ def prepare_case(files):
              for phase in ("exp", "insp")}
     masks = {phase: sitk.ReadImage(str(files["lungmasks", phase]))
              for phase in ("exp", "insp")}
-    for phase in scans:
-        if not same_geometry(scans[phase], masks[phase]):
-            raise ValueError("Scan and mask physical geometry differ.")
+    offsets = {phase: mask_origin_offset(scans[phase], masks[phase]) for phase in scans}
     fixed = scans["exp"]
     # The challenge distributes affinely pre-aligned common grids. Do not
     # silently assume that differently oriented physical domains coincide.
@@ -133,6 +149,8 @@ def prepare_case(files):
     result.update(spacing_xyz=np.array(ref.GetSpacing()),
                   origin_xyz=np.array(ref.GetOrigin()),
                   direction=np.array(ref.GetDirection()),
+                  fixed_mask_origin_offset_xyz=offsets["exp"],
+                  moving_mask_origin_offset_xyz=offsets["insp"],
                   original_size_xyz=np.array(fixed.GetSize()),
                   original_spacing_xyz=np.array(fixed.GetSpacing()))
     return result
@@ -156,7 +174,10 @@ def prepare_source(cache, output_dir):
     rows = []
     for case, members in sorted(records.items()):
         files = extract_case(archive, cache, case, members)
-        result = prepare_case(files)
+        try:
+            result = prepare_case(files)
+        except ValueError as exc:
+            raise ValueError(f"Case {case}: {exc}") from exc
         filename = f"case_{case:03d}.npz"
         temp = cache / "prepared" / (filename + ".tmp")
         with temp.open("wb") as out:
@@ -166,6 +187,8 @@ def prepare_source(cache, output_dir):
                      "original_size_xyz": result["original_size_xyz"].tolist(),
                      "original_spacing_xyz": result["original_spacing_xyz"].tolist(),
                      "prepared_spacing_xyz": result["spacing_xyz"].tolist(),
+                     "fixed_mask_origin_offset_xyz_voxels": result["fixed_mask_origin_offset_xyz"].tolist(),
+                     "moving_mask_origin_offset_xyz_voxels": result["moving_mask_origin_offset_xyz"].tolist(),
                      "fixed_mask_voxels": int(result["fixed_mask"].sum()),
                      "moving_mask_voxels": int(result["moving_mask"].sum())})
     path = output_dir / "01_case_manifest.json"
