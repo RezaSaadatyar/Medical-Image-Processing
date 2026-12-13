@@ -4,10 +4,11 @@ import numpy as np
 from scipy.ndimage import gaussian_filter, zoom, median_filter
 from skimage.restoration import denoise_bilateral, denoise_nl_means, denoise_tv_chambolle
 import torch
+from models.reconstruction import (RestorationNet)
 from torch import nn
 from pathlib import Path
 from mip07_operators import wavelet_prox
-from mip07_training import fit_task, optimizer_for, metric_names, image_metrics, average, preview_image, norm
+from mip07_training import fit_task, optimizer_for, metric_names, image_metrics, average, preview_image
 
 
 # ================================ 01. Degrade ================================
@@ -56,33 +57,16 @@ def classical(z, shape, *, method=None, gaussian_sigma=1., median_size=3,
     return methods[method]()
 
 
-# ============================ 05. Restorationnet =============================
-class RestorationNet(nn.Module):
-    """Small residual encoder–decoder with a spatial skip, input N,1,H,W."""
-    def __init__(self,width=16,depth=2,normalization="none",dropout=0.):
-        super().__init__()
-        layers=[];cin=1
-        for _ in range(depth):
-            layers.append(nn.Conv2d(cin,width,3,padding=1))
-            if normalization!="none":layers.append(norm(width,2,normalization))
-            layers.append(nn.ReLU())
-            if dropout:layers.append(nn.Dropout2d(dropout))
-            cin=width
-        if depth<1:raise ValueError("depth must be positive.")
-        self.enc=nn.Sequential(*layers)
-        self.mid=nn.Sequential(nn.AvgPool2d(2),nn.Conv2d(width,2*width,3,padding=1),nn.ReLU(),nn.ConvTranspose2d(2*width,width,2,stride=2),nn.ReLU())
-        self.out=nn.Conv2d(2*width,1,3,padding=1)
-    def forward(self,x):
-        h=self.enc(x); return x+self.out(torch.cat([h,self.mid(h)],dim=1))
 
 
 # ============================= 06. Fit Regressor =============================
-def fit_regressor(model,train,val,epochs=5,batch=8,seed=2026,device="cpu",*,options=None,checkpoint=None,output_dir=None,tag="restoration"):
+def fit_regressor(model,train,val,epochs=5,batch=8,seed=2026,device="cpu",*,options=None,checkpoint=None,output_dir=None,tag="restoration", optimizer=None, criterion=None):
     cfg=dict(options or {});model.to(device)
     cfg.setdefault("batch", batch)
-    opt=optimizer_for(model.parameters(),cfg)
+    opt=optimizer if optimizer is not None else optimizer_for(model.parameters(),cfg)
     names=metric_names(cfg,("rmse","nmse","psnr","ssim","gradient_rmse"),"rmse")
-    criterion={"mse":nn.MSELoss(),"mae":nn.L1Loss(),"smooth_l1":nn.SmoothL1Loss(beta=cfg.get("beta",1.))}[cfg.get("loss","mse")]
+    if criterion is None:
+        criterion={"mse":nn.MSELoss(),"mae":nn.L1Loss(),"smooth_l1":nn.SmoothL1Loss(beta=cfg.get("beta",1.))}[cfg.get("loss","mse")]
     def train_epoch(update,epoch,rng):
         x,y=train;gen=torch.Generator().manual_seed(seed+epoch-1)
         return np.mean([update(lambda:criterion(model(x[ids].to(device)),y[ids].to(device))) for ids in torch.randperm(len(x),generator=gen).split(cfg["batch"])])
@@ -99,5 +83,5 @@ def fit_regressor(model,train,val,epochs=5,batch=8,seed=2026,device="cpu",*,opti
             with torch.no_grad():p=m(x[index:index+1].to(device))[0,0].cpu().numpy()
             preview_image([x[index,0].numpy(),y[index,0].numpy(),p],["Input","Reference","Prediction"],figure_path,
                 epoch=epoch, figsize=cfg.get("preview_figsize"))
-    hist=fit_task(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[train,val],names=names,epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview)
+    hist=fit_task(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=dict(data=[train,val], criterion=repr(criterion)),names=names,epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview)
     return [dict(r,train_mse=r["train_loss"],validation_mse=r["val_loss"]) for r in hist] if cfg.get("loss","mse")=="mse" else hist

@@ -1,0 +1,7 @@
+operator,adjoint_relative_error,gradient_error,mass_error
+blur,1.1458190421451015e-16,,
+MRI,3.3794052317587574e-15,,
+CT projector,4.504512898459421e-16,,
+blur gradient,,3.662228506562393e-12,
+transmission Poisson gradient,,2.4377665652412646e-05,
+blur impulse,,,4.440892098500626e-16

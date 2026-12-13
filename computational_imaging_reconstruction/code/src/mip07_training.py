@@ -5,9 +5,10 @@ from hashlib import sha256
 import numpy as np
 import pandas as pd
 import torch
+from models.reconstruction import (conv_layers, norm)
 from torch import nn
 from core.epoch_session import EpochSession
-from core.callbacks import PredictionVisualizer
+from core.callbacks import EarlyStopping, PredictionVisualizer
 from core.checkpoint import atomic_torch_save, capture_rng, restore_rng
 from core.history import save_history_plot
 from mip07_common import fidelity
@@ -42,8 +43,11 @@ def training_settings(*, metrics, epochs, early_stopping=None, reduce_lr=None,
 def report_history(history, path, title=None, *, columns=2, figsize=None,
                    shared_labels=True, **options):
     """Plot all epoch metrics with one common Epoch axis label."""
-    save_history_plot(history, path, title, columns=columns, figsize=figsize,
-                      shared_labels=shared_labels, **options)
+    frame = pd.DataFrame(history).drop(columns="train_mse", errors="ignore")
+    choices = dict(legend_subplot="loss", horizontal_pad=2,
+                   show_best_epoch=True, best_epoch=history[-1].get("evaluation_epoch"))
+    save_history_plot(frame, path, title, columns=columns, figsize=figsize,
+                      shared_labels=shared_labels, **(choices | options))
 
 
 def fingerprint(value):
@@ -73,24 +77,7 @@ def optimizer_for(parameters,cfg,lr=.001):
     return make_optimizer(parameters, name=cfg.get("optimizer", "adam"),
                           lr=cfg.get("lr", lr), kwargs=cfg.get("optimizer_kwargs"))
 
-def norm(width,dim,kind):
-    from math import gcd
-    if kind=="none":return nn.Identity()
-    if kind=="group":return nn.GroupNorm(gcd(width,4),width)
-    if kind=="batch":return (nn.BatchNorm2d if dim==2 else nn.BatchNorm3d)(width)
-    raise ValueError("Unknown normalization.")
 
-def conv_layers(cin,cout,widths,dim=2,normalization="none",dropout=0.,activation=nn.ReLU):
-    conv=nn.Conv2d if dim==2 else nn.Conv3d
-    layers=[]
-    if not widths or min(widths)<1 or not 0<=dropout<1:raise ValueError("Invalid widths/dropout.")
-    for width in widths:
-        layers+=[conv(cin,width,3,padding=1)]
-        if normalization!="none":layers.append(norm(width,dim,normalization))
-        layers.append(activation())
-        if dropout:layers.append((nn.Dropout2d if dim==2 else nn.Dropout3d)(dropout))
-        cin=width
-    return nn.Sequential(*layers,conv(cin,cout,3,padding=1))
 
 def fit_task(model,opt,cfg,*,train_epoch,evaluate,identity,names,epochs,seed,device,
              checkpoint=None,preview=None,monitor="loss",mode="min",fixed_budget=False,extra=None,amp_safe=True):
@@ -108,23 +95,30 @@ def fit_task(model,opt,cfg,*,train_epoch,evaluate,identity,names,epochs,seed,dev
         callbacks.append(PredictionVisualizer(
             safe_preview, cfg.get("preview_every", 1),
             last_epoch=total if endpoints else None, after_epoch_callbacks=endpoints,
+            epochs=cfg.get("preview_epochs"),
         ))
-    if fixed_budget and cfg.get("early_stopping") is not None:
+    if fixed_budget and (cfg.get("early_stopping") is not None
+                         or any(isinstance(item, EarlyStopping) for item in callbacks)):
         raise ValueError("Fixed-budget experiment has no early-stopping selection; use an explicit alternative protocol.")
     if cfg.get("mixed_precision",False) and not amp_safe:raise ValueError("AMP is not supported for this physics/adversarial loop.")
     amp=bool(cfg.get("mixed_precision",False) and torch.device(device).type=="cuda")
     scaler=torch.amp.GradScaler("cuda",enabled=amp)
     path=Path(checkpoint) if checkpoint is not None else None
+    optimizer_settings = {"primary": (type(opt).__qualname__, opt.defaults)}
+    optimizer_settings.update({name: (type(value).__qualname__, value.defaults)
+                               for name, value in (extra or {}).items()
+                               if isinstance(value, torch.optim.Optimizer)})
     config=dict(identity=fingerprint(identity),architecture=repr(model),seed=seed,device=str(device),torch=str(torch.__version__),
+        optimizers=optimizer_settings,
         metrics=names,fixed_budget=fixed_budget,options=training_identity_options(
-            cfg, exclude=("preview_endpoints", "preview_figsize", "preview_count")))
+            cfg, exclude=("preview_endpoints", "preview_epochs", "preview_figsize", "preview_count",
+                          "preview_seed", "preview_every", "csv_logger", "display_every")))
     session=EpochSession(model,opt,rng,path.with_suffix(".latest.pt") if path else None,config,
         monitor="val_"+monitor,mode=mode,log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
         resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
         reduce_lr=cfg.get("reduce_lr"),save_every=cfg.get("checkpoint_every",1),keep=cfg.get("checkpoint_keep",1),
-        scaler=scaler,extra=extra,verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=path.stem if path else None, settings=cfg)
-    # GAN and original exact equilibrium use final budget, not a Validation-selected epoch.
-    if fixed_budget:session.best.restore_best=False
+        scaler=scaler,extra=extra,verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True),
+        experiment_name=path.stem if path else None, settings=cfg, restore_best=not fixed_budget)
     def update(closure):
         opt.zero_grad(set_to_none=True)
         with torch.autocast(device_type=torch.device(device).type,enabled=amp):loss=closure()
@@ -151,8 +145,11 @@ def fit_task(model,opt,cfg,*,train_epoch,evaluate,identity,names,epochs,seed,dev
             if fixed_budget:raise RuntimeError("A callback stopped a fixed-budget experiment.")
             break
     selected=session.finish()
-    if path:atomic_torch_save(dict(epoch=len(session.history) if fixed_budget else selected,state_dict={k:v.detach().cpu() for k,v in model.state_dict().items()},configuration=config),path)
-    return session.history
+    evaluation_epoch = len(session.history) if fixed_budget else selected
+    if path:
+        atomic_torch_save(dict(epoch=evaluation_epoch, state_dict={k: v.detach().cpu() for k, v in model.state_dict().items()},
+                               configuration=config), path)
+    return [dict(row, evaluation_epoch=evaluation_epoch) for row in session.history]
 
 def preview_image(arrays, labels, path, *, epoch=None, figsize=None):
     """Show the same validation examples at each selected epoch."""
@@ -172,4 +169,3 @@ def preview_image(arrays, labels, path, *, epoch=None, figsize=None):
         plt.show()
     finally:
         plt.close(fig)
-

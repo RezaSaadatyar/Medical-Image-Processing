@@ -12,7 +12,7 @@ from mip07_operators import (blur_operator, adjoint_error, gradient_error,
                              solve_quadratic, fista_tv)
 from mip07_mri import (fft2, ifft2, coil_maps, cartesian_mask, mri_operator,
                        sense_cg, acquired_partition)
-from mip07_tomography import (parallel_projector,sirt,mlem,material_decompose,
+from mip07_tomography import (parallel_projector,fbp,sirt,mlem,material_decompose,
                               phase_contrast,phase_recovery)
 from mip07_restoration import degrade,interpolate,RestorationNet,wiener_periodic
 from mip07_learned import (encode,adjoint,UnrolledMRI,pnp,fixed_point,
@@ -104,6 +104,19 @@ def test_tomography_material_and_phase():
     phi=x-x.mean(); assert np.allclose(phase_recovery(phase_contrast(phi)),phi,atol=1e-10)
 
 
+@pytest.mark.parametrize("size", (39, 40))
+def test_fbp_preserves_asymmetric_target_location(size):
+    reference = np.zeros((size, size))
+    target = (size // 6, size * 2 // 3)
+    reference[target] = 1
+    angles = np.arange(0, 180, 2)
+    projector, _ = parallel_projector(size, angles, spacing=1.2)
+    sinogram = projector.A(reference)
+    reconstruction = fbp(sinogram, angles, size, spacing=1.2)
+    assert np.unravel_index(reconstruction.argmax(), reference.shape) == target
+    assert np.allclose(fbp(sinogram[:, ::-1], angles[::-1], size, 1.2), reconstruction)
+
+
 def test_restoration_forward_shapes_and_constant():
     rng=np.random.default_rng(3); x=np.ones((32,32),np.float32)*.4
     for kind in ('gaussian','poisson','rician'):
@@ -112,6 +125,7 @@ def test_restoration_forward_shapes_and_constant():
     assert np.allclose(interpolate(x[::2,::2],x.shape),x,atol=1e-6)
     assert np.allclose(wiener_periodic(x,lam=.01),x/1.01,atol=1e-6)
     model=RestorationNet(); output=model(torch.zeros(2,1,32,32)); assert output.shape==(2,1,32,32)
+    assert model(torch.zeros(2, 1, 31, 33)).shape == (2, 1, 31, 33)
 
 
 def test_learned_inverse_forward_and_equilibrium_gradient():
@@ -157,6 +171,27 @@ def test_geometry_and_conditioning():
     model=CompletionNet(); assert model(st,ot,pt).shape==st.shape
     gen=ConditionalShapeVAE(); assert torch.isfinite(gen.loss(st,ot,pt,dt))
     sample=gen.sample(st,ot,pt); assert torch.equal(sample[ot.bool()],st[ot.bool()])
+
+
+def test_shape_vae_shares_the_training_latent_across_phases():
+    model = ConditionalShapeVAE()
+    dense, phase, _ = heart_proxy(12, 4, seed=5)
+    sparse, observed = sparse_views(dense)
+    inputs = [torch.as_tensor(x[:, None], dtype=torch.float32)
+              for x in (sparse, observed, dense)]
+    phase = torch.as_tensor(phase, dtype=torch.float32)
+    captured = []
+    with torch.no_grad():
+        hook = model.decoder.register_forward_pre_hook(lambda _, args: captured.append(args[3]))
+        try:
+            loss = model.loss(*inputs[:2], phase, inputs[2], shared_sequence=True)
+            sample = model.sample(*inputs[:2], phase, shared_sequence=True)
+        finally:
+            hook.remove()
+    assert torch.isfinite(loss)
+    for latent in captured:
+        assert torch.equal(latent, latent[0].expand_as(latent))
+    assert torch.equal(sample[inputs[1].bool()], inputs[0][inputs[1].bool()])
 
 
 def test_bounded_policies_and_unseen_measurements():
