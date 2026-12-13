@@ -1,0 +1,2 @@
+source,ed_frame,es_frame,reference_ed_frame,reference_es_frame,edv_ml,esv_ml,ef_pct,reference_ef_pct,curve_mae_ml
+synthetic_ellipsoid,0,10,0,10,58.72640000000002,24.88320000000001,57.62859633827376,57.8125,0.08703985257608657

@@ -77,3 +77,66 @@ def score_frozen_classifier(name, corruption=None, *, test_source, test_y, prior
     return reconcile(prediction_table(name, "test", ids, labels, logits,
                                       fit_id=fit_id),
                      test_y, "test")
+
+
+# ========================= 02. Current Test Candidate Files =========================
+def test_candidate_path(checkpoint_dir, name):
+    """Return a local path for one candidate's clean held-out predictions."""
+    from pathlib import Path
+    from config import MODEL_ORDER
+    if name not in MODEL_ORDER:
+        raise ValueError("Unknown Test candidate.")
+    return Path(checkpoint_dir) / "test_predictions" / f"05_{name}_test_predictions.csv"
+
+
+def save_test_candidate(table, checkpoint_dir, manifest_path):
+    """Keep aligned Test logits locally, with the cohort identity for later comparison."""
+    from hashlib import sha256
+    from pathlib import Path
+    name = table.model.iloc[0]
+    path = test_candidate_path(checkpoint_dir, name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    saved = table.assign(cohort_signature=sha256(Path(manifest_path).read_bytes()).hexdigest())
+    temporary = path.with_suffix(".tmp")
+    saved.to_csv(temporary, index=False)
+    temporary.replace(path)
+
+
+def load_test_candidates(checkpoint_dir, manifest_path, test_y, val_tables, prior):
+    """Read all current clean Test predictions, rejecting mismatched fits or cohorts."""
+    import pandas as pd
+    from hashlib import sha256
+    from pathlib import Path
+    from config import MODEL_ORDER
+    from evaluation import LOGIT_COLS
+
+    cohort = sha256(Path(manifest_path).read_bytes()).hexdigest()
+    tables = {}
+    for name in MODEL_ORDER:
+        path = test_candidate_path(checkpoint_dir, name)
+        if not path.is_file():
+            raise FileNotFoundError(f"Evaluate {name} before the complete Test comparison.")
+        table = pd.read_csv(path, dtype={"fit_id": str, "cohort_signature": str})
+        if not table.cohort_signature.eq(cohort).all() or not table.model.eq(name).all():
+            raise ValueError(f"{name}: Test cohort or candidate identity differs.")
+        table = reconcile(table.drop(columns="cohort_signature"), test_y, "test")
+        if name == "class_prior":
+            if not np.allclose(table[LOGIT_COLS], np.log(prior.probability.to_numpy())[None, :]):
+                raise ValueError("Class-prior predictions differ from Training frequencies.")
+        else:
+            if name in CLASSICAL_ORDER:
+                model = (restore_classical(Path(checkpoint_dir) / f"{name}.joblib")
+                         if name == "hog_colour_logistic" else
+                         restore_extended(name, Path(checkpoint_dir) / f"{name}.joblib"))
+                fit_id = model.fit_id
+                del model
+            else:
+                fit_id, cnn_dependency = checkpoint_identity(name, Path(checkpoint_dir) / f"{name}.pt")
+                if name in ("vit_cnn_moments", "vit_cnn"):
+                    cnn_id, _ = checkpoint_identity("small_cnn", Path(checkpoint_dir) / "small_cnn.pt")
+                    if cnn_dependency != cnn_id:
+                        raise ValueError("Hybrid Test predictions require the original fitted CNN.")
+            require_matching_fit(val_tables[name], fit_id, name)
+            require_matching_fit(table, fit_id, name)
+        tables[name] = table
+    return tables

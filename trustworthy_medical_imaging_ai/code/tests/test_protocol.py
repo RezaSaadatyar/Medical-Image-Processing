@@ -42,6 +42,11 @@ class TestMetrics(unittest.TestCase):
         self.assertEqual(surface_distance(a,b,(1.,2.))['hd95'],2.)
         self.assertTrue(np.isnan(surface_distance(a,np.zeros_like(a),(1.,2.))['assd']))
 
+    def test_surface_distance_rejects_unknown_spacing(self):
+        mask = np.ones((4, 4), dtype=bool)
+        with self.assertRaisesRegex(ValueError, "geometry"):
+            surface_distance(mask, mask, (1., np.nan))
+
     def test_silent_failure(self):
         ref,large,_=lesion_phantom(1)
         self.assertGreater(dice_iou(ref,large)[0],.95)
@@ -52,6 +57,16 @@ class TestMetrics(unittest.TestCase):
         self.assertEqual(ci['estimate'],0.)
         self.assertEqual(ci['groups'],2)
         np.testing.assert_allclose(holm([.01,.04,.03]),[.03,.06,.06])
+
+    def test_bootstrap_rejects_missing_groups(self):
+        with self.assertRaisesRegex(ValueError, "paired"):
+            paired_bootstrap([.1, .2], ["A", None])
+
+    def test_reference_rejects_nonbinary_nuisance(self):
+        benchmark = reference(sizes=(40,) * 6)
+        benchmark["nuisance"][0] = 2
+        with self.assertRaisesRegex(ValueError, "nuisance"):
+            validate_reference(benchmark)
 
     def test_reference_group_isolation(self):
         d=reference(sizes=(40,40,40,40,40,40))

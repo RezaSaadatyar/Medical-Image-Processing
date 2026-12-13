@@ -2,6 +2,7 @@
 """Select disjoint controlled slide-derived bags, then extract only their patches."""
 
 from hashlib import sha256
+from io import BytesIO
 import json
 from pathlib import PurePosixPath
 import shutil
@@ -26,7 +27,10 @@ def read_metadata(archive):
     with tarfile.open(archive,"r|gz") as tar:
         for member in tar:
             if member.isfile() and PurePosixPath(member.name).name=="metadata.csv":
-                return pd.read_csv(tar.extractfile(member),dtype={"patient":str})
+                # pandas expects a seekable CSV input. Buffer only metadata.
+                with tar.extractfile(member) as source:
+                    csv_bytes = BytesIO(source.read())
+                return pd.read_csv(csv_bytes, dtype={"patient": str})
     raise FileNotFoundError("Official metadata.csv not found.")
 
 def validate_metadata(table):
@@ -46,7 +50,7 @@ def validate_metadata(table):
     if x.duplicated(["patient","node","x_coord","y_coord"]).any():
         raise ValueError("Repeated patch coordinates.")
     if (x.groupby("patient").center.nunique()>1).any() or (
-        x.groupby("slide")[["patient","node","center"]].nunique()>1).any() or (
+        x.groupby("slide")[["patient","node","center"]].nunique()>1).to_numpy().any() or (
         x.groupby(["patient","node"]).slide.nunique()>1).any():
         raise ValueError("Inconsistent slide or patient linkage.")
     x["split"]=x.center.map({0:"train",3:"train",4:"train",1:"val",2:"test"})

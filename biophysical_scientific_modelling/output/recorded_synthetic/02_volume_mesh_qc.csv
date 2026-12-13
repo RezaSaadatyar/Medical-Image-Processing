@@ -1,0 +1,2 @@
+vertices,tetrahedra,boundary_faces,volume_m3,reference_volume_m3,minimum_mean_ratio,boundary_edges,nonmanifold_edges,degenerate_faces,watertight_edge_test
+45,96,80,1.6000000000000003e-05,1.6000000000000003e-05,0.7559526299369244,0,0,0,True

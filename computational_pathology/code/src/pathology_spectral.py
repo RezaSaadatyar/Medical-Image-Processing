@@ -55,10 +55,13 @@ def unmix(cube, basis):
 def align_spectrum(values, measured_axis, target_axis):
     """Interpolate only in measured support; do not invent unmeasured bands."""
     x,t=np.asarray(measured_axis,float),np.asarray(target_axis,float)
-    if not np.all(np.diff(x)>0) or t.min()<x.min() or t.max()>x.max():
+    if (x.ndim != 1 or t.ndim != 1 or x.size < 2 or not t.size
+            or not np.isfinite(x).all() or not np.isfinite(t).all()
+            or not np.all(np.diff(x) > 0) or not np.all(np.diff(t) > 0)
+            or t[0] < x[0] or t[-1] > x[-1]):
         raise ValueError("Non-monotonic calibration or target outside support.")
     v=np.asarray(values,float)
-    if v.shape[-1]!=len(x):
+    if not v.ndim or not v.size or v.shape[-1] != len(x) or not np.isfinite(v).all():
         raise ValueError("Spectral axis mismatch.")
     aligned=np.stack([np.interp(t,x,z) for z in v.reshape(-1,len(x))])
     return aligned.reshape(*v.shape[:-1],len(t))
@@ -68,7 +71,9 @@ def align_spectrum(values, measured_axis, target_axis):
 
 def fit_affine(source,target):
     source,target=np.asarray(source,float),np.asarray(target,float)
-    if source.shape!=target.shape or source.ndim!=2:
+    if (source.shape != target.shape or source.ndim != 2
+            or source.shape[1] not in (2, 3)
+            or not np.isfinite(source).all() or not np.isfinite(target).all()):
         raise ValueError("Matched landmarks required.")
     design=np.column_stack([source,np.ones(len(source))])
     if np.linalg.matrix_rank(design)<design.shape[1]:
@@ -117,7 +122,9 @@ def match_centres(reference,prediction,spacing,tolerance):
     """Maximise admissible one-to-one matches, then minimise physical distance."""
     r,p=np.asarray(reference,float).reshape(-1,3),np.asarray(prediction,float).reshape(-1,3)
     scale=np.asarray(spacing,float)
-    if scale.shape!=(3,) or (scale<=0).any() or tolerance<=0:
+    if (scale.shape != (3,) or not np.isfinite(scale).all() or (scale <= 0).any()
+            or not np.isfinite(tolerance) or tolerance <= 0
+            or not np.isfinite(r).all() or not np.isfinite(p).all()):
         raise ValueError("Positive z/y/x pitch and tolerance required.")
     distance=np.linalg.norm((r[:,None]-p[None,:])*scale,axis=-1)
     valid=distance<=tolerance

@@ -1,4 +1,4 @@
-> Historical recorded evidence, preceding the source-only refactor. Not newly executed.
+> Historical recorded evidence, preceding the source-only refactor. The current notebook structure, shared model interfaces and reporting were revised without executing any notebook, model or test. Recorded scores below are not results of this revision.
 
 # Medical Image Segmentation — Research Methods and Evidence
 
@@ -193,6 +193,8 @@ Stage 07 applies a seeded contrast/noise perturbation to the same held-out cases
 Paired bootstrap intervals average case differences within exact-image groups, then resample groups rather than voxels, conditional on trained models, with 2,000 draws. Report case-pair and group counts. Held-out prepared-volume inference time excludes checkpoint loading, native reprojection and metrics; CUDA peak allocated memory is measured with synchronisation, including resident model and tensors. CPU-based classical baselines have no CUDA memory measurement. Small cohorts, multiple comparisons, selection effects and limited repetitions restrict interpretation. Clinical generalisation, site shift, true reader disagreement and independent lesion-level validation remain unestablished.
 
 ## 8. Current Outputs and Reproducibility
+
+The current notebook source follows the MIP02 NB02 structural standard with task-specific adaptations: independent editable candidate cells, shared model summary, callbacks and history plots, case-level Validation selection and held-out reports aligned with recorded development metrics. Current records retain the actual candidate configuration and selected checkpoint identity; independent microscopy fits also retain their label budget and active-acquisition parent identity. No historical result is substituted for a missing current output. The Spleen comparison, BBBC038 fields and Lung arm remain separate scientific protocols.
 
 Run [the seven notebooks](code/notebooks/) in order with the [study guide](README.md#4-running-and-reviewing-the-study). The shared setup, plotting, device, stage output restore and ZIP utilities are reused without duplicated core files. Stage 06 is independent. Data manifests and model configurations make the provenance explicit. Preserve an authorised checkout revision and the matching environment for final runs; the shared sync mechanism is not a substitute for a pinned experimental revision.
 

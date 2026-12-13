@@ -5,6 +5,7 @@ from scipy.ndimage import distance_transform_edt, zoom
 from scipy.spatial import cKDTree
 from skimage.measure import marching_cubes
 import torch
+from models.generative_imaging import (CompletionNet, ConditionalShapeVAE)
 from torch import nn
 
 
@@ -72,39 +73,10 @@ def geometry_metrics(ref,pred,observed,affine):
 
 
 # ============================= 08. Completionnet =============================
-from mip07_training import conv_layers, fit_task, optimizer_for, metric_names, average, preview_image
-
-class CompletionNet(nn.Module):
-    """Condition on sparse occupancy, observation mask and periodic phase."""
-    def __init__(self,latent=0,channels=(12,12),normalization="none",dropout=0.):
-        super().__init__(); self.latent=latent
-        self.net=conv_layers(4+latent,1,channels,dim=3,normalization=normalization,dropout=dropout)
-    def forward(self,sparse,observed,phase,z=None):
-        phase=phase.reshape(-1,1,1,1,1); spatial=sparse.shape[2:]
-        parts=[sparse,observed,torch.sin(2*torch.pi*phase).expand(-1,1,*spatial),torch.cos(2*torch.pi*phase).expand(-1,1,*spatial)]
-        if self.latent:
-            if z is None: raise ValueError('Latent code required')
-            parts.append(z[:,:,None,None,None].expand(-1,-1,*spatial))
-        return self.net(torch.cat(parts,1))
+from mip07_training import fit_task, optimizer_for, metric_names, average, preview_image
 
 
-# ========================== 09. Conditionalshapevae ==========================
-class ConditionalShapeVAE(nn.Module):
-    def __init__(self,latent=4,channels=(12,12),normalization="none",dropout=0.,kl_weight=.01):
-        super().__init__(); self.latent=latent;self.kl_weight=kl_weight
-        self.encoder=nn.Sequential(nn.Conv3d(3,8,3,padding=1),nn.ReLU(),nn.AdaptiveAvgPool3d(2),nn.Flatten(),nn.Linear(64,2*latent))
-        self.decoder=CompletionNet(latent,channels,normalization,dropout)
-    def extra_repr(self):
-        return f"latent={self.latent}, kl_weight={self.kl_weight}"
 
-    def loss(self,s,o,p,truth):
-        mu,lv=self.encoder(torch.cat([s,o,truth],1)).chunk(2,1); lv=lv.clamp(-10,8)
-        z=mu+torch.exp(.5*lv)*torch.randn_like(mu); logits=self.decoder(s,o,p,z)
-        unknown=~o.bool(); recon=nn.functional.binary_cross_entropy_with_logits(logits[unknown],truth[unknown]); kl=-.5*(1+lv-mu.square()-lv.exp()).sum(1).mean()
-        return recon+self.kl_weight*kl
-    def sample(self,s,o,p):
-        z=torch.randn(len(s),self.latent,device=s.device)
-        return torch.where(o.bool(),s,torch.sigmoid(self.decoder(s,o,p,z)))
 
 
 # ============================== 10. Phase Scale ==============================
@@ -135,13 +107,12 @@ def completion_evaluator(model, tensors, device):
     generative=isinstance(model,ConditionalShapeVAE)
     def loss(item):
         s,o,d,p=tensors(item)
-        if generative:return model.loss(s,o,p,d)
+        if generative:return model.loss(s,o,p,d,shared_sequence=True)
         unknown=~o.bool();return nn.functional.binary_cross_entropy_with_logits(model(s,o,p)[unknown],d[unknown])
     def prediction(item):
         s,o,d,p=tensors(item)
         if generative:
-            z=torch.randn(1,model.latent,device=device).repeat(len(p),1)
-            prob=torch.where(o.bool(),s,model.decoder(s,o,p,z).sigmoid())
+            prob = model.sample(s, o, p, shared_sequence=True)
         else:prob=torch.where(o.bool(),s,model(s,o,p).sigmoid())
         return s,o,d,prob
     def evaluate(items):
@@ -156,8 +127,8 @@ def completion_evaluator(model, tensors, device):
     return loss, prediction, evaluate
 
 
-def fit_completion(model,train,val,tensors,device,*,options=None,epochs=4,seed=2026,checkpoint=None,output_dir=None,tag="07_completion"):
-    cfg=dict(options or {});model.to(device);opt=optimizer_for(model.parameters(),cfg)
+def fit_completion(model,train,val,tensors,device,*,options=None,epochs=4,seed=2026,checkpoint=None,output_dir=None,tag="07_completion", optimizer=None):
+    cfg=dict(options or {});model.to(device);opt=optimizer if optimizer is not None else optimizer_for(model.parameters(),cfg)
     names=metric_names(cfg,("dice","unobserved_error","unknown_brier"),"dice")
     loss, prediction, evaluate_items = completion_evaluator(model, tensors, device)
     def train_epoch(update,epoch,rng):return np.mean([update(lambda:loss(train[i])) for i in rng.permutation(len(train))])
@@ -172,4 +143,4 @@ def fit_completion(model,train,val,tensors,device,*,options=None,epochs=4,seed=2
             k=s.shape[-3]//2
             preview_image([a[0,0,k].cpu().numpy() for a in (s,d,prob)],["Sparse","Reference","Prediction"],figure_path,
                 epoch=epoch, figsize=cfg.get("preview_figsize"))
-    return fit_task(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=[train,val],names=names,epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview)
+    return fit_task(model,opt,cfg,train_epoch=train_epoch,evaluate=evaluate,identity=dict(data=[train,val], shared_sequence_latent=isinstance(model, ConditionalShapeVAE)),names=names,epochs=epochs,seed=seed,device=device,checkpoint=checkpoint,preview=preview)

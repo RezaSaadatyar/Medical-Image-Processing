@@ -47,14 +47,17 @@ def evaluate_epoch(model, observations, spec, device, names, predict, loss_fn):
 
 
 def preview_mask(image, reference, probability, threshold=.5, *, title=None, path=None,
-                 instance=False, figsize=(12, 3.5), slice_index=None, show=True):
+                 instance=False, figsize=(12, 3.5), slice_index=None, show=True, hard_mask=False):
     if image.ndim==3:
         z = int(np.argmax(reference.sum(axis=(1, 2)))) if slice_index is None else slice_index
         image,reference,probability=image[z],reference[z],probability[z]
-    fig,axes=plt.subplots(1,4,figsize=figsize,layout="constrained")
-    prediction=probability if instance else probability>=threshold
-    for ax,arr,label in zip(axes,[image,reference,probability,prediction],
-                           ["Input","Reference","Instance IDs" if instance else "Probability","Prediction"]):
+    prediction=probability if instance or hard_mask else probability>=threshold
+    panels = [(image, "Input"), (reference, "Reference")]
+    if not instance and not hard_mask:
+        panels.append((probability, "Probability"))
+    panels.append((prediction, "Prediction"))
+    fig,axes=plt.subplots(1,len(panels),figsize=figsize,layout="constrained")
+    for ax,(arr,label) in zip(axes,panels):
         ax.imshow(arr,cmap="nipy_spectral" if instance and label!="Input" else "gray")
         ax.set_title(label);ax.axis("off")
     if title: fig.suptitle(title)
@@ -81,6 +84,8 @@ def make_mask_preview(validation, options, tag, predict, *, epochs, output_dir=N
                 figsize=options.get("preview_figsize", (12, 3.5)),
             )
 
+    if "preview_epochs" in options:
+        return PredictionVisualizer(draw, epochs=options["preview_epochs"])
     endpoints = options.get("preview_endpoints", False)
     return PredictionVisualizer(draw, options["preview_every"],
                                 last_epoch=epochs if endpoints else None,
@@ -92,7 +97,8 @@ def plot_segmentation_history(history, *, path, title=None, columns=2, figsize=N
     labels = {"dice": "Dice", "iou": "IoU", "hd95": "HD95", "assd": "ASSD",
               "object_f1": "Object F1", "panoptic_quality": "Panoptic quality"}
     save_history_plot(history, path, title, columns=columns, figsize=figsize,
-                      metric_labels=labels, shared_labels=True)
+                      metric_labels=labels, shared_labels=True, legend_subplot="loss",
+                      legend_location="best", show_best_epoch=True)
 
 
 def compare_segmentation_histories(history, model_labels, path, *, figsize=(12, 4)):
@@ -120,3 +126,59 @@ def metric_summary(table, group, names):
     if not names or len(names) != len(set(names)) or set(names) - set(table.columns):
         raise ValueError("Select nonempty, unique metrics present in the evaluation table.")
     return table.groupby(group)[names].agg(["mean", "count"])
+
+
+def show_segmentation_scores(table, names, *, title, path=None, figsize=(11, 4)):
+    """Display equal-case means and defined counts; plot dimensionless scores.
+
+    Surface distances remain in the table with their physical units rather
+    than sharing a misleading numerical axis with overlap scores.
+    """
+    from core.history import plot_evaluation_results
+    from IPython.display import display
+
+    summary = table[list(names)].agg(["mean", "count"]).T
+    summary.columns = ["Case mean", "Defined cases"]
+    display(summary)
+    bounded = [name for name in names if name in
+               {"dice", "iou", "accuracy", "sensitivity", "specificity", "precision",
+                "recall", "object_f1", "panoptic_quality"}]
+    if bounded:
+        fig = plot_evaluation_results(summary["Case mean"].to_dict(), metrics=bounded,
+                                      kind="bar", title=title, figsize=figsize, path=path)
+        plt.close(fig)
+    return summary
+
+
+def _json_evidence(value):
+    """Convert numerical scalar evidence to strict JSON without serialising images."""
+    import math
+    if isinstance(value, np.generic):
+        return _json_evidence(value.item())
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if isinstance(value, dict):
+        return {str(k): _json_evidence(v) for k, v in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [_json_evidence(v) for v in value]
+    return value
+
+
+def save_current_evidence(path, evidence, identity):
+    """Atomically retain one candidate's scalar and object evidence with its identity."""
+    import json
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(_json_evidence(dict(identity=identity, evidence=evidence)),
+                                    allow_nan=False), encoding="utf-8")
+    temporary.replace(path)
+
+
+def read_current_evidence(path, identity):
+    """Read matching current evidence; missing or stale candidate fits must be rescored."""
+    import json
+    saved = json.loads(Path(path).read_text(encoding="utf-8"))
+    if saved["identity"] != _json_evidence(identity):
+        raise ValueError(f"Evidence differs from the current candidate or cohort: {path}")
+    return saved["evidence"]

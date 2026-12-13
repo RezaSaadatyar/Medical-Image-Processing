@@ -1,8 +1,6 @@
-> Source-only refactoring revision; all protocols retain their original scientific interpretation. No new runs or scores were produced.
-
 # Medical Object Detection and Localisation: Research Methods and Evidence
 
-This document describes the implemented comparison of classical, region-based, dense and transformer-based detectors. The [module README](README.md) provides the learning and execution sequence. Original-data execution and recorded results are pending.
+This document describes the implemented comparison of classical, region-based, dense and transformer-based detectors. The [module README](README.md) provides the learning and execution sequence. The pipeline has been checked with synthetic inputs. The original-data benchmark is pending.
 
 ## 1. Research Objective and Scope
 
@@ -53,7 +51,13 @@ Optional authorised external case adapters provide a classical template baseline
 
 ## 6. Results and Comparative Analysis
 
-No recorded V9 experimental results exist. Stage 01 saves classical Validation predictions; 02 and 03 save their respective Validation predictions and histories. Stage 04 records independent spatial evidence when executed. Stage 05 restores frozen models and records Test metrics. No outcome or superiority is asserted.
+There are no recorded Kvasir-SEG benchmark results. In CPU workflow verification, a synthetic archive with the Kvasir-SEG file layout exercised acquisition parsing, preparation, fitting, Validation selection, frozen Test scoring and export. Neural detector training used one epoch, locally initialised weights and a compact local DETR configuration for that check. These settings verified data flow and model interfaces. They provide no estimates for the Kvasir-SEG comparison.
+
+In a separate check, the official DETR-ResNet-50 checkpoint supplied all 528 matching tensors. The adapted polyp head, one optimisation step, Validation scoring and restoration of the fitted detector were exercised on generated frames. The restored and pre-export Validation predictions matched.
+
+**Notebook 04 default synthetic run.** On 24 held-out 2D phantoms (48 reference points), the direct model had a mean error of 7.25 px and the heatmap model had a mean error of 35.79 px. PCK within 3 px was 16.7% and 0%, respectively. The results describe the observed failures under these fixed configurations and a single seed. See the [2D metrics](output/04_landmark_metrics.csv).
+
+On the 16 anatomical-style volumes, both the template and heatmap detector matched 32/32 targets within 4 mm, with zero unmatched predictions for either method. On the separate 16 rare-particle volumes, including 10 zero-target volumes, the template matched 9/9 targets and the neural heatmap detector matched 8/9 within 24 Å. Neither produced unmatched predictions at its Validation-selected operating point. These outcomes are conditional on the known generators, physical tolerance and frozen thresholds. See the [anatomical metrics](output/04_anatomical_metrics.csv) and [particle metrics](output/04_rare_particle_metrics.csv).
 
 ## 7. Robustness, Uncertainty and Additional Analyses
 
@@ -71,6 +75,8 @@ A noisy image generator with known small targets and true empty references provi
 
 ## 8. Current Outputs and Reproducibility
 
+The notebooks use independent experiment cells, collapsible scientific explanations, shared PyTorch callbacks, model summaries and learning curves. YOLO uses the native Ultralytics lifecycle. Current predictions are matched to their selected checkpoints before comparative evaluation. Test reporting reads the producing candidate's development metric profile and explicitly marks objectives that the frozen scorer cannot compute. Operating-point comparisons use thresholds frozen on Validation.
+
 | Stage | Outputs created during execution |
 | --- | --- |
 | 01 | Current manifest, annotation/geometry QC, split support, classical checkpoint in cache, Validation predictions and metrics |
@@ -79,7 +85,9 @@ A noisy image generator with known small targets and true empty references provi
 | 04 | Separate phantom and optional authorised external task manifests, spatial metrics, reference/prediction records and figures |
 | 05 | Frozen selection, six Test prediction sets plus tiled variant, AP/PR/FROC, size/error analysis, perturbations, paired intervals, synthetic rare/gaze controls and governed JSON export |
 
-Data, prepared images, pretrained weights and checkpoints stay in the runtime cache documented in the [README](README.md). Subsequent notebooks use the named current manifest and prediction files, not historical or newest-file discovery. Locally trained joblib and YOLO checkpoints must come from trusted storage. No dataset or trained weights are included in Git. Focused local synthetic geometry, spatial forward/loss and tiling/evaluation checks were performed during development. Full dependency-dependent testing and original-data execution remain pending. The governed JSON includes source and prepared coordinates, raw score, model identity, version and provenance; unavailable patient/time fields remain null. Cross-view stability is descriptive, not calibrated confidence. No independent reproducibility or completed Colab run is claimed.
+Data, prepared images, pretrained weights and checkpoints stay in the runtime cache documented in the [README](README.md). In a fresh session, the named stage ZIPs restore the current manifest, prediction files and supporting metadata. The corresponding fitted weights and prepared data must be available in the matching runtime cache. Restore locally trained joblib and YOLO checkpoints from trusted storage. The governed JSON records source and prepared coordinates, raw scores, model identity, version and provenance. Unavailable patient and acquisition fields remain null. Cross-view stability describes prediction changes under the specified transforms.
+
+The selected Notebook 04 tables come from a local CPU run at revision `d1b7423f9f1d0247c40c33d323f01a1efb5e2ad1`. The notebook's scientific cells ran with their specified case counts, seeds and training budgets. Local setup supplied the checkout and redirected stage outputs. The optional VerSe-format and cryo-ET-format readers were checked separately on generated fixtures. See the [recorded settings](output/04_spatial_settings.json) and [case manifest](output/04_spatial_manifest.csv).
 
 ## 9. Discussion, Limitations and Future Work
 

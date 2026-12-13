@@ -1,8 +1,8 @@
 # ==================== Presented by: Reza Saadatyar (2026) ====================
 """Small matched projection operators; synthetic CT, spectral and PET tasks."""
 import numpy as np
+from scipy.fft import next_fast_len, rfft, irfft, rfftfreq
 from scipy.sparse import coo_matrix
-from skimage.transform import iradon
 from mip07_operators import LinearOperator
 
 
@@ -29,8 +29,37 @@ def parallel_projector(n,angles,spacing=1.):
 
 # ================================== 02. Fbp ==================================
 def fbp(sinogram,angles,n,spacing=1.):
-    # iradon is a separate analytic discretisation, not the exact adjoint.
-    return iradon(sinogram/spacing,theta=angles,output_size=n,circle=False,filter_name='ramp')
+    """Ramp-filtered backprojection in the pixel-driven projector's frame.
+
+    Angles span at most a half turn. For limited-angle data, accumulate only
+    the sampled angular interval. Detector spacing equals image pixel spacing.
+    """
+    measured = np.asarray(sinogram, dtype=float)
+    angles = np.asarray(angles, dtype=float)
+    if (measured.ndim != 2 or angles.shape != (measured.shape[1],)
+            or len(angles) < 2 or n < 1 or spacing <= 0
+            or not np.isfinite(measured).all() or not np.isfinite(angles).all()):
+        raise ValueError("Expected finite detector-by-view data and positive image geometry.")
+    order = np.argsort(angles)
+    radians = np.deg2rad(angles[order])
+    gaps = np.diff(radians)
+    if np.any(gaps <= 0) or radians[-1] - radians[0] >= np.pi:
+        raise ValueError("FBP requires distinct views within a half turn.")
+    weights = np.gradient(radians)
+    weights *= min(1.0, np.pi / weights.sum())
+
+    detectors = measured.shape[0]
+    padded = next_fast_len(2 * detectors)
+    ramp = 2 * rfftfreq(padded, d=spacing)
+    filtered = irfft(rfft(measured[:, order], n=padded, axis=0) * ramp[:, None],
+                     n=padded, axis=0)[:detectors]
+    y, x = (np.mgrid[:n, :n] - (n - 1) / 2) * spacing
+    detector_s = (np.arange(detectors) - (detectors - 1) / 2) * spacing
+    estimate = np.zeros((n, n))
+    for angle, weight, view in zip(radians, weights, filtered.T, strict=True):
+        positions = x * np.cos(angle) + y * np.sin(angle)
+        estimate += (weight / 2) * np.interp(positions, detector_s, view, left=0, right=0)
+    return estimate
 
 
 # ================================= 03. Sirt ==================================

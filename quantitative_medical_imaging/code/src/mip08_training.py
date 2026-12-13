@@ -104,7 +104,8 @@ def regression_preview(model, signals, reference, lower, upper, output_dir, epoc
     plt.show();plt.close(fig)
 
 
-def fit_inverse(model, train, validation, lower, upper, *, options, device, seed, checkpoint, output_dir):
+def fit_inverse(model, train, validation, lower, upper, *, options, device, seed, checkpoint,
+                output_dir, optimizer=None, criterion=None):
     """Fit a bounded inverse with the shared Trainer and explicit configuration."""
     import torch
     from torch import nn
@@ -134,14 +135,23 @@ def fit_inverse(model, train, validation, lower, upper, *, options, device, seed
             generator=torch.Generator().manual_seed(seed) if shuffle else None)
     tl,vl=loader(train,True),loader(validation,False)
     model.to(device)
-    opt = make_optimizer(model.parameters(), name=cfg.get("optimizer", "adam"),
-                         lr=cfg.get("lr", .002), kwargs=cfg.get("optimizer_kwargs"))
-    loss={"mse":nn.MSELoss(),"mae":nn.L1Loss(),"smooth_l1":nn.SmoothL1Loss()}[cfg.get("loss","mse")]
+    opt = optimizer if optimizer is not None else make_optimizer(
+        model.parameters(), name=cfg.get("optimizer", "adam"),
+        lr=cfg.get("lr", .002), kwargs=cfg.get("optimizer_kwargs"))
+    loss = criterion if criterion is not None else {
+        "mse": nn.MSELoss(), "mae": nn.L1Loss(), "smooth_l1": nn.SmoothL1Loss()
+    }[cfg.get("loss", "mse")]
     log_keys = {"val_loss", *("val_" + name for name in metric_map)}
     monitor, mode = selection_options(cfg, "val_loss", "min", log_keys)
-    best=ModelCheckpoint(monitor,mode)
-    callbacks = [best, *cfg.get("callbacks", [])]
-    if cfg.get("csv_logger", True):
+    callbacks = list(cfg.get("callbacks", []))
+    selectors = [callback for callback in callbacks if isinstance(callback, ModelCheckpoint)]
+    if len(selectors) > 1 or (selectors and (
+            selectors[0].monitor, selectors[0].mode, selectors[0].restore_best
+    ) != (monitor, mode, True)):
+        raise ValueError("Use one checkpoint callback matching Validation selection.")
+    best = selectors[0] if selectors else ModelCheckpoint(monitor, mode)
+    callbacks = [best, *[callback for callback in callbacks if callback is not best]]
+    if cfg.get("csv_logger", True) and not any(isinstance(cb, CSVLogger) for cb in callbacks):
         callbacks.append(CSVLogger(Path(output_dir) / "02_training_history.csv"))
     if cfg.get("early_stopping") is not None:callbacks.append(EarlyStopping(**dict({"monitor":monitor,"mode":mode},**cfg["early_stopping"])))
     if cfg.get("reduce_lr") is not None:callbacks.append(ReduceLROnPlateau(**dict({"monitor":monitor,"mode":mode},**cfg["reduce_lr"])))
@@ -155,10 +165,13 @@ def fit_inverse(model, train, validation, lower, upper, *, options, device, seed
                                figsize=cfg.get("preview_figsize", (12, 3.5)))
 
         # This callback runs after early stopping, before the best weights are restored.
-        callbacks.append(PredictionVisualizer(show, cfg.get("preview_every", 1), last_epoch=epochs))
+        callbacks.append(PredictionVisualizer(show, cfg.get("preview_every", 1), epochs="first_last"))
     source={p.name:sha256(p.read_bytes()).hexdigest() for p in Path(__file__).parent.glob("mip08_*.py")}
+    module_file = Path(__file__).resolve().parents[3] / "python_modules/models/quantitative.py"
+    source[module_file.name] = sha256(module_file.read_bytes()).hexdigest()
     identity_options = training_identity_options(cfg, exclude=("preview_figsize", "history_figsize"))
-    identity=joblib.hash((train,validation,lower,upper,seed,torch.__version__,source,identity_options))
+    identity = joblib.hash((train, validation, lower, upper, seed, torch.__version__, source,
+                            identity_options, repr(loss), type(opt).__qualname__, opt.defaults))
     latest, resume_from = checkpoint_locations(checkpoint, cfg)
     trainer=Trainer(model=model,loss=loss,optimizer=opt,metrics=metric_map,callbacks=callbacks,device=device,
         mixed_precision=cfg.get("mixed_precision",False),gradient_clip=cfg.get("gradient_clip"),
@@ -173,6 +186,8 @@ def fit_inverse(model, train, validation, lower, upper, *, options, device, seed
     retain_epoch_previews(figure_dir, "02_inverse", endpoints, output_dir=output_dir)
     if not hist.empty:
         save_history_plot(hist, Path(output_dir) / "02_training.png", "qMRI inverse metrics",
-                          figsize=cfg.get("history_figsize"), shared_labels=True)
+                          figsize=cfg.get("history_figsize"), shared_labels=True,
+                          legend_subplot="loss", horizontal_pad=2,
+                          show_best_epoch=True, best_epoch=best.best_epoch)
     model.eval()
     return trainer,hist,best.best_epoch

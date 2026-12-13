@@ -58,14 +58,17 @@ def solve_elasticity(vertices,tets,young,poisson,forces,fixed_dofs,values=None):
         if smallest<=max(kff.diagonal())*1e-11: raise ValueError('Insufficient constraints or ill-conditioned stiffness.')
     u[free]=spsolve(kff,rhs)
     if not np.isfinite(u).all(): raise FloatingPointError('Singular or non-finite mechanical solution.')
-    reactions=k@u-f; strains=[]; stresses=[]
+    residual = k @ u - f
+    reactions = np.zeros_like(residual)
+    reactions[fixed] = residual[fixed]
+    strains=[]; stresses=[]
     for dofs,b,d,_ in elements:
         strain=b@u[dofs]; strains.append(strain); stresses.append(d@strain)
     stress=np.asarray(stresses); sx,sy,sz,txy,tyz,tzx=stress.T
     vm=np.sqrt(.5*((sx-sy)**2+(sy-sz)**2+(sz-sx)**2)+3*(txy**2+tyz**2+tzx**2))
     return {'displacement_m':u.reshape(-1,3),'strain':np.asarray(strains),'stress_pa':stress,
             'von_mises_pa':vm,'reactions_n':reactions.reshape(-1,3),
-            'free_residual_n':float(np.linalg.norm(reactions[free])),
+            'free_residual_n':float(np.linalg.norm(residual[free])),
             'balance_n':(f+reactions).reshape(-1,3).sum(0),
             'energy_j':float(.5*u@(k@u)),'work_j':float(u@(f+reactions))}
 

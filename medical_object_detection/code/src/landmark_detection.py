@@ -15,9 +15,8 @@ from torch.utils.data import DataLoader, TensorDataset
 from hashlib import sha256
 from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
-from detection_reporting import optimizer_for
+from detection_reporting import optimizer_for, optimizer_configuration, scientific_training_settings
 import matplotlib.pyplot as plt
-from core.training_config import training_identity_options
 
 
 # ========================= 01. Coordinate Foundations ========================
@@ -163,53 +162,7 @@ def volume_phantoms(n, seed, kind, shape=(24, 32, 32)):
 
 
 # ===================== 03. Trainable PyTorch Baselines =======================
-class HeatmapNet(nn.Module):
-    """Same-resolution local heatmap logits; [N,C,*spatial] tensors."""
-    def __init__(self, ndim=2, outputs=2, channels=(8,12,12), normalization="none", dropout=0.):
-        super().__init__()
-        conv = nn.Conv2d if ndim == 2 else nn.Conv3d
-        if ndim not in (2, 3):
-            raise ValueError("Use 2D or 3D convolutions.")
-        if not channels or min(channels)<1 or not 0<=dropout<1: raise ValueError("Invalid channels/dropout.")
-        self.configuration=dict(ndim=ndim,outputs=outputs,channels=list(channels),normalization=normalization,dropout=dropout)
-        layers=[]; cin=1
-        for cout in channels:
-            layers.append(conv(cin,cout,3,padding=1))
-            if normalization=="batch": layers.append((nn.BatchNorm2d if ndim==2 else nn.BatchNorm3d)(cout))
-            elif normalization=="group": layers.append(nn.GroupNorm(1,cout))
-            elif normalization!="none": raise ValueError("Unknown normalization.")
-            layers.append(nn.ReLU())
-            if dropout: layers.append((nn.Dropout2d if ndim==2 else nn.Dropout3d)(dropout))
-            cin=cout
-        self.net=nn.Sequential(*layers,conv(cin,outputs,1))
-
-    def forward(self, x):
-        return self.net(x)
-
-
-class CoordinateNet(nn.Module):
-    """Direct normalised xy regression retaining coarse spatial features."""
-    def __init__(self, landmarks=2, channels=(8,16), hidden=64, pool=6, normalization="none", dropout=0.):
-        super().__init__()
-        self.landmarks = landmarks
-        if not channels or min(channels)<1 or not 0<=dropout<1 or pool<1: raise ValueError("Invalid architecture.")
-        self.configuration=dict(landmarks=landmarks,channels=list(channels),hidden=hidden,pool=pool,normalization=normalization,dropout=dropout)
-        layers=[];cin=1
-        for i,cout in enumerate(channels):
-            layers.append(nn.Conv2d(cin,cout,3,padding=1))
-            if normalization=="batch": layers.append(nn.BatchNorm2d(cout))
-            elif normalization=="group": layers.append(nn.GroupNorm(1,cout))
-            elif normalization!="none": raise ValueError("Unknown normalization.")
-            layers.append(nn.ReLU())
-            if dropout: layers.append(nn.Dropout2d(dropout))
-            if i<len(channels)-1: layers.append(nn.MaxPool2d(2))
-            cin=cout
-        self.net=nn.Sequential(*layers,nn.AdaptiveAvgPool2d((pool,pool)),nn.Flatten(),
-                               nn.Linear(cin*pool*pool,hidden),nn.ReLU(),
-                               nn.Linear(hidden,landmarks*2),nn.Sigmoid())
-
-    def forward(self, x):
-        return self.net(x).reshape(-1, self.landmarks, 2)
+from python_modules.models.spatial import HeatmapNet, CoordinateNet
 
 
 def heatmap_loss(logits, target, foreground_weight=15.):
@@ -253,8 +206,11 @@ def preview_spatial(model, x, y, device, kind, epoch, path=None, title=None, *,
         axes[2].scatter(*(z*scale).T,c="cyan")
     else:
         pred=1/(1+np.exp(-np.clip(z,-60,60)))
-        # Primary heatmap channel only for gaze; max projection over channels.
-        truth=truth.max(0);pred=pred[:y.shape[1]].max(0)
+        # Gaze is an auxiliary training signal; display the primary target only.
+        if kind == "gaze":
+            truth, pred = truth[0], pred[0]
+        else:
+            truth, pred = truth.max(0), pred[:y.shape[1]].max(0)
         if image.ndim==3: image=image.max(0);truth=truth.max(0);pred=pred.max(0)
         for ax,v in zip(axes,[image,truth,pred]):ax.imshow(v,cmap="gray",vmin=0,vmax=1)
     for ax,label in zip(axes,["Input","Reference","Prediction"]):ax.set_title(label);ax.axis("off")
@@ -287,7 +243,7 @@ def held_out_spatial_metrics(model, history, test_x, test_y, loss, device, *, ki
 
 def fit_spatial(model, train_x, train_y, val_x, val_y, loss, device,
                 epochs=12, batch=8, seed=17, *, options=None, tag="spatial", checkpoint_dir=None,
-                output_dir=None, stage=4, kind=None, loss_id=None):
+                output_dir=None, stage=4, kind=None, loss_id=None, optimizer=None):
     """Independent spatial task; validation loss selects best, never Test."""
     cfg=dict(options or {})
     epochs=cfg.get("epochs",epochs);batch=cfg.get("batch",batch);seed=cfg.get("seed",seed)
@@ -301,33 +257,32 @@ def fit_spatial(model, train_x, train_y, val_x, val_y, loss, device,
     val=DataLoader(TensorDataset(torch.as_tensor(val_x).float(),torch.as_tensor(val_y).float()),batch_size=batch)
     model.to(device)
     opt=optimizer_for(model,name=cfg.get("optimizer","adamw"),lr=cfg.get("lr",.002),
-                      weight_decay=cfg.get("weight_decay",1e-4),kwargs=cfg.get("optimizer_kwargs"))
+                      weight_decay=cfg.get("weight_decay",1e-4),kwargs=cfg.get("optimizer_kwargs")) if optimizer is None else optimizer
+    optimizer_settings = optimizer_configuration(opt, model)
     amp=bool(cfg.get("mixed_precision",False) and torch.device(device).type=="cuda")
     scaler=torch.amp.GradScaler("cuda",enabled=amp)
     callbacks=list(cfg.get("callbacks",[]))
-    from core.training_config import preview_examples, preview_path
+    from core.training_config import preview_examples, preview_path, retain_epoch_previews
     indices, figure_dir = preview_examples(len(val_x), cfg, output_dir)
+    preview_stem = f"{stage:02d}_{tag}"
+    displayed_epochs = []
     if indices:
         def preview(candidate, epoch):
             for index in indices:
-                path = preview_path(figure_dir, f"{stage:02d}_{tag}", epoch,
+                path = preview_path(figure_dir, preview_stem, epoch,
                                     index=index if len(indices) > 1 else None)
                 preview_spatial(candidate, val_x[index:index+1], val_y[index:index+1],
                                 device, kind, epoch, path, tag,
                                 figsize=cfg.get("preview_figsize", (10, 3)))
+            displayed_epochs.append(epoch)
 
-        endpoints = cfg.get("preview_endpoints", False)
-        callbacks.append(PredictionVisualizer(
-            preview, cfg.get("preview_every", 1), last_epoch=epochs if endpoints else None,
-            after_epoch_callbacks=endpoints))
+        callbacks.append(PredictionVisualizer(preview, epochs=cfg.get("preview_epochs", "first_last")))
     def fingerprint(a):
         a=np.ascontiguousarray(a);return (list(a.shape),str(a.dtype),sha256(a.tobytes()).hexdigest())
     config=dict(tag=tag,kind=kind,model=type(model).__name__,architecture=model.configuration,
                 data=[fingerprint(a) for a in (train_x,train_y,val_x,val_y)],loss=loss_id or getattr(loss,"__name__",repr(loss)),
                 batch=batch,seed=seed,device=str(device),torch=str(torch.__version__),metrics=names,
-                options=training_identity_options(
-                    cfg, exclude=("preview_endpoints", "preview_figsize", "preview_count")
-                    if cfg.get("preview_endpoints") else ()))
+                options=scientific_training_settings(cfg), optimizer=optimizer_settings)
     path=Path(checkpoint_dir)/f"{tag}.latest.pt" if checkpoint_dir is not None else None
     session=EpochSession(model,opt,np.random.default_rng(seed),path,config,monitor="val_loss",mode="min",
         log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
@@ -349,8 +304,15 @@ def fit_spatial(model, train_x, train_y, val_x, val_y, loss, device,
         session.record(dict(epoch=epoch,train_loss=total/len(train_x),val_loss=vl,validation_loss=vl,
             **{"train_"+n:v for n,v in tr.items()},**{"val_"+n:v for n,v in va.items()}),epochs)
         if session.stop_training:break
-    session.finish()
-    return pd.DataFrame(session.history)
+    selected_epoch = session.finish()
+    if not cfg.get("resume_training") or session.first_epoch <= len(session.history):
+        retain_epoch_previews(figure_dir, preview_stem, displayed_epochs,
+                              indices=indices if len(indices) > 1 else (None,), output_dir=output_dir)
+    history = pd.DataFrame(session.history)
+    history.attrs["selected_epoch"] = selected_epoch
+    history.attrs["optimizer"] = optimizer_settings
+    history.attrs["callbacks"] = [(type(c).__qualname__, c.configuration()) for c in session.callbacks]
+    return history
 
 
 @torch.inference_mode()
@@ -508,17 +470,22 @@ def read_external_case(row, max_voxels=128**3):
 
 
 
-def landmark_evidence(model, splits, device, *, method, norm_xy):
+def landmark_evidence(model, splits, device, *, method, norm_xy, predictions=None):
     """Evaluate one fitted landmark model on Validation and held-out phantoms."""
     landmarks, pose, evaluated = [], [], {}
     for split in ("val", "test"):
         images, references, reference_maps = splits[split]
         if method == "heatmap":
-            maps = predict_spatial(model, images, device)
+            maps = predict_spatial(model, images, device) if predictions is None else predictions[split]
+            if maps.shape != reference_maps.shape:
+                raise ValueError('Heatmap predictions differ from the reference grid.')
             points, confidence, spread = decode_landmarks(maps)
         elif method == "coordinate":
             maps = None
-            points = predict_spatial(model, images, device, heatmap=False) * norm_xy
+            points = (predict_spatial(model, images, device, heatmap=False) * norm_xy
+                      if predictions is None else predictions[split])
+            if points.shape != references.shape:
+                raise ValueError('Coordinate predictions differ from the reference points.')
             confidence = spread = np.full(references.shape[:2], np.nan)
         else:
             raise ValueError(f"Unknown landmark method: {method}")
@@ -568,9 +535,84 @@ def gaze_targets(points, shape):
     return np.stack([gaussian_heatmaps(sample, shape, sigma=2.0) for sample in points])
 
 
-def gaze_objective(logits, target):
+def gaze_objective(logits, target, auxiliary_weight=.25, foreground_weight=15.):
     """Keep the primary target fixed and add the auxiliary loss when supplied."""
-    primary = heatmap_loss(logits[:, :1], target[:, :1])
+    primary = heatmap_loss(logits[:, :1], target[:, :1], foreground_weight)
     if target.shape[1] == 2:
-        primary = primary + .25 * heatmap_loss(logits[:, 1:2], target[:, 1:2])
+        primary = primary + auxiliary_weight * heatmap_loss(logits[:, 1:2], target[:, 1:2], foreground_weight)
     return primary
+
+
+# ==================== 06. Current Spatial Prediction Evidence ===================
+def save_spatial_result(path, arrays, *, cohort, configuration, checkpoint=None):
+    """Save current numerical synthetic predictions, not raw medical data.
+
+    The small NPZ carries only predicted maps/points and JSON metadata.
+    A selected checkpoint, when present, must match the prediction producer.
+    """
+    import json
+    from uuid import uuid4
+    from core.checkpoint import checkpoint_digest
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    metadata = dict(cohort=cohort, configuration=configuration)
+    if checkpoint is not None:
+        with Path(checkpoint).open("rb") as stream:
+            metadata["checkpoint"] = checkpoint_digest(stream)
+    temporary = path.with_name(f".{path.stem}.{uuid4().hex}.npz")
+    try:
+        np.savez_compressed(temporary, metadata=json.dumps(metadata), **arrays)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def load_spatial_result(path, *, cohort, checkpoint=None):
+    """Reload the completed predictions for this synthetic cohort and fit."""
+    import json
+    from core.checkpoint import checkpoint_digest
+
+    with np.load(path, allow_pickle=False) as saved:
+        metadata = json.loads(str(saved["metadata"]))
+        if metadata["cohort"] != json.loads(json.dumps(cohort)):
+            raise ValueError("Spatial prediction cohort differs.")
+        if checkpoint is not None:
+            with Path(checkpoint).open("rb") as stream:
+                if metadata.get("checkpoint") != checkpoint_digest(stream):
+                    raise ValueError("Spatial predictions and fitted weights differ.")
+        arrays = {key: saved[key].copy() for key in saved.files if key != "metadata"}
+    return arrays, metadata["configuration"]
+
+
+def preview_points(image, reference, points, *, title, figsize=(12, 3.5)):
+    """Show input, reference and predicted point locations on the same grid.
+
+    image is H,W or D,H,W. For a volume display its maximum projection
+    along depth; projected points retain x,y, while evaluation uses full xyz.
+    This display is illustrative and is not the physical-distance metric.
+    """
+    image, reference, points = map(np.asarray, (image, reference, points))
+    volume = image.ndim == 3
+    if volume:
+        image = image.max(0)
+    fig, axes = plt.subplots(1, 3, figsize=figsize, layout="constrained")
+    for ax, label in zip(axes, ("Input", "Reference points", "Predicted points")):
+        ax.imshow(image, cmap="gray")
+        ax.set_title(label)
+        ax.axis("off")
+    if len(reference):
+        axes[1].scatter(reference[:, 0], reference[:, 1], c="lime", marker="+")
+    if len(points):
+        axes[2].scatter(points[:, 0], points[:, 1], c="cyan", marker="x")
+    fig.suptitle(title + (" | xy maximum projection" if volume else ""))
+    plt.show()
+    plt.close(fig)
+
+
+def spatial_score_table(model, images, targets, loss, device, *, kind, batch, names):
+    """Evaluate the selected model using the same full-set monitoring metrics."""
+    loader = DataLoader(TensorDataset(torch.as_tensor(images).float(),
+                                     torch.as_tensor(targets).float()), batch_size=batch)
+    value, scores = spatial_evaluation(model, loader, loss, device, kind, names)
+    return dict(loss=value, **scores)

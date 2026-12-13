@@ -82,7 +82,7 @@ def state_id(model):
 
 def train_loop(model,images,labels,device,loss_fn=None,epochs=3,batch=32,lr=.001,min_batch=1,
                *,validation=None,task="classification",options=None,checkpoint=None,output=None,
-               tag="model",prepare=None,identity=None,preview=None,objective_fn=None):
+               tag="model",prepare=None,identity=None,preview=None,objective_fn=None,optimizer=None):
     """Epoch-boundary resume; train/validation evaluated on complete eligible batches."""
     from vision_study import tensor
     from probe_protocol import metrics
@@ -100,7 +100,9 @@ def train_loop(model,images,labels,device,loss_fn=None,epochs=3,batch=32,lr=.001
     if task=="distillation" and not 0<=cfg.get("ema_momentum",.99)<1:raise ValueError("Invalid EMA momentum.")
     device=torch.device(device);model.to(device);params=[p for p in model.parameters() if p.requires_grad]
     from core.training_config import make_optimizer
-    opt = make_optimizer(params, name=cfg.get("optimizer", "adamw"), lr=lr, kwargs=cfg.get("optimizer_kwargs"))
+    opt = optimizer if optimizer is not None else make_optimizer(
+        params, name=cfg.get("optimizer", "adamw"), lr=lr, kwargs=cfg.get("optimizer_kwargs"),
+    )
     amp=bool(cfg.get("mixed_precision",False) and device.type=="cuda")
     scaler=torch.amp.GradScaler("cuda",enabled=amp);rng=np.random.default_rng(cfg.get("seed",42))
     prepare=prepare or (lambda a,y:(tensor(a,device),torch.as_tensor(y,device=device)))
@@ -108,7 +110,7 @@ def train_loop(model,images,labels,device,loss_fn=None,epochs=3,batch=32,lr=.001
     def batches(a,y,shuffle=False):
         indices=torch.randperm(len(a)) if shuffle else torch.arange(len(a))
         chunks=list(indices.split(batch))
-        if not shuffle and len(chunks)>1 and len(chunks[-1])<min_batch:
+        if len(chunks)>1 and len(chunks[-1])<min_batch:
             chunks[-2]=torch.cat((chunks[-2],chunks[-1]));chunks.pop()
         for ix in chunks:
             if len(ix)>=min_batch:yield prepare(a[ix.numpy()],y[ix.numpy()])

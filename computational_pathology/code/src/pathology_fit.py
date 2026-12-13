@@ -173,11 +173,12 @@ def binary_preview(model,forward,batch,device,path,epoch,*,figsize=(9,3)):
     plt.show();plt.close(fig)
 
 
-def train_binary(model,train_batches,val_batches,forward,device,epochs=5,*,options=None,checkpoint=None,output_dir=None,tag="binary",identity=None,adapter=None):
+def train_binary(model,train_batches,val_batches,forward,device,epochs=5,*,options=None,checkpoint=None,output_dir=None,tag="binary",identity=None,adapter=None,optimizer=None,criterion=None):
     """Train only; AP selection mandatory under original development protocol."""
     cfg=dict(options or {});model.to(device)
     names=select_metrics(cfg.get("metrics",BINARY_METRICS),BINARY_METRICS,("ap",))
-    opt=optimizer_for(model,cfg);criterion=binary_objective(cfg,device)
+    opt = optimizer if optimizer is not None else optimizer_for(model, cfg)
+    criterion = criterion if criterion is not None else binary_objective(cfg, device)
     adapter=adapter or (lambda x,y:(x,y))
     def unpack(batch):
         x,y=adapter(*batch);return [a.to(device) for a in x],y.float().to(device).reshape(-1)
@@ -229,6 +230,8 @@ def evaluate_instances(model, loader, device, names, *, threshold=.5, weights=No
         logits,dist,rad=outputs;truth=fg.bool();pred=logits.sigmoid()>=threshold;rm=truth[:,None].expand_as(rad)
         sums+=np.array([(pred&truth).sum().item(),(pred&~truth).sum().item(),(~pred&truth).sum().item(),
             (dist[truth]-d[truth]).abs().sum().item(),truth.sum().item(),(rad[rm]-r[rm]).abs().sum().item(),rm.sum().item()])
+    if not n:
+        raise ValueError("Empty instance evaluation input.")
     tp,fp,fn,de,dn,re,rn=sums
     values=dict(dice=2*tp/(2*tp+fp+fn) if 2*tp+fp+fn else 1.,iou=tp/(tp+fp+fn) if tp+fp+fn else 1.,
         precision=tp/(tp+fp) if tp+fp else 0.,recall=tp/(tp+fn) if tp+fn else 0.,
@@ -236,9 +239,11 @@ def evaluate_instances(model, loader, device, names, *, threshold=.5, weights=No
     return dict(loss=total/n,**{k:values[k] for k in names})
 
 
-def fit_instances(model,train_loader,val_loader,device,*,options,identity,checkpoint,output_dir,tag="03_instance"):
+def fit_instances(model,train_loader,val_loader,device,*,options,identity,checkpoint,output_dir,tag="03_instance",optimizer=None):
     from pathology_v9_models import instance_loss
-    cfg=dict(options);model.to(device);opt=optimizer_for(model,cfg)
+    cfg = dict(options)
+    model.to(device)
+    opt = optimizer if optimizer is not None else optimizer_for(model, cfg)
     names=select_metrics(cfg.get("metrics",INSTANCE_METRICS),INSTANCE_METRICS)
     threshold=cfg.get("threshold",.5);weights=cfg.get("loss_weights",{})
     if not 0<threshold<1:raise ValueError("Threshold must be in (0,1).")

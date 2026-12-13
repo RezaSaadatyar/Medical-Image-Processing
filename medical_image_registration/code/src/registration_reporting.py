@@ -41,6 +41,7 @@ def report_history(history, path, title=None, *, columns=2, figsize=None, show=T
     """Plot all recorded Training and Validation channels with a shared Epoch label."""
     return save_history_plot(
         history, path, title, columns=columns, figsize=figsize, show=show, shared_labels=True,
+        legend_subplot="loss", legend_location="best", show_best_epoch=True, horizontal_pad=2,
         metric_labels={"ncc": "NCC", "mi_nats": "MI (nats)", "iou": "IoU",
                        "asd_mm": "ASD (mm)", "hd95_mm": "HD95 (mm)", "inverse_mm2": "Inverse (mm²)"},
     )
@@ -100,6 +101,22 @@ def average_metrics(rows,names):
     table=pd.DataFrame(rows)
     return {n:float(table[n].mean()) for n in names}
 
+
+def show_validation_scores(results, names, title, path):
+    """Display case means and plot only the comparable bounded diagnostics."""
+    from IPython.display import display
+    from core.history import plot_evaluation_results
+
+    values = results.loc[:, list(names)]
+    display(pd.DataFrame([values.mean(), values.count()], index=["Case mean", "Defined cases"]))
+    bounded = [key for key in names if key in {
+        "dice", "iou", "ncc", "nonpositive_jacobian_fraction", "out_of_bounds_fraction",
+    }]
+    if bounded:
+        fig = plot_evaluation_results(values.mean().to_dict(), metrics=bounded,
+                                      title=title, path=path, kind="bar")
+        plt.close(fig)
+
 def file_fingerprint(path):
     h=sha256()
     with Path(path).open("rb") as f:
@@ -115,8 +132,14 @@ def preview_registration(case, field, *, title=None, path=None, figsize=(14, 7),
         (aligned,"Registered","gray"),(abs(case["fixed"]-aligned),"Residual","magma"),
         (case["fixed_mask"],"Fixed reference","gray"),(case["moving_mask"],"Moving reference","gray"),
         (predicted,"Propagated mask","gray"),(jacobian_determinant(field),"Jacobian","coolwarm")]
-    for ax,(image,label,cmap) in zip(axes.flat,panels):
-        ax.imshow(image[z],cmap=cmap);ax.set_title(label);ax.axis("off")
+    for ax, (image, label, cmap) in zip(axes.flat, panels, strict=True):
+        if label == "Jacobian":
+            visual = ax.imshow(image[z], cmap=cmap)
+            fig.colorbar(visual, ax=ax, fraction=.046, label="det J")
+        else:
+            ax.imshow(image[z], cmap=cmap, vmin=0, vmax=1)
+        ax.set_title(label)
+        ax.axis("off")
     if title:fig.suptitle(title)
     if path:fig.savefig(path,bbox_inches="tight")
     if show:

@@ -33,15 +33,18 @@ def mean_prediction(mean,rows,condition="clean"):
                          "condition":condition} for r in rows])
 
 # =============== 02. Fit on Training and Select on Validation ================
-def fit_model(name,cache,train_rows,val_rows,device,*,options=None):
+def fit_model(name,cache,train_rows,val_rows,device,*,options=None, model=None, optimizer=None):
     if any(row["split"] != "train" for row in train_rows) or any(row["split"] != "val" for row in val_rows):
         raise ValueError("Expected the declared Training and Validation partitions.")
     require_development_groups(((row["patient_id"], row["split"]) for row in (*train_rows, *val_rows)),
                                "Patient")
-    cfg=dict(options or {});seed=cfg.get("seed",17);seed_all(seed)
+    cfg = dict(options or {})
+    seed = cfg.get("seed", 17)
     names=select_metrics(cfg,("mae_pp","rmse_pp","bias_pp","r2"),"mae_pp")
-    model=build_model(name,**cfg.get("model_kwargs",{})).to(device)
-    opt=optimizer_for(model,cfg,LR,1e-4)
+    if model is None:
+        seed_all(seed)
+        model = build_model(name,**cfg.get("model_kwargs",{})).to(device)
+    opt = optimizer if optimizer is not None else optimizer_for(model,cfg,LR,1e-4)
     loss_name=cfg.get("loss","smooth_l1")
     criterion={"smooth_l1":nn.SmoothL1Loss(beta=cfg.get("beta",.1)),"mse":nn.MSELoss(),"mae":nn.L1Loss()}[loss_name]
     train_loader=loader(cache,train_rows,shuffle=True,batch=cfg.get("batch",8),seed=seed)

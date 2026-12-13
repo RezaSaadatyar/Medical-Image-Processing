@@ -6,7 +6,6 @@ import numpy as np
 import pandas as pd
 from scipy import ndimage as ndi
 import torch
-from torch import nn
 from torch.nn import functional as F
 
 from timebase import split_groups
@@ -123,26 +122,7 @@ def smallest_detectable_change(differences):
 # ======================= 03. Shared-Encoder Change Network ===================
 from temporal_core import seed_all, fingerprint, select_metrics, optimizer_for, train_task, preview_panels
 from temporal_core import require_development_groups
-from temporal_models import norm_layer
-
-class SiameseChange(nn.Module):
-    """Shared spatial encoder, signed and absolute feature differences."""
-    def __init__(self,dim=2,channels=(8,16),normalization="none",dropout=0.):
-        super().__init__()
-        conv=nn.Conv2d if dim==2 else nn.Conv3d
-        layers=[];previous=1
-        for width in channels:
-            layers.append(conv(previous,width,3,padding=1))
-            if normalization!="none":layers.append(norm_layer(width,dim,normalization))
-            layers.append(nn.ReLU())
-            if dropout:layers.append((nn.Dropout2d if dim==2 else nn.Dropout3d)(dropout))
-            previous=width
-        self.encoder=nn.Sequential(*layers)
-        self.decoder=nn.Sequential(conv(2*previous,previous,3,padding=1),nn.ReLU(),conv(previous,1,1))
-    def forward(self,a,b):
-        ha,hb=self.encoder(a),self.encoder(b)
-        return self.decoder(torch.cat((hb-ha,(hb-ha).abs()),dim=1))
-
+from models.temporal import SiameseChange
 def pair_tensors(rows,device):
     first=[]; second=[]; labels=[]; masks=[]
     for row in rows:
@@ -186,13 +166,16 @@ def preview_test_change(model, row, device, path, *, figsize=(13.2, 3.7)):
     preview_panels(images, ["Baseline input", "Registered follow-up input", "Reference change", "Predicted change"],
                    f"Test | {row['subject_id']}", path, figsize=figsize)
 
-def fit_change(rows,device,checkpoint,epochs=5,seed=66,*,options=None,output_dir=None):
-    cfg=dict(options or {});seed=cfg.get("seed",seed);seed_all(seed)
+def fit_change(rows,device,checkpoint,epochs=5,seed=66,*,options=None,output_dir=None, model=None, optimizer=None):
+    cfg = dict(options or {})
+    seed = cfg.get("seed", seed)
     train=[r for r in rows if r["split"]=="train"];val=[r for r in rows if r["split"]=="val"]
     require_development_groups(((r["subject_id"], r["split"]) for r in rows), "Subject")
     dim=train[0]["first"].ndim
-    model=SiameseChange(dim,**cfg.get("model_kwargs",{})).to(device)
-    opt=optimizer_for(model,cfg,1e-3)
+    if model is None:
+        seed_all(seed)
+        model = SiameseChange(dim,**cfg.get("model_kwargs",{})).to(device)
+    opt = optimizer if optimizer is not None else optimizer_for(model,cfg,1e-3)
     names=select_metrics(cfg,("dice","sensitivity","false_positive_voxel_rate","coverage"),"dice")
     def objective(a,b,y,v):return masked_change_loss(model(a,b),y,v,cfg.get("bce_weight",1.),cfg.get("dice_weight",1.))
     def train_epoch(update,epoch,rng):

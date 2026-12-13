@@ -72,18 +72,24 @@ def validate_reference(d):
     if (str(d['schema']) != SCHEMA or
             not np.array_equal(d['class_order'], CLASS_ORDER)):
         raise ValueError('Incompatible benchmark or class mapping')
-    for key in ('x', 'y', 'nuisance', 'groups', 'role'):
-        if len(d[key]) != n:
+    for key in ('ids', 'groups', 'role', 'y', 'nuisance'):
+        if d[key].shape != (n,):
             raise ValueError(f'Misaligned {key}')
     if (len(np.unique(d['ids'])) != n or d['x'].shape != (n, 28, 28)
             or d['noise'].shape != d['x'].shape or d['anatomy'].shape != d['x'].shape):
         raise ValueError('Duplicate IDs or invalid image shape')
+    for key in ('ids', 'groups', 'role'):
+        if d[key].dtype.kind != 'U' or np.any(d[key] == ''):
+            raise ValueError(f'Missing or invalid {key}')
+    if not np.isfinite(d['noise']).all() or d['anatomy'].dtype.kind != 'b':
+        raise ValueError('Invalid paired noise or anatomical mask')
+    for key in ('y', 'nuisance'):
+        if d[key].dtype.kind not in 'iu' or not np.isin(d[key], CLASS_ORDER).all():
+            raise ValueError(f'Expected binary integer {key}')
     if not np.isfinite(d['x']).all() or np.any((d['x'] < 0)|(d['x'] > 1)):
         raise ValueError('Invalid intensity domain')
     if set(np.unique(d['role'])) != set(ROLES):
         raise ValueError('Missing or unknown protocol role')
-    if not np.isin(d['y'], CLASS_ORDER).all():
-        raise ValueError('Invalid target')
     roles = pd.DataFrame({'group': d['groups'], 'role': d['role']})
     if roles.groupby('group').role.nunique().max() != 1:
         raise ValueError('A subject crosses protocol roles')
@@ -214,9 +220,11 @@ def dice_iou(a, b):
     return (divide(2*overlap,a.sum()+b.sum()), divide(overlap,(a|b).sum()))
 
 
-def surface_distance(a,b,spacing):
-    a,b = np.asarray(a,bool),np.asarray(b,bool)
-    if a.shape != b.shape or len(spacing)!=a.ndim or np.any(np.asarray(spacing)<=0):
+def surface_distance(a, b, spacing):
+    a, b = np.asarray(a, bool), np.asarray(b, bool)
+    spacing = np.asarray(spacing, dtype=float)
+    if (a.shape != b.shape or spacing.shape != (a.ndim,)
+            or not np.isfinite(spacing).all() or np.any(spacing <= 0)):
         raise ValueError('Invalid common geometry')
     if not a.any() or not b.any():
         return dict(assd=np.nan, hd95=np.nan)
@@ -242,7 +250,9 @@ def lesion_audit(ref,pred):
 def paired_bootstrap(delta, groups, *, draws=500, seed=731):
     """Group-balanced mean; resample all observations of each subject together."""
     delta,groups=np.asarray(delta,float),np.asarray(groups)
-    if delta.ndim!=1 or len(delta)!=len(groups) or not len(delta) or not np.isfinite(delta).all():
+    if (delta.ndim != 1 or groups.shape != delta.shape or not len(delta)
+            or not np.isfinite(delta).all() or pd.isna(groups).any()
+            or not isinstance(draws, (int, np.integer)) or draws < 1):
         raise ValueError('Aligned finite paired differences required')
     means=np.array([delta[groups==g].mean() for g in np.unique(groups)])
     if len(means)<2:

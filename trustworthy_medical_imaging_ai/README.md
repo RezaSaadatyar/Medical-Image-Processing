@@ -1,6 +1,6 @@
 # Trustworthy & Explainable Medical Imaging AI
 
-MIP12 is an educational research programme on evaluating image models, probabilities, uncertainty, distribution shift, explanations and measurement fidelity. It builds on the earlier imaging studies without requiring their experimental outputs. **Status: configurable and resumable refactoring; full notebook execution and empirical evaluation pending.**
+MIP12 is an educational research programme on evaluating image models, probabilities, uncertainty, distribution shift, explanations and measurement fidelity. It builds on the earlier imaging studies without requiring their experimental outputs. All six notebooks were executed sequentially on CPU. The default experiments use known synthetic references. Stage 01 also supports an optional audit of previously produced predictions.
 
 ![Conceptual study workflow](images/study_overview.svg)
 
@@ -8,7 +8,7 @@ MIP12 is an educational research programme on evaluating image models, probabili
 
 The default lightweight reference is a binary synthetic 28 × 28 greyscale image with known central anatomy and a correlated corner nuisance. One generated image represents one independent synthetic subject. Class order is `[0, 1]`. Six disjoint roles are generated before fitting: train, selection, probability calibration, policy, conformal calibration and test. Training-only pooling/scaling and selection NLL determine one frozen logistic model. Independent synthetic regression, environment, lesion, fidelity, repeatability and inverse-model tasks have separate references and units. No real patient, hospital or scanner cohort is assumed.
 
-The earlier E10 OrganAMNIST 11-class crop-level reference and PneumoniaMNIST OOD proxy are not V9 results. An optional runtime acquisition helper is retained for a separately designed and authorised proxy study; it is not used by default. Source-specific licence and identity checks are required first. Cross-modality OOD is not external clinical validation.
+Stage 01 accepts a compatible prediction ledger in an optional branch. The recorded example audits MIP11 OrganAMNIST predictions at the crop level. Patient linkage is unavailable. The historical E10 OrganAMNIST and PneumoniaMNIST proxy experiments are separate from this run.
 
 ## 2. Experimental Programme
 
@@ -25,29 +25,26 @@ The numerical methods and detailed assumptions are in [Research Methods and Evid
 
 ## 3. Main Results
 
-**Pending execution.** No dataset download, model training, full notebook execution, held-out performance, observed calibration or clinical validation is claimed at initial development. The previous software checks are historical; new tests have not been executed. Static source review is not empirical evidence.
+| Stage | Held-out observation |
+| --- | --- |
+| 01 | The frozen synthetic logistic model scored 1.000 balanced accuracy on 240 Test subjects. The separate OrganAMNIST crop audit scored 0.664 macro F1 and 0.942 macro AUROC on 17,778 existing Test predictions. |
+| 02 | With the raw policy threshold locked, accepted coverage fell from 77.5% on clean images to 21.25% on matched blurred images. The classifier remained correct on these synthetic pairs. |
+| 03 | At nominal 90% coverage, ensemble APS covered 93.75% of ID cases and 77.5% under reversal of the generated shortcut correlation. |
+| 04 | With the component-count QC threshold locked, missed-structure detection fell from 100% to 0% in a paired topology challenge. |
+| 05 | Intervening on the marker increased the mean class-1 probability by 0.103 (paired 95% CI 0.092–0.114) with anatomy and noise fixed. |
+| 06 | Omitting a small component gave Dice 0.990 and lesion sensitivity 0.50. A row displacement preserved the column projection to numerical precision while reducing Dice to 0.706. |
+
+[Recorded synthetic results](output/recorded_synthetic/) · [OrganAMNIST crop audit](output/recorded_medmnist/) · [Methods and interpretation](RESEARCH_METHODS_AND_EVIDENCE.md#6-results-and-comparative-analysis)
 
 ## 4. Running and Reviewing the Study
 
 Open [Notebook 01 in Colab](https://colab.research.google.com/github/RezaSaadatyar/Medical-Image-Processing/blob/main/trustworthy_medical_imaging_ai/code/notebooks/01_scientific_evaluation_and_medical_imaging_metrics.ipynb), then execute 01–06 in learning order. CPU is sufficient for the small default examples; a compatible PyTorch GPU can accelerate Stages 03–06. Use the existing Colab PyTorch/CUDA environment and install missing compatible packages from [study requirements](requirements.txt) only. In VS Code connected to Colab, use the same checkout and kernel. Check the repository revision before running; pin the code and settings for one complete run. The shared `setup_colab` is used in check mode to avoid automatic mid-study updates; refresh the checkout deliberately before beginning.
 
-A fresh clone may require `python -m pip install scikit-image` if it is absent. For independent software checks from the repository root: `python -m unittest discover -s trustworthy_medical_imaging_ai/code/tests`. This does not execute notebooks; the newly authored resume continuity test does train small synthetic test models. Run it only when ready to validate the code.
+For software checks, run `python -m pytest -q trustworthy_medical_imaging_ai/code/tests` from the repository root. The release was checked with 33 focused tests, six sequential CPU notebook executions, a fresh-output archive restore and Group DRO continuation from epoch 5 to epoch 6. CPU execution used the local checkout in place of hosted Colab checkout and sync. Hosted Colab and GPU execution were outside this verification.
 
-01 produces `01_reference.npz`; 02–06 restore it explicitly rather than refit a missing classifier. On a new Colab runtime, upload `trustworthy_medical_imaging_ai_Notebook_01_Outputs.zip` to `/content`, then run the restore cell. Save each stage ZIP from Colab Contents for later recovery. The integration stage reads optional named evidence tables only when present. To restore optional Stage 02–05 evidence in a fresh runtime, upload the corresponding stage ZIP and call `ensure_stage_inputs(output_dir, stage_number, ("NN_evidence.csv",))` with the appropriate two-digit prefix. Partial sets must be resolved rather than mixed. Preserve current scientific outputs outside ephemeral storage. Do not commit raw/restricted data or large model weights.
+Notebook 01 produces `01_reference.npz`, which 02–06 restore rather than refit. For a new Colab runtime, upload the relevant stage ZIPs to `/content`. Run each notebook's setup and restore cells first. In Notebook 06, set `CONFIG["restore_evidence"] = (2, 3, 4, 5)` to restore the earlier evidence tables from their ZIPs. Unavailable evidence remains pending when the optional restore is disabled. Save each stage ZIP from Colab Contents for later recovery.
 
-## 5. Files and Saved Outputs
-
-- [Notebooks](code/notebooks/) and [study utilities](code/src/): the active scientific implementations.
-- [Independent tests](code/tests/test_protocol.py): known numerical cases, forward/backward and schema checks.
-- [Images](images/): seven editable conceptual SVGs, not measured results.
-- [Output directory](output/): flat stage-prefixed CSV, NPZ, JSON and PNG artefacts generated at execution. Each stage replaces its named current files. `01_reference.npz` stores ordered synthetic data, fitted coefficients and logits; `02_calibrator.json` stores calibrator parameters and locked policy thresholds; `03_prediction_sets.csv` and `03_interval_predictions.csv` store uncertainty outputs; `04_failure_records.csv` stores reference failure labels separately from QC scores; `05_interventions.csv` stores matched intervention effects; `06_integrated_reliability.csv` retains task-specific evidence and pending status. `NN_provenance.json` records code revision and package versions.
-
-## 6. Interpretation and Scope
-
-Calibration, coverage, selective risk, OOD separation, lesion detection, attribution, physical fidelity and repeatability are different questions. Marginal conformal coverage requires exchangeability; subgroup plots do not establish conditional coverage. Contrast and generated marker groups are not demographic fairness groups. The synthetic structural intervention does not identify a patient causal effect. No clinical diagnosis, referral workflow, deployment safety or universal trust score is claimed. Real-site, clinical scan-rescan and generative clinical validation remain separate research questions. The [Multimodal Medical AI programme](https://github.com/RezaSaadatyar/Multimodal-Medical-AI) owns cross-modal evidence fusion.
-
-
-## 7. Keras-inspired configurable experiments
+### Configuring and resuming PyTorch experiments
 
 Run setup and shared inputs first, then the cell for the model or method
 you want to inspect. Comparison and export cells use the outputs of the
@@ -123,29 +120,19 @@ settings.update(
   physical fidelity retain their task-specific definitions. Conformal scoring
   checks the class and interval inputs and preserves legitimately unbounded
   prediction intervals. Configuration
-  is saved alongside each stage's provenance. The integrated evidence now
+  is saved alongside each stage's provenance. The integrated evidence
   checks actual shared-reference identity as well as code revision; old or
   mismatched shared-reference evidence requires review. It rejects summaries
   that claim an observation for a missing or non-finite value. Independent tasks
   are not combined into a universal trust score.
 
-Regenerate stages 01–06 under one pinned revision and configuration. All
-newly added tests and training code remain unexecuted: only static source
-and notebook structure have been reviewed.
+## 5. Files and Saved Outputs
 
-## Notebook run order and dependencies
+- [Notebooks](code/notebooks/) and [study utilities](code/src/): the active scientific implementations.
+- [Independent tests](code/tests/test_protocol.py): known numerical cases, forward/backward and schema checks.
+- [Images](images/): seven editable conceptual SVGs, not measured results.
+- [Output directory](output/) contains selected recorded aggregates and figures in subdirectories. Runtime notebooks write flat stage-prefixed CSV, NPZ, JSON and PNG artefacts under the output root. Each stage replaces its named current files. `01_reference.npz` stores ordered synthetic data, fitted coefficients and logits; `02_calibrator.json` stores calibrator parameters and locked policy thresholds; `03_prediction_sets.csv` and `03_interval_predictions.csv` store uncertainty outputs; `04_failure_records.csv` stores reference failure labels separately from QC scores; `05_interventions.csv` stores matched intervention effects; `06_integrated_reliability.csv` retains task-specific evidence and pending status. `NN_provenance.json` records code revision and package versions.
 
-Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
+## 6. Interpretation and Scope
 
-| Notebook | Required upstream inputs | Main output or downstream use |
-| --- | --- | --- |
-| [01. Scientific evaluation and medical imaging metrics](code/notebooks/01_scientific_evaluation_and_medical_imaging_metrics.ipynb) | None | `01_reference.npz` and split roles for 02–06 |
-| [02. Calibration and selective prediction](code/notebooks/02_model_calibration_and_selective_prediction.ipynb) | 01 · reference logits and declared roles | Calibration and referral-policy evidence |
-| [03. Uncertainty, ensembles and conformal prediction](code/notebooks/03_bayesian_uncertainty_ensembles_and_conformal_prediction.ipynb) | 01 · fixed reference cohort and roles | Held-out uncertainty, classification and conformal reports |
-| [04. Domain generalisation and silent failures](code/notebooks/04_domain_generalisation_shift_and_silent_failure_detection.ipynb) | 01 · reference cohort; domain training uses its own independent data | Held-out domain and failure-detection evidence |
-| [05. Explainability and counterfactuals](code/notebooks/05_explainability_counterfactuals_and_causal_image_understanding.ipynb) | 01 · reference images, labels and roles | Held-out predictions and explanation controls |
-| [06. Fidelity, robustness and integrated evaluation](code/notebooks/06_imaging_fidelity_robustness_and_integrated_evaluation.ipynb) | 01 · reference artefact; 02–05 · optional named evidence sets | Integrated evidence and fidelity/robustness comparisons |
-
-### Training metrics in held-out reports
-
-Notebooks 03–05 inherit the selected classifier metrics for member, domain and attribution-control Test reports. Conformal coverage, shift-detection and attribution scores remain separately reported under the applicable protocols.
+Calibration, coverage, selective risk, OOD separation, lesion detection, attribution, physical fidelity and repeatability are different questions. Marginal conformal coverage requires exchangeability; subgroup plots do not establish conditional coverage. Contrast and generated marker groups are not demographic fairness groups. The synthetic structural intervention does not identify a patient causal effect. No clinical diagnosis, referral workflow, deployment safety or universal trust score is claimed. Real-site, clinical scan-rescan and generative clinical validation remain separate research questions. The [Multimodal Medical AI programme](https://github.com/RezaSaadatyar/Multimodal-Medical-AI) owns cross-modal evidence fusion.

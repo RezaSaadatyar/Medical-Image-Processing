@@ -2,7 +2,7 @@
 
 **MIP10 | V9 initial implementation**
 
-This document describes the implemented designs and named output contracts; the [study README](README.md) gives the execution sequence. No empirical result or full notebook execution is claimed.
+This document describes the implemented designs and named output contracts; the [study README](README.md) gives the execution sequence. Section 6 reports the executed default synthetic studies and identifies their reference conditions.
 
 ## 1. Research Objective and Scope
 
@@ -48,7 +48,7 @@ The retained WILDS custom split uses Training centres 0, 3 and 4 (including orig
 
 Patch classifiers use Training tile labels. Real MIL fits only constructed bag labels on the same frozen raw ImageNet features; neither the fitted patch head nor patch-supervised CNN is used for real MIL. Neural checkpoints use Validation AP; logistic models fit Training data only. Select primary candidate by maximum Validation AP separately for patch and bag tasks; derive model-specific F1 threshold on Validation using existing deterministic ties. Reconcile labels and source identities before Test. No Test-based re-selection.
 
-Instance evaluation reports foreground Dice, strict IoU > 0.5 one-to-one matches, PQ, AJI+, detection F1, split/merge and count bias, centroid error and area/shape strata. Empty or undefined denominators remain explicit. Spatial enrichment compares observed same-type fraction against a conditional null; spatial classification uses donor partitions. Spectral evaluations compare reconstructed/component errors to known simulated references. TRE uses held-out landmarks. 3D detection reports true/false positives, missed objects, physical localisation error and FROC (false positives per volume versus sensitivity), separately from image reconstruction. Patch/bag classification reports AP, AUROC, balanced accuracy, F1, sensitivity, specificity, precision and Brier score as applicable; ECE uses equal-width bins including score one in the final bin.
+Instance evaluation reports foreground Dice, strict IoU > 0.5 one-to-one matches, PQ, AJI+, detection F1, split/merge and count bias, centroid error and area/shape strata. Select a separate probability threshold for each learned decoder by macro PQ on Validation using a 0.10–0.80 grid with 0.025 increments. Ties favour proximity to 0.5 and then the higher cutoff. Report the Test results once with those values fixed. The raw network report retains the probability threshold of 0.5 used in the Training and Validation pixel metrics. Empty or undefined denominators remain explicit. Spatial enrichment compares observed same-type fraction against a conditional null; spatial classification uses donor partitions. Spectral evaluations compare reconstructed/component errors to known simulated references. TRE uses held-out landmarks. 3D detection reports true/false positives, missed objects, physical localisation error and FROC (false positives per volume versus sensitivity), separately from image reconstruction. Patch/bag classification reports AP, AUROC, balanced accuracy, F1, sensitivity, specificity, precision and Brier score as applicable; ECE uses equal-width bins including score one in the final bin.
 
 ## 5. Methods, Models and Configurations
 
@@ -69,7 +69,12 @@ Optional UNI/CONCH loading requires explicit selection, compatible publisher ins
 
 ## 6. Results and Comparative Analysis
 
-No V9 experimental measurements are available. After execution, review individual stage outputs, reference conditions, development rankings, held-out metrics, failed examples, observed support and negative results. Do not compare metrics across different target levels as though they were interchangeable. No numerical superiority, diagnosis accuracy, clinical utility or external generalisation is claimed. The offline checks described in Section 8 are implementation checks only.
+- **Optics and tiling.** The synthetic pyramid preserved the configured x/y pitch and level-to-base coordinate convention. The learned and heuristic policies each covered the full positive Test ROI at the two-tile budget. Uniform and one seeded random selection covered none at that budget. Test coverage represents one positive slide. [Optics and scale](output/recorded_synthetic/01_level_geometry.csv) · [Budget results](output/recorded_synthetic/02_adaptive_budget.csv).
+- **Instance segmentation.** Classical watershed gave mean PQ 0.719, AJI+ 0.751 and detection F1 0.826 on six Test specimens. Learned watershed reached mean PQ 0.332 and Dice 0.905 after a Validation-selected cutoff of 0.10, the lower end of the grid. The learned radial decoder gave zero valid matches within the declared grid on Validation and at its selected cutoff on Test. The gap between Dice and PQ illustrates the effect of merging and splitting on instance-level reporting. [Validation operating points](output/recorded_synthetic/03_decoder_selection.csv) · [Specimen metrics](output/recorded_synthetic/03_instance_metrics.csv).
+- **Patch models and MIL.** Validation contains eight independent donor bags and 47 valid patch observations. All three patch candidates attained AP 1.00 on the simple nucleus-size target. Position-aware attention achieved lower bag Validation AP than the other three aggregation heads, consistent with positions being generated independently of the target. [Class support](output/recorded_synthetic/04_synthetic_support.csv) · [Validation ranking](output/recorded_synthetic/04_synthetic_selection.csv).
+- **Spatial structure.** GAT and the spatial-statistics readout reached Test AP 1.00, the composition readout 0.867 and GCN 0.806. The graph comparison used six Test specimens and deliberately separated composition from spatial layout. These scores describe ranking within the simple generated niche structures. [Spatial metrics](output/recorded_synthetic/05_graph_test_metrics.csv) · [Radius sensitivity](output/recorded_synthetic/05_graph_scale_sensitivity.png).
+- **Spectra, geometry and volumes.** NNLS abundance RMSE fell from 0.0493 to 0.00882 for IR and from 0.0501 to 0.00455 for MSI with the specified baseline references. Mean held-landmark TRE against known points was 0.181 µm. For three Test tomograms, mean reconstruction RMSE was 0.0221 with limited and 0.00558 with full coverage. Both selected operating points recovered all fifteen targets with zero false positives in the simple fixture. [Spectral recovery](output/recorded_synthetic/06_spectral_recovery.csv) · [Landmarks](output/recorded_synthetic/06_landmark_tre.csv) · [Tomograms](output/recorded_synthetic/06_tomography_reconstruction.csv) · [Fixed 3D detection](output/recorded_synthetic/06_detection_test_fixed.csv).
+- **Representations and shift.** The selected patch CNN achieved Test AP 1.00 under both conditions. Fixed-threshold F1 declined from 1.00 to 0.889. The selected adapted bag model and mean MIL each reached clean AP 1.00, with no ranking difference in 495 valid paired donor bootstrap replicates. Both scored F1 0.667 at their Validation thresholds, and their Brier scores were near 0.25. The simple ranking task and eight Test donors limit the inference from these scores. [Test metrics](output/recorded_synthetic/07_synthetic_test_metrics.csv) · [Paired uncertainty](output/recorded_synthetic/07_synthetic_paired_bootstrap.csv).
 
 ## 7. Robustness, Uncertainty and Additional Analyses
 
@@ -79,12 +84,12 @@ The optional real WILDS branch applies the retained OD multiplier (1.25, 0.85, 1
 
 ## 8. Current Outputs and Reproducibility
 
-| Stage | Named interfaces and evidence to be generated |
+| Stage | Named interfaces and runtime evidence |
 | --- | --- |
 | 01 | `01_source_manifest.csv`, `01_slides.npz`, optics and level geometry; optional private source manifest and aggregate WILDS partition counts |
 | 02 | `02_tile_manifest.csv`, `02_stain_reference.npy`, colour/OD, QC and adaptive-budget comparisons; optional private WSI manifest and separate real stain reference |
-| 03 | `03_instance_model.pt`, `03_predicted_masks.npz`, `03_instance_metrics.csv`, `03_cell_morphology.csv`, reference match and morphology sensitivity tables |
-| 04 | `04_synthetic_bags.npz`, `04_synthetic_models.pt`, `04_synthetic_patch_logistic.joblib`, `04_synthetic_selection.csv`, `04_synthetic_validation_predictions.csv`, histories and optional private WILDS fitted states/Validation predictions |
+| 03 | `03_instance_model.pt`, `03_predicted_masks.npz`, `03_decoder_selection.csv`, `03_instance_metrics.csv`, `03_cell_morphology.csv`, reference match and morphology sensitivity tables |
+| 04 | `04_synthetic_bags.npz`, `04_synthetic_models.pt`, `04_synthetic_patch_logistic.joblib`, `04_synthetic_selection.csv`, `04_synthetic_validation_predictions.csv`, `04_architectures.json`, `04_synthetic_provenance.json`, histories and optional private WILDS fitted states/Validation predictions |
 | 05 | `05_graph_nodes.csv`, `05_graph_edges.csv`, `05_niche_statistics.csv`, model states, selection/evaluation and stability |
 | 06 | Independent spectral cubes/components and recovery, affine geometry/TRE, reconstruction comparison, FROC and `06_object_coordinates.csv` |
 | 07 | Fixed Test metrics and uncertainty, stain/mask sensitivity, `07_patch_embeddings.npz`, `07_bag_embeddings.npz`, `07_feature_export_manifest.csv`, `07_independent_feature_index.csv`; optional private real evaluations |
@@ -93,7 +98,34 @@ Consumers read the named current compatible stage files; Stage 02 requires Stage
 
 The MMAI06 image-side manifest records feature ID and level, source/parent identity, coordinate frame and scale (unknown when not calibrated), dimension and feature file, model and code revision, preprocessing, split, QC, sensitivity and feature/measurement status. The independent feature index does not establish matched assay correspondence. Before actual cross-repository consumption verify schema, permitted keys, availability, calibration, identities and version compatibility.
 
-Implementation verification: six new Python module files were compiled locally and their bytes matched Git blobs; fourteen focused tests passed against the corresponding exact locally available implementations of the instance, MIL, graph and spectral/evaluation modules. Eight SVGs were rendered locally and matched Git blob hashes. Notebook JSON, code-cell structure and output emptiness were checked through GitHub. Complete independent compilation of all notebook cells, the full original test suite, Colab runtime compatibility and optional third-party access remain to be confirmed. No training or full notebook execution was performed.
+The default experiments ran on CPU using Python 3.12 and PyTorch 2.15.0, and the study's 27 focused tests passed. Stage 02 restored the Stage 01 archive and Stage 07 restored the Stage 04 archive in fresh sessions. A Stage 04 patch CNN checkpoint resumed from epoch 6 to epoch 7. A generated tiled TIFF pyramid exercised OpenSlide metadata and level-one bounded tile reads. Generated annotated arrays and the controlled archive fixture exercised the optional readers and split checks. The original WILDS acquisition, Cellpose and UNI/CONCH weights, hosted Colab and GPU runs remain unevaluated.
+
+The principal classification reports use Validation-selected decision thresholds. The separate training-aligned Test tables retain the training metric cutoff of 0.5 for discrete metrics. For current synthetic patch and MIL states, Stage 07 computes the original configured BCE or focal objective directly from Test logits. Loss remains missing for legacy states when the objective settings are unavailable.
+
+### Configurable training and evaluation
+
+Run setup and shared inputs first, then the cell for the method you want to inspect. Comparison and export cells collect results from their named methods. Edit acquisition and split settings in `CONFIG` and each model's architecture and training settings in its own cell. The learned stages (03, 04, 05 and 07) use the shared `python_modules/core` epoch session through `code/src/pathology_fit.py`. Classical estimators and scientific solvers use their task-specific fitting and scoring protocols.
+
+- Configure model depth, width, dropout, normalization (where applicable), transformer heads, radial channels, MIL pooling and graph architecture independently of the training loop.
+- Configure optimizer and learning rate, binary BCE/focal objective, composite instance objective weights, selected metrics, callbacks, early stopping, plateau learning-rate reduction, mixed precision and gradient clipping. The binary validation AP selection rule and instance Validation loss selection remain the default scientific comparison criteria.
+- History plots show every logged Training and Validation epoch with one shared Epoch label. Synthetic previews show fixed Validation batches at the first and last completed epochs, including an early stopping epoch. In a model cell, set `preview_count=0` to omit previews, or edit `preview_figsize` and `history_figsize` to resize figures. Validation determines the classification and instance-decoder operating points used for Test. Foreground Dice/IoU and object-level PQ/AJI+ describe different aspects of instance prediction.
+- For example, in Notebook 04, edit the dictionaries in **Synthetic patch CNN** before constructing and fitting the model:
+
+```python
+architecture.update(depth=3, width=32, normalization="batch", dropout=0.15)
+settings.update(
+    epochs=20, lr=0.0005, batch_size=16,
+    metrics=["accuracy", "f1", "sensitivity", "precision", "auroc"],
+    early_stopping={"patience": 5},
+    reduce_lr={"patience": 2, "factor": 0.5},
+    checkpoint_every=1, checkpoint_keep=2,
+)
+```
+
+- To continue a compatible interrupted run, enable `resume_training=True` in the model cell and keep its trusted local checkpoint. Epoch-boundary state includes model, optimizer, scaler, callback states, history, random streams and best-model selection. The fingerprint checks data, architecture, configuration and the producing source revision. A checkpoint that already stopped early stays stopped. Best-model weights and latest training state are stored separately.
+- Local training checkpoints and completed estimator caches use `MEDICAL_IMAGE_CACHE/mip10_refactored` (default base `/content/medical_image_cache`). Optional WILDS checkpoints use its private cache. Use persistent trusted storage to resume across sessions. The resume switch in a classical estimator cell restores a compatible completed fit. Interrupted batch solvers restart from their initial state.
+- Stage 07 requires `04_architectures.json` from Stage 04 to reconstruct the matching encoders and MIL heads. The optional real-data branches remain opt-in and private images, weights and patient-linked artifacts must not be publicly exported.
+- New synthetic Stage 04 exports include `04_synthetic_provenance.json` to tie fitted weights, data, architecture and Validation evidence to one run. Stage 07 verifies the hashes and checks each method's Validation units, donors and labels. Legacy exports with an architecture file but without the provenance record load with a warning.
 
 ## 9. Discussion, Limitations and Future Work
 

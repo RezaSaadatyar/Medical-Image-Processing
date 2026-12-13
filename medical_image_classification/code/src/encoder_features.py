@@ -18,8 +18,14 @@ from training import checkpoint_identity, extract_features, seed_everything
 
 
 def prepare_encoder_data(name, training_data, validation_data, *,
-                         cache, device, output_dir, checkpoint_dir, dataset_signature):
+                         cache, device, output_dir, checkpoint_dir, dataset_signature=None,
+                         manifest_path=None, image_size=224):
     """Reuse frozen features within a notebook session and retain their provenance."""
+    if image_size != 224:
+        raise ValueError("The fixed pretrained encoder protocol requires 224-pixel inputs.")
+    if dataset_signature is None:
+        from pathlib import Path
+        dataset_signature = sha256(Path(manifest_path).read_bytes()).hexdigest()
     train_source, train_y = training_data
     val_source, val_y = validation_data
     encoder_name = "dinov2_small" if name == "dinov2_small" else "vit_b16"

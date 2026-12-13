@@ -8,12 +8,13 @@ import sys
 import unittest
 
 import numpy as np
+import pandas as pd
 import SimpleITK as sitk
 import torch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"python_modules"))
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"code"/"src"))
-from registration_data import partition_cases, reference_grid
+from registration_data import mask_origin_offset, partition_cases, reference_grid
 from registration_geometry import (identity_field, warp, sitk_field,
                                    jacobian_determinant, dice, surface_distances)
 from learning_registration import (torch_warp, build_model, smoothness, integrate_velocity_torch,
@@ -22,13 +23,47 @@ from registration_geometry import (voxel_to_world_affine, apply_affine, lps_ras,
     resample_affine, field_landmark_tre_mm, inverse_consistency_mm, integrate_velocity,
     ncc, mutual_information)
 from registration_anatomy import physical_volume_mm3, mask_to_mesh, mesh_qc
-from registration_experiment import load_spatial
+from registration_experiment import load_candidate_results, load_spatial
 from core.checkpoint import experiment_signature
 from hashlib import sha256
 
 
 # ==================== 01. Synthetic Geometry and Sampling ====================
 class RegistrationTests(unittest.TestCase):
+    def test_inspiration_mask_origin_respects_native_index_correspondence(self):
+        scan = sitk.Image([6, 7, 8], sitk.sitkFloat32)
+        scan.SetSpacing((1.75, 1.25, 1.75))
+        scan.SetOrigin((-186., -111., 1644.))
+        mask = sitk.Image(scan)
+        mask.SetOrigin((-186.07, -111.606, 1644.5))
+        np.testing.assert_allclose(mask_origin_offset(scan, mask),
+                                   [-.07/1.75, -.606/1.25, .5/1.75])
+        mask.SetOrigin((-186.07, -111.7, 1644.5))
+        with self.assertRaisesRegex(ValueError, "half a voxel"):
+            mask_origin_offset(scan, mask)
+
+    def test_completed_case_table_rejects_changed_prepared_input(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "prepared").mkdir()
+            source = root / "prepared" / "fixture.npz"
+            data = b"prepared fixture"
+            source.write_bytes(data)
+            row = {"file": source.name, "case_id": 9, "split": "val"}
+            signature = experiment_signature({
+                "model": "identity", "row": row, "condition": "clean", "config": {},
+                "file": sha256(data).hexdigest(), "checkpoint": None,
+            })
+            pd.DataFrame([dict(model="identity", case_id=9, split="val", condition="clean",
+                               dice=1.0, field_signature=signature)]).to_csv(
+                root / "02_val_identity_cases.csv", index=False,
+            )
+            table = load_candidate_results(root, root, "02", (row,), ("identity",))["identity"]
+            self.assertEqual(table.dice.tolist(), [1.0])
+            source.write_bytes(b"replacement paired data")
+            with self.assertRaisesRegex(ValueError, "Stale case results"):
+                load_candidate_results(root, root, "02", (row,), ("identity",))
+
     def test_cached_spatial_field_requires_matching_input(self):
         with TemporaryDirectory() as directory:
             cache = Path(directory)

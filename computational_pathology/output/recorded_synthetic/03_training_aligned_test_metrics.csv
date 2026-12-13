@@ -1,0 +1,8 @@
+model,condition,metric,value,valid_units,status,note
+InstanceNet,clean,loss,1.3095685243606567,,reported,
+InstanceNet,clean,dice,0.0,,reported,
+InstanceNet,clean,iou,0.0,,reported,
+InstanceNet,clean,precision,0.0,,reported,
+InstanceNet,clean,recall,0.0,,reported,
+InstanceNet,clean,distance_mae,1.1622720622987797,,reported,
+InstanceNet,clean,radial_mae,3.401555173587713,,reported,

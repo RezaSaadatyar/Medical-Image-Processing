@@ -77,9 +77,9 @@ class TinyPatchEncoder(nn.Module):
     def forward(self,x):
         if self.kind=="cnn":
             return self.model(x)
+        if x.ndim != 4 or x.shape[1:] != (3, 32, 32):
+            raise ValueError("Teaching ViT expects batched RGB 32 by 32 patches.")
         z=self.patch(x).flatten(2).transpose(1,2)
-        if z.shape[1]!=self.position.shape[1]:
-            raise ValueError("Teaching ViT expects 32 by 32 patches.")
         return self.model(z+self.position).mean(1)
 
 
@@ -95,12 +95,14 @@ class MaskedMIL(nn.Module):
         self.dropout=nn.Dropout(dropout);self.head=nn.Linear(width,1)
 
     def forward(self,z,mask,xy=None):
-        if mask.shape!=z.shape[:2] or not mask.any(1).all():
+        if z.ndim != 3 or mask.dtype != torch.bool or mask.shape != z.shape[:2] or not mask.any(1).all():
             raise ValueError("Every bag needs a valid instance and aligned mask.")
         if self.position:
             if xy is None or xy.shape!=(*z.shape[:2],2):
                 raise ValueError("Position-aware bag requires normalised x/y.")
             z=torch.cat([z,xy],dim=-1)
+        # Clear padded tokens before the projection, including non-finite sentinels.
+        z = z.masked_fill(~mask[..., None], 0.0)
         z=self.dropout(torch.tanh(self.project(z)))
         if self.mode=="max":
             pooled=z.masked_fill(~mask[...,None],-torch.inf).max(1).values

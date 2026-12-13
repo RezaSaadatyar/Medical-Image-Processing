@@ -202,7 +202,7 @@ def load_annotated_instances(path):
             raise ValueError("Expected images, labels, donor_id, specimen_id, split and mpp.")
         data={k:f[k] for k in required}
     images,labels=data["images"],data["labels"]
-    if images.ndim!=3 or images.shape!=labels.shape or not np.isfinite(images).all():
+    if images.ndim!=3 or not images.size or images.shape!=labels.shape or not np.isfinite(images).all():
         raise ValueError("Expected aligned grayscale [N,H,W] images and integer masks.")
     if images.min()<0 or images.max()>1 or labels.dtype.kind not in "iu" or (labels<0).any():
         raise ValueError("Images must be [0,1]; masks non-negative integers.")
@@ -210,11 +210,16 @@ def load_annotated_instances(path):
     for k in ("donor_id","specimen_id","split"):
         if data[k].shape!=(n,) or data[k].dtype.kind not in "US" or np.any(data[k]==""):
             raise ValueError("Missing or invalid aligned "+k)
-    if data["mpp"].shape!=(n,2):
-        raise ValueError("MPP must have x/y values per image; NaN means unknown.")
+    pitch = data["mpp"]
+    if pitch.shape != (n, 2) or pitch.dtype.kind not in "fiu":
+        raise ValueError("MPP must contain numeric x/y values per image.")
+    calibrated = np.isfinite(pitch).all(axis=1) & (pitch > 0).all(axis=1)
+    unknown = np.isnan(pitch).all(axis=1)
+    if not np.all(calibrated | unknown):
+        raise ValueError("MPP must be positive for both axes or unknown on both axes.")
     groups=pd.DataFrame({k:data[k] for k in ("donor_id","specimen_id","split")})
     if not set(groups.split)<={"train","val","test"} or (
             groups.groupby("donor_id").split.nunique()>1).any() or (
-            groups.groupby("specimen_id")[["donor_id","split"]].nunique()>1).any():
+            groups.groupby("specimen_id")[["donor_id","split"]].nunique()>1).to_numpy().any():
         raise ValueError("Donor/specimen linkage or split isolation is invalid.")
     return data

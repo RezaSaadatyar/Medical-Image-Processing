@@ -1,0 +1,5 @@
+method,threshold,n_streamlines,n_assigned,dropped,edge_count,mean_length_mm
+deterministic,1,4,3,1,1,6.9999999999999964
+deterministic,2,4,3,1,1,6.9999999999999964
+probabilistic,1,4,3,1,1,7.0
+probabilistic,2,4,3,1,1,7.0

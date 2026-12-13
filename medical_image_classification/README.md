@@ -1,8 +1,8 @@
 # Medical Image Classification
 
-> **Source refactor status:** All five notebooks have been updated to use shared configurable components. They have not been executed after this refactor. Numerical values and saved figures below are historical evidence of the earlier implementation; rerun NB01–05 in order to regenerate them.
+> **Source refactor status:** NB02 retains its owner-executed cells and accepted layout. NB01 and NB03–05 have been aligned to the same development standard; the new source has not been executed on the complete medical datasets. Numerical values and saved figures below remain recorded evidence from earlier runs, not new results of this revision.
 
-How well does a model trained to recognise colorectal tissue classify patches from another centre? Five executed notebooks compare 17 candidates, from a class-frequency baseline to transfer CNNs and frozen vision encoders. DenseNet-121 led on Validation and achieved **0.9245 macro F1 on 7,180 held-out patches**. Three smaller experiments examine binary, multilabel and ordinal targets separately.
+How well does a model trained to recognise colorectal tissue classify patches from another centre? The recorded study compares 17 candidates, from a class-frequency baseline to transfer CNNs and frozen vision encoders. DenseNet-121 led on Validation and achieved **0.9245 macro F1 on 7,180 held-out patches**. Three smaller experiments examine binary, multilabel and ordinal targets separately.
 
 ![PathMNIST study overview showing the patch-level task, model selection and held-out performance of DenseNet-121](images/study_overview.svg)
 
@@ -58,7 +58,7 @@ DenseNet-121 correctly classified 6,785 of 7,180 Test patches. Cancer-associated
 
 ### Reviewing saved evidence
 
-Open the [Validation ranking](output/05_validation_selection.csv) to see how DenseNet-121 was chosen. Follow its row into the [Test comparison](output/05_test_metrics.csv), then inspect the [confusion matrix](output/05_primary_confusion.png) for the tissue classes it confused. These files and the five executed notebooks can be read directly on GitHub.
+Open the [Validation ranking](output/05_validation_selection.csv) to see how DenseNet-121 was chosen. Follow its row into the [Test comparison](output/05_test_metrics.csv), then inspect the [confusion matrix](output/05_primary_confusion.png) for the tissue classes it confused. These files and the notebook sources can be read directly on GitHub.
 
 ### Re-running the analysis
 
@@ -70,13 +70,13 @@ Data are acquired through the official MedMNIST downloader under `/content/medic
 
 Notebooks 02–04 consume the 01 task manifest; 04 also consumes the unweighted compact CNN checkpoint from 02. Notebook 05 reads the four Validation prediction tables, manifest and Train prior and restores all fitted models. Each fitted model and its prediction table share a fit identifier; both hybrid heads additionally record the compact CNN fit used for feature extraction. A changed fit requires regeneration of its dependent predictions or hybrid heads before final evaluation. The assigned development rows are used consistently across all stages. Models and predictions from an earlier cohort must be regenerated. Stage-specific CSV/PNG outputs are written to `output/`. The stage ZIP includes current evidence files, not weights; retain both the output tables and local checkpoints across runtime resets. Reacquire data or rerun the producing stage when a required file is missing. Do not reselect models after inspecting Test.
 
-For resumable training with a custom loss, pass a stable `loss_id` to `fit_classifier`, such as `"focal-gamma-2-v1"`. Update it whenever the objective's implementation or settings change. A custom optimizer is checked against the ordered parameters and settings of each group. Earlier exploratory checkpoints with a custom loss or optimizer require their producing revision to resume. The published recipes retain their checkpoint format and identity.
+The model cells use the shared Trainer with native PyTorch loss and optimiser objects. A custom resumable loss requires a stable `loss_identity` in the Trainer and its appropriate loss normaliser. The selected canonical recipes retain the existing downstream checkpoint format; incompatible older exploratory or latest-state files must not be reused.
 
 ## 5. Files and Saved Outputs
 
 | Location | Contents |
 | --- | --- |
-| [Notebooks](code/notebooks/) and [source modules](code/src/) | Five executed experiments, model definitions, feature extraction and evaluation code |
+| [Notebooks](code/notebooks/) and [source modules](code/src/) | Five experiment notebooks, model definitions, feature extraction and evaluation code |
 | [Study diagrams](images/) | Overview and one explanatory figure per notebook |
 | [Saved outputs](output/) | Stage 01 records patch assignments and the class prior. Stages 01–04 record Validation predictions and metrics. Stage 05 records Test comparisons, calibration, errors and independent task results. |
 | [Offline tests](tests/) | Checks for study code |
@@ -95,24 +95,25 @@ Sources: [MedMNIST](https://medmnist.com/), [MedMNIST+](https://doi.org/10.5281/
 The canonical image CNN, transfer backbones and frozen heads are in
 `python_modules/models/`; reusable training, callbacks, checkpointing, dynamic
 history and real prediction displays are in `python_modules/core/`.
-The PathMNIST adapter is `code/src/training.py`, with explicit
-`TrainingOptions` in `code/src/training_options.py`. Notebook 02–04 each expose
-editable metric names, architecture/head options, loss/optimizer factories,
-per-candidate learning settings, best checkpoint, early stopping, scheduler,
-AMP, clipping, logging, preview, and resume settings. Defaults preserve the
-recorded benchmark recipe and Validation macro-F1 selection. Changing a
-scientific parameter requires `benchmark=False`; exploratory artifacts stay
-outside the benchmark output/checkpoint directories and cannot be silently
-loaded by NB05.
+NB02–04 call the shared Trainer directly with explicit architecture, data loaders,
+optimiser, loss, metrics and independent callbacks. The study-specific
+`ClassificationRun` adapter in `code/src/cnn_experiment.py` retains the
+accepted NB02 `CNNRun` entry point and manages checkpoint identity, local
+current results and automatic routing of non-default scientific settings.
+The previous `TrainingOptions` interface is retained for existing consumers,
+not used in the revised model cells. No manual benchmark flag is required.
+NB01 uses native classical-estimator options and completed-fit reuse; changed
+settings are routed to exploratory outputs. Complete compatible default runs
+update the canonical tables used by NB05.
 
 ### Starting or resuming
 
-- Set `save_resume=True` and `resume_training=False` to start a new run. Set
+- The model-cell default `resume_training=False` starts a new run and saves local latest state. Set
   `resume_training=True` after an interruption. Existing compatible
   `<candidate>.latest.pt` checkpoints resume at the next epoch. A missing
   latest file raises an error. Use `resume_training=False` for a fresh run.
 - `checkpoint_every=1` saves after each completed epoch. `checkpoint_keep`
-  controls the number of latest plus same-run archival snapshots retained.
+  is an optional shared Trainer control for retaining latest plus same-run archival snapshots.
   `epochs` is the total target, not an additional epoch count. A restored
   early-stopped run stays stopped.
 - Latest checkpoints include model, optimizer, AMP scaler, callbacks/scheduler,
@@ -128,14 +129,11 @@ loaded by NB05.
   reuse, not epoch recovery inside a batch fit. Interrupted unfinished
   candidates must be fitted again. NB04 frozen feature extraction is recomputed
   when reopening the notebook; only trained heads have epoch resume.
-- NB05 alone accesses held-out Test for PathMNIST. It keeps all mandatory protocol
-  metrics and additionally displays user-selected metrics, actual samples,
-  ROC and precision–recall curves. NB01–04 use only development data for
+- NB05 alone performs held-out Test scoring for PathMNIST. Each candidate displays its development-aligned metric table and eight fixed actual Test examples by default, with observed/predicted classes and confidence. It retains the independent final diagnostics, including calibration and ROC/PR curves. Candidate records are local; the complete comparison checks their fit and cohort identity. NB01–04 use only development data for
   selection/visualization.
 
 The offline test source includes component checks and resume continuity tests;
-they are provided for the author to run. No model, notebook or test was run
-during this source refactor.
+they are provided for the author to run. The new full study execution and integrated offline tests have not been verified in this environment.
 
 ## Notebook run order and dependencies
 

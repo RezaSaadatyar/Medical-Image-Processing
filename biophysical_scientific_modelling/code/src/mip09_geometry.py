@@ -144,6 +144,34 @@ def tetra_quality(vertices,tets):
     return {'signed_volume_m3':vol,'jacobian_m3':jac,'mean_ratio':quality}
 
 
+def validate_rectangular_mesh(vertices, tets, boundary, tags, lengths):
+    """Check a staged SI mesh before applying loads to its labelled faces."""
+    v, t, b, labels, dims = map(np.asarray, (vertices, tets, boundary, tags, lengths))
+    if (v.ndim != 2 or v.shape[1] != 3 or not np.isfinite(v).all()
+            or dims.shape != (3,) or not np.isfinite(dims).all() or np.any(dims <= 0)
+            or t.dtype.kind not in 'iu' or b.dtype.kind not in 'iu'
+            or b.ndim != 2 or b.shape[1] != 3 or labels.shape != (len(b),)
+            or np.any(v < -1e-12) or np.any(v > dims + 1e-12)):
+        raise ValueError('Invalid rectangular mesh arrays or coordinate extent.')
+    quality = tetra_quality(v, t)
+    face_counts = Counter(tuple(sorted(face)) for tet in t for face in combinations(tet, 3))
+    exterior = {face for face, count in face_counts.items() if count == 1}
+    supplied = {tuple(sorted(face)) for face in b}
+    if supplied != exterior or len(supplied) != len(b) or max(face_counts.values()) > 2:
+        raise ValueError('Boundary triangles must match the unique exterior faces.')
+    names = {f'{axis}{side}' for axis in 'xyz' for side in ('min', 'max')}
+    if set(labels) != names:
+        raise ValueError('All six rectangular boundary labels are required.')
+    for axis, name in enumerate('xyz'):
+        for side, position in (('min', 0.0), ('max', dims[axis])):
+            points = v[b[labels == f'{name}{side}'], axis]
+            if not np.allclose(points, position, atol=1e-12, rtol=0):
+                raise ValueError(f'Mislabeled mesh boundary: {name}{side}.')
+    if not np.isclose(quality['signed_volume_m3'].sum(), dims.prod(), rtol=1e-10, atol=0):
+        raise ValueError('Mesh domain volume mismatch.')
+    return quality
+
+
 # ============================ 03. MIP05 Interface ============================
 def read_mip05_surface(path, *, expected_case, expected_region):
     """Read the documented MIP05.mesh.v1 surface NPZ, not a volume mesh.

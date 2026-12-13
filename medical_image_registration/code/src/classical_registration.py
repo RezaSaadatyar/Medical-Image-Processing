@@ -11,7 +11,9 @@ from registration_geometry import (apply_affine, identity_field, landmark_tre_mm
                                    mutual_information, ncc, sitk_field)
 
 # ================== 01. Multiresolution Global Registration ==================
-def registration_method(iterations, metric="correlation", *, learning_rate=1., shrink=(4,2,1), sigma=(2,1,0), mi_bins=32, convergence=1e-6, window=10):
+def registration_method(iterations, metric="correlation", *, learning_rate=1.,
+                        shrink=(4, 2, 1), sigma=(2, 1, 0), mi_bins=32,
+                        convergence=1e-6, window=10, max_step_mm=None):
     reg = sitk.ImageRegistrationMethod()
     if metric == "correlation":
         reg.SetMetricAsCorrelation()
@@ -26,29 +28,39 @@ def registration_method(iterations, metric="correlation", *, learning_rate=1., s
     reg.SetShrinkFactorsPerLevel(list(shrink))
     reg.SetSmoothingSigmasPerLevel(list(sigma))
     reg.SmoothingSigmasAreSpecifiedInPhysicalUnitsOn()
+    step_options = {}
+    if max_step_mm is not None:
+        if not np.isfinite(max_step_mm) or max_step_mm <= 0:
+            raise ValueError("The physical registration step must be positive and finite.")
+        step_options = dict(estimateLearningRate=reg.EachIteration, lineSearchUpperLimit=1.0,
+                            maximumStepSizeInPhysicalUnits=float(max_step_mm))
     reg.SetOptimizerAsGradientDescentLineSearch(
         learningRate=learning_rate, numberOfIterations=iterations,
-        convergenceMinimumValue=convergence, convergenceWindowSize=window)
+        convergenceMinimumValue=convergence, convergenceWindowSize=window, **step_options)
     reg.SetOptimizerScalesFromPhysicalShift()
     return reg
 
-def rigid_transform(fixed, moving, metric="correlation", *, iterations=100, callback=None, **kwargs):
+def rigid_transform(fixed, moving, metric="correlation", *, iterations=100, callback=None,
+                    max_step_voxels=None, **kwargs):
     initial = sitk.CenteredTransformInitializer(
         fixed, moving, sitk.Euler3DTransform(),
         sitk.CenteredTransformInitializerFilter.GEOMETRY)
     rigid = sitk.Euler3DTransform(initial)
-    method = registration_method(iterations, metric, **kwargs)
+    max_step_mm = None if max_step_voxels is None else max_step_voxels * min(fixed.GetSpacing())
+    method = registration_method(iterations, metric, max_step_mm=max_step_mm, **kwargs)
     attach_trace(method,callback)
     method.SetInitialTransform(rigid, inPlace=True)
     method.Execute(fixed, moving)
     return rigid
 
-def affine_transform(fixed, moving, rigid, metric="correlation", *, iterations=100, callback=None, **kwargs):
+def affine_transform(fixed, moving, rigid, metric="correlation", *, iterations=100, callback=None,
+                     max_step_voxels=None, **kwargs):
     affine = sitk.AffineTransform(3)
     affine.SetCenter(rigid.GetCenter())
     affine.SetMatrix(rigid.GetMatrix())
     affine.SetTranslation(rigid.GetTranslation())
-    method = registration_method(iterations, metric, **kwargs)
+    max_step_mm = None if max_step_voxels is None else max_step_voxels * min(fixed.GetSpacing())
+    method = registration_method(iterations, metric, max_step_mm=max_step_mm, **kwargs)
     attach_trace(method,callback)
     method.SetInitialTransform(affine, inPlace=True)
     method.Execute(fixed, moving)

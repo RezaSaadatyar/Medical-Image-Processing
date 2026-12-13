@@ -1,0 +1,13 @@
+donor_id,specimen_id,slide_id,split,width,height,mpp_x,mpp_y,target,source,annotation,tissue_fraction
+synthetic-slide-donor-00,synthetic-specimen-00,synthetic-slide-00,train,768,512,0.5,0.7,0,synthetic,simulated_region,0.5035476684570312
+synthetic-slide-donor-01,synthetic-specimen-01,synthetic-slide-01,train,768,512,0.5,0.7,1,synthetic,simulated_region,0.5034942626953125
+synthetic-slide-donor-02,synthetic-specimen-02,synthetic-slide-02,train,768,512,0.5,0.7,0,synthetic,simulated_region,0.5036087036132812
+synthetic-slide-donor-03,synthetic-specimen-03,synthetic-slide-03,train,768,512,0.5,0.7,1,synthetic,simulated_region,0.5035756429036459
+synthetic-slide-donor-04,synthetic-specimen-04,synthetic-slide-04,train,768,512,0.5,0.7,0,synthetic,simulated_region,0.5036748250325521
+synthetic-slide-donor-05,synthetic-specimen-05,synthetic-slide-05,train,768,512,0.5,0.7,1,synthetic,simulated_region,0.5035909016927084
+synthetic-slide-donor-06,synthetic-specimen-06,synthetic-slide-06,train,768,512,0.5,0.7,0,synthetic,simulated_region,0.5036137898763021
+synthetic-slide-donor-07,synthetic-specimen-07,synthetic-slide-07,train,768,512,0.5,0.7,1,synthetic,simulated_region,0.5034383138020834
+synthetic-slide-donor-08,synthetic-specimen-08,synthetic-slide-08,val,768,512,0.5,0.7,0,synthetic,simulated_region,0.5035629272460938
+synthetic-slide-donor-09,synthetic-specimen-09,synthetic-slide-09,val,768,512,0.5,0.7,1,synthetic,simulated_region,0.5035578409830729
+synthetic-slide-donor-10,synthetic-specimen-10,synthetic-slide-10,test,768,512,0.5,0.7,0,synthetic,simulated_region,0.5034535725911459
+synthetic-slide-donor-11,synthetic-specimen-11,synthetic-slide-11,test,768,512,0.5,0.7,1,synthetic,simulated_region,0.5035349527994791

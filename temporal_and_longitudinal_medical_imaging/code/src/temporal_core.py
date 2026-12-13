@@ -33,10 +33,11 @@ def training_options(callback_names, *, metrics, preview_count=1, preview_figsiz
     return {**options, **overrides}
 
 
-def report_history(history, path, title=None, *, columns=2, figsize=None, show=True):
+def report_history(history, path, title=None, *, columns=2, figsize=None, show=True, metrics="all"):
     """Plot recorded Training and Validation channels using one shared Epoch label."""
     return save_history_plot(
         history, path, title, show=show, columns=columns, figsize=figsize, shared_labels=True,
+        legend_subplot="loss", show_best_epoch=True, horizontal_pad=2, metrics=metrics,
         metric_labels={"macro_f1": "Macro F1", "segment_f1_at_50": "Segment F1 @ 0.50",
                        "mae_pp": "MAE (pp)", "rmse_pp": "RMSE (pp)",
                        "pck_at_05_diagonal": "PCK @ 5% diagonal", "epe": "Endpoint error (px)"},
@@ -95,7 +96,7 @@ def optimizer_for(model,cfg,lr,weight_decay=.01):
                           kwargs=cfg.get("optimizer_kwargs"))
 
 def train_task(model,opt,device,checkpoint,cfg,*,epochs,seed,identity,names,monitor,mode,
-               train_epoch,evaluate,preview=None,best_metadata=None,loaders=()):
+               train_epoch,evaluate,preview=None,best_metadata=None,loaders=(), retain_history=False):
     """Task adapters supply train_epoch(update, epoch, rng) and evaluate(split)."""
     checkpoint=Path(checkpoint);rng=np.random.default_rng(seed)
     amp=bool(cfg.get("mixed_precision",False) and torch.device(device).type=="cuda")
@@ -106,11 +107,13 @@ def train_task(model,opt,device,checkpoint,cfg,*,epochs,seed,identity,names,moni
     if preview and cfg.get("preview_every",1):
         callbacks.append(PredictionVisualizer(
             preview, cfg.get("preview_every", 1), last_epoch=total if endpoints else None,
-            after_epoch_callbacks=endpoints,
+            after_epoch_callbacks=endpoints, epochs=cfg.get("preview_epochs"),
         ))
+    reporting_options = ("preview_endpoints", "preview_epochs", "preview_figsize", "preview_count",
+                         "preview_seed", "preview_every", "display_every", "csv_logger")
     config=dict(identity=identity,seed=seed,metrics=names,device=str(device),torch=str(torch.__version__),
-        options=training_identity_options(
-            cfg, exclude=("preview_endpoints", "preview_figsize", "preview_count") if endpoints else ()))
+        options=training_identity_options(cfg, exclude=reporting_options),
+        optimizer=type(opt).__qualname__, optimizer_defaults=opt.defaults)
     session=EpochSession(model,opt,rng,checkpoint.with_suffix(".latest.pt"),config,
         monitor="val_"+monitor,mode=mode,log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
         resume=cfg.get("resume_training",False),callbacks=callbacks,early_stopping=cfg.get("early_stopping"),
@@ -136,8 +139,13 @@ def train_task(model,opt,device,checkpoint,cfg,*,epochs,seed,identity,names,moni
             **{"val_"+n:float(va[n]) for n in names}),total)
         if session.stop_training:break
     selected=session.finish()
-    atomic_torch_save(dict(best_metadata or {},epoch=selected,state_dict=session.best.state),checkpoint)
-    return pd.DataFrame(session.history)
+    history = pd.DataFrame(session.history)
+    history.attrs["selected_epoch"] = selected
+    artifact = dict(best_metadata or {}, epoch=selected, state_dict=session.best.state)
+    if retain_history:
+        artifact.update(history=session.history, run_id=session.run_id)
+    atomic_torch_save(artifact, checkpoint)
+    return history
 
 
 def preview_panels(arrays, labels, title, path=None, *, figsize=None):

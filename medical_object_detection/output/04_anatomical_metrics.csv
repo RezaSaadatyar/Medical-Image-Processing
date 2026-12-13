@@ -1,0 +1,3 @@
+task,method,unit,tolerance,threshold,scans,negative_scans,references,tp,fp,fn,sensitivity,precision,f1,fp_per_scan,mean_matched_distance,median_matched_distance
+anatomical,template,mm,4.0,0.7,16,0,32,32,0,0,1.0,1.0,1.0,0.0,0.0,0.0
+anatomical,heatmap,mm,4.0,0.5,16,0,32,32,0,0,1.0,1.0,1.0,0.0,0.15,0.0

@@ -3,40 +3,31 @@
 import numpy as np
 import pandas as pd
 import torch
-from torch import nn
 from temporal_core import seed_all, fingerprint, select_metrics, optimizer_for, train_task, preview_panels
 from temporal_core import require_development_groups
-from temporal_models import norm_layer
+from models.temporal import DenseFlowCNN
 from pathlib import Path
 from motion import known_pair, field_metrics, motion_method_evidence, prepare_motion_cases
 
-class DenseFlowCNN(nn.Module):
-    """Two-frame input; forward x/y displacement in pixels."""
-    def __init__(self,channels=(24,32,32),normalization="none",dropout=0.):
-        super().__init__()
-        layers=[];previous=2
-        for width in channels:
-            layers.append(nn.Conv2d(previous,width,5,padding=2))
-            if normalization!="none":layers.append(norm_layer(width,2,normalization))
-            layers.append(nn.ReLU())
-            if dropout:layers.append(nn.Dropout2d(dropout))
-            previous=width
-        self.net=nn.Sequential(*layers,nn.Conv2d(previous,2,3,padding=1))
-    def forward(self,x):
-        return self.net(x)
 
 def pairs(seeds):
     return [(kind,seed,*known_pair(kind,seed=seed))
             for seed in seeds for kind in ("translation","rotation","shear","contrast")]
 
-def fit_motion(device, checkpoint, epochs=5, *, options=None, output_dir=None, development=None):
+def fit_motion(device, checkpoint, epochs=5, *, options=None, output_dir=None, development=None, model=None, optimizer=None):
     """Independent generator seeds; known transformations remain a limited domain."""
-    cfg=dict(options or {});seed=cfg.get("seed",62);seed_all(seed)
+    cfg = dict(options or {})
+    seed = cfg.get("seed", 62)
     train, val = development if development is not None else (pairs(range(100, 112)), pairs(range(200, 204)))
     require_development_groups(((row[1], split) for split, rows in (("train", train), ("val", val))
                                 for row in rows), "Motion seed")
-    model=DenseFlowCNN(**cfg.get("model_kwargs",{})).to(device)
-    opt=optimizer_for(model,cfg,.002)
+    if model is None:
+        seed_all(seed)
+        model = DenseFlowCNN(**cfg.get("model_kwargs",{})).to(device)
+    opt = optimizer if optimizer is not None else optimizer_for(model,cfg,.002)
+    epsilon = cfg.get("objective_epsilon", 1e-6)
+    if epsilon <= 0:
+        raise ValueError("The endpoint loss stabiliser must be positive.")
     def tensors(row):
         _,_,a,b,ref,valid=row
         x=torch.tensor(np.stack([a,b])[None],dtype=torch.float32,device=device)
@@ -45,7 +36,7 @@ def fit_motion(device, checkpoint, epochs=5, *, options=None, output_dir=None, d
         return x,r,v
     def loss(row):
         x,r,v=tensors(row)
-        return ((model(x)-r).square().sum(1)+1e-6).sqrt()[v].mean()
+        return ((model(x)-r).square().sum(1)+epsilon).sqrt()[v].mean()
     names=select_metrics(cfg,("epe","angular_deg","coverage","objective_epe"),"objective_epe")
     def train_epoch(update,epoch,rng):
         return float(np.mean([update(lambda:loss(train[i])) for i in rng.permutation(len(train))]))

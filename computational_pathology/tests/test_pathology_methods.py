@@ -1,7 +1,10 @@
 # ==================== Presented by: Reza Saadatyar (2026) ====================
 """Synthetic checks of pathology data, colour, bag models and evaluation."""
 
+from io import BytesIO
 import sys
+import tarfile
+from tempfile import TemporaryDirectory
 from pathlib import Path
 import unittest
 
@@ -11,7 +14,7 @@ import torch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"code"/"src"))
 from pathology_config import BAG_MODELS
-from pathology_data import validate_metadata,construct_bags,audit_bags
+from pathology_data import validate_metadata,construct_bags,audit_bags,read_metadata
 from pathology_preprocessing import (synthetic_slide,pyramid,tissue_mask,tile_coordinates,
                                      normalise_stain,optical_density,od_features,stain_shift)
 from pathology_models import BagModel,PatchCNN
@@ -43,6 +46,17 @@ class PathologyTests(unittest.TestCase):
         broken.loc[0,"center"]=1
         with self.assertRaises(ValueError):
             validate_metadata(broken)
+
+    def test_streamed_archive_metadata_preserves_patient_ids(self):
+        contents = fixture().to_csv(index=False).encode()
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "metadata.tar.gz"
+            with tarfile.open(path, "w:gz") as archive:
+                member = tarfile.TarInfo("camelyon_fixture/metadata.csv")
+                member.size = len(contents)
+                archive.addfile(member, BytesIO(contents))
+            table = validate_metadata(read_metadata(path))
+            self.assertEqual(table.patient.unique().tolist(), ["000", "001", "002"])
 
     def test_tissue_and_pyramid(self):
         rgb=synthetic_slide()

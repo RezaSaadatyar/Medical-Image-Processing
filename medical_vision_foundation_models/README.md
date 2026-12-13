@@ -1,135 +1,63 @@
 # Medical Vision Foundation Models
 
-![Study overview](images/study_overview.svg)
+![Medical vision representation, adaptation and prompting workflow](images/study_overview.svg)
 
-An educational and research programme for reusable image representations, self-supervised objectives, label-efficient adaptation and independent spatial prompting. Initial code prepared; full Colab execution and empirical evaluation pending.
+**MIP11 | Medical Image Processing, Blueprint V9**
+
+All six default workflows ran on CPU. The local representation pipeline also ran on the released OrganAMNIST and OrganCMNIST crops. The [research methods and evidence](RESEARCH_METHODS_AND_EVIDENCE.md) document records the experimental design and results.
 
 ## 1. Dataset and Experimental Protocol
 
-The default is an explicitly synthetic phantom. Optional OrganAMNIST and OrganCMNIST use official MedMNIST partitions, split-local IDs, decoded-image duplicate checks and CT crop labels; 8-bit intensities are not HU. PathMNIST at 64 pixels is a distinct tissue experiment. Patient and donor independence are not certified from these thumbnails. [MedMNIST](https://github.com/MedMNIST/MedMNIST) provides data under CC BY 4.0 for these subsets. No data or checkpoints are distributed here. Specialist model access and derivative terms must be respected.
+The default image source contains three synthetic ellipse classes. Independent 2D and 3D phantoms provide masks for the prompt experiments. The OrganAMNIST experiment uses the public dataset's prescribed image partitions and caps Training at 64 crops per class. OrganCMNIST supplies a coronal comparison from the same dataset family. Split-local IDs and exact decoded-image checks support the audit. The inputs are 8-bit crops, and patient-level linkage is unavailable. PathMNIST at 64 pixels is reserved for the separate optional tissue protocol. [MedMNIST dataset and terms](https://medmnist.com/).
 
 ## 2. Experimental Programme
 
-| Stage | Notebook |
-|---|---|
-| MIP11.01 | [Visual Representation Learning and Self-supervised Foundations](code/notebooks/01_visual_representation_learning_self_supervised_foundations.ipynb) |
-| MIP11.02 | [Vision Transformers and Masked Image Modelling](code/notebooks/02_vision_transformers_masked_image_modelling.ipynb) |
-| MIP11.03 | [Contrastive and Distillation-based Visual Representation Learning](code/notebooks/03_contrastive_distillation_visual_representation_learning.ipynb) |
-| MIP11.04 | [Medical Foundation Models and Parameter-efficient Adaptation](code/notebooks/04_medical_foundation_models_parameter_efficient_adaptation.ipynb) |
-| MIP11.05 | [Promptable Segmentation and Two-dimensional/Three-dimensional Foundation Models](code/notebooks/05_promptable_segmentation_2d_3d_foundation_models.ipynb) |
-| MIP11.06 | [Few-shot Learning, Transferability and Foundation Model Benchmarking](code/notebooks/06_few_shot_transferability_foundation_model_benchmarking.ipynb) |
+| Stage | Notebook | Main comparison and output |
+| --- | --- | --- |
+| MIP11.01 | [Visual Representation Learning and Self-supervised Foundations](code/notebooks/01_visual_representation_learning_self_supervised_foundations.ipynb) | Random, supervised and denoising CNN features, linear probe and retrieval |
+| MIP11.02 | [Vision Transformers and Masked Image Modelling](code/notebooks/02_vision_transformers_masked_image_modelling.ipynb) | Tiny MAE reconstruction versus the mean visible patch baseline, with a reusable checkpoint |
+| MIP11.03 | [Contrastive and Distillation-based Visual Representation Learning](code/notebooks/03_contrastive_distillation_visual_representation_learning.ipynb) | NT-Xent, EMA teacher, collapse diagnostics and optional frozen DINOv2 |
+| MIP11.04 | [Medical Foundation Models and Parameter-efficient Adaptation](code/notebooks/04_medical_foundation_models_parameter_efficient_adaptation.ipynb) | Frozen, LoRA, last-block and full-encoder modes, parameter counts and adapter export |
+| MIP11.05 | [Promptable Segmentation and Two-dimensional/Three-dimensional Foundation Models](code/notebooks/05_promptable_segmentation_2d_3d_foundation_models.ipynb) | Spatial phantoms, a matched point-sign control, structured tokens and optional official SAM |
+| MIP11.06 | [Few-shot Learning, Transferability and Foundation Model Benchmarking](code/notebooks/06_few_shot_transferability_foundation_model_benchmarking.ipynb) | Nested label budgets, frozen Test readout, view comparison and image-feature export |
 
 ## 3. Main Results
 
-Pending execution. No empirical metrics or clinical results are asserted.
+| Experiment | Recorded result |
+| --- | --- |
+| Masked reconstruction | Validation masked MSE was 0.0413 for the tiny MAE and 0.0522 for the visible-patch mean on 72 ellipses. It was 0.0674 and 0.0730 respectively on 6,491 OrganAMNIST Validation crops. |
+| Efficient adaptation | On ellipses, LoRA used 1,683 trainable parameters including its head, versus 42,867 for full encoder adaptation. Their short trained heads had macro F1 near 0.17. Refitted linear probes scored 1.000 and 0.986 respectively. |
+| Prompt sensitivity | Exchanging positive and negative point labels at the same locations reduced mean target Dice by 0.903 in 2D and 0.857 in 3D, using ten paired Test phantoms per dimension. |
+| Public crop transfer | The Validation-selected random CNN readout reached macro F1 of 0.664 on 17,778 axial crops and 0.540 on 8,216 coronal crops. Both evaluations used the frozen encoder and the same Training readout. |
+| Public DINOv2 adaptation | Validation macro F1 was 0.597 for the frozen head, 0.791 for LoRA and 0.972 for the last-block update on the ellipse fixture. |
+| Synthetic shift | The selected contrastive readout reached clean Test macro F1 1.000, falling to 0.167 under the declared contrast-and-noise perturbation. The intensity-only control reached Validation macro F1 1.000. |
+
+![Validation F1 and trainable parameter counts for tiny-MAE adaptation](output/recorded_synthetic/04_accuracy_cost.png)
+
+[Recorded synthetic results](output/recorded_synthetic/) · [Public crop benchmark aggregates](output/recorded_medmnist/) · [Public checkpoint checks](output/recorded_pretrained/).
 
 ## 4. Running and Reviewing the Study
 
-Open Notebook 01 in Colab; install only missing compatible study requirements. Run 01–06 in order. Stages 02–04 reuse the fixed manifest, 04 uses the tiny MAE checkpoint and 06 consumes the feature banks and selected checkpoint. Stage 05 is independent. The default small teaching models do not require gated weights. Optional checkpoint experiments require lawful access and the indicated switches. To use the medical organ benchmark, set SOURCE to organamnist in Notebook 01 and regenerate the dependent stages. Keep each stage ZIP from the shared output helper; upload the corresponding ZIP to /content on a new runtime when required. Do not mix partial current files with restored archives. Optional pretrained adaptation weights are held in a separate local cache; keep them only as the applicable terms permit.
+Open [Notebook 01 in Colab](https://colab.research.google.com/github/RezaSaadatyar/Medical-Image-Processing/blob/main/medical_vision_foundation_models/code/notebooks/01_visual_representation_learning_self_supervised_foundations.ipynb) and use the compatible [study requirements](requirements.txt). Keep the complete stage ZIPs for each source and restore compatible inputs in a new session. The reference run used Python 3.12 and CPU PyTorch 2.15.0.
+
+| Consumer | Required input |
+| --- | --- |
+| 02 and 03 | Stage 01 manifest and source metadata |
+| 04 | Stage 01 files and the Stage 02 tiny MAE checkpoint, architecture and Training feature bank |
+| 05 | Independent synthetic datasets. Optional SAM takes the supplied phantom or one permitted image/mask pair. |
+| 06 | Stage 01–04 banks and source compatibility records, plus the Validation-selected checkpoint |
+
+For OrganAMNIST, set `CONFIG["source"]` to `"organamnist"` in Notebook 01 and run 01–04 and 06. Set `MIP11_DATA_CACHE` to a persistent compatible cache directory if needed. Stage 06 also runs the held-out coronal comparison. Stage 05 uses its own prompt protocol.
+
+Optional MAE, DINOv2 and SAM expose explicit checkpoint revisions. The published CPU checks used weights with verified SHA-256 digests and Transformers 4.48.3. The UNI branch requires a permitted local checkpoint and recorded revision. See [training and checkpoint recovery](RESEARCH_METHODS_AND_EVIDENCE.md#training-and-recovery).
 
 ## 5. Files and Saved Outputs
 
-[Scientific methods and evidence](RESEARCH_METHODS_AND_EVIDENCE.md), [source](code/src/), [offline tests](code/tests/), [requirements](requirements.txt), [figures](images/). Runtime outputs in output/ are stage-prefixed and replaced on rerun. They include manifest, embeddings with ordered IDs, local checkpoints, validation comparisons, spatial masks, label draws, selected configuration and feature export schema. Restricted artefacts remain local.
+- [Scientific methods and evidence](RESEARCH_METHODS_AND_EVIDENCE.md), [source modules](code/src/), [test suite](code/tests/) and [stage figures](images/).
+- [Recorded evidence](output/) sits in nested directories outside the flat, stage-prefixed runtime output contract.
+- Runtime artifacts include selected checkpoints, ordered feature banks, prediction ledgers, a LoRA adapter with its exact base lineage and a versioned image-feature schema.
+- Run the focused checks with `python -m pytest -q medical_vision_foundation_models/code/tests`.
 
 ## 6. Interpretation and Scope
 
-Synthetic examples are not clinical evidence. Model and processor revisions, different pretraining corpora, unknown contamination, image-level grouping, proxy transfer, prompt source and task-specific targets constrain conclusions. The MIP11 image-side export is not a diagnosis or multimodal alignment; MIP10 owns tissue-specific processing and MMAI owns genuine non-image fusion.
-
-
-## 7. Configurable and resumable training
-
-Run shared setup and inputs first. Each learned model and readout has a
-separate execution cell. Comparison and export cells collect the named
-results. Edit the architecture and training settings in the target model
-cell. Learned stages use
-[`foundation_training.py`](code/src/foundation_training.py), which delegates
-checkpointing and callbacks to the shared repository `core.epoch_session`.
-Models are implemented once in the source modules. For example, before
-constructing the model in Notebook 02:
-
-```python
-MAE_OPTIONS.update(dim=64, depth=3, heads=4, dropout=0.1)
-settings.update(
-    epochs=20, batch_size=16, lr=0.0005,
-    metrics=["masked_mse", "masked_mae"],
-    early_stopping={"patience": 5},
-    reduce_lr={"patience": 2, "factor": 0.5},
-    checkpoint_every=1, checkpoint_keep=2,
-)
-```
-
-- Configure CNN widths, feature dimensions, normalization, dropout; MAE patch
-  size, attention heads, encoder/decoder depths; SSL projection width, temperature,
-  teacher momentum; LoRA rank and scale; 2D/3D prompt and structured-token decoders.
-  Transformer LayerNorm is intrinsic. Pretrained architecture/processor contracts
-  are not silently changed.
-- Each objective uses appropriate metrics: classification aggregates all
-  eligible predictions; reconstruction uses pixel/hidden-patch errors; contrastive
-  and distillation report paired-view cosine and objective; mask training uses
-  global foreground counts. Contrastive validation uses a fixed batch partition
-  and folds a singleton tail into the preceding batch (at least two pairs).
-  The fixed stochastic evaluation seed makes masking and corruption reproducible.
-- Loss, optimizer, LR, metric subsets, callbacks, clipping, AMP, batch size, epochs,
-  checkpoint interval/retention and preview size are configurable per model.
-  Denoising and MAE allow MSE or MAE, classification uses cross-entropy with optional
-  label smoothing, contrastive uses NT-Xent and distillation the teacher objective,
-  and mask loss has configurable BCE/Dice weights. The default monitor is
-  validation loss; changing it requires a recorded metric and correct min/max mode.
-  Early stopping and LR reduction are disabled unless configured.
-- History figures show all logged Training and Validation epochs with one
-  shared Epoch label. Fixed Validation examples are previewed on the first and
-  last completed epochs, including an early stopping epoch. Use
-  `preview_count=0` to omit previews, or set `preview_figsize` and
-  `history_figsize` in the model cell. Optional official DINO adaptation
-  exports aggregate history and stores weights in the local runtime.
-  Distillation evaluation uses the saved teacher and centre state.
-- Before this refactor the teaching neural experiments used final-epoch weights
-  and prompt model training had no validation. Now the selected validation
-  checkpoint is restored. Prompt validation uses independent synthetic seeds
-  80–89; structured-token validation uses 90–99. Original final prompt perturbation
-  and token test seed ranges are retained. Stage 06 remains the only held-out
-  organ representation evaluation; candidate selection uses validation macro F1.
-  Stage 05's case-average spatial metrics are distinct from global pixel metrics
-  used during training. Report physical HD95 only with known spacing.
-- Enable `resume_training=True` in an individual model cell and retain its
-  compatible trusted local latest checkpoint. Epoch count
-  means the desired total. Model (including teacher and centre), optimizer,
-  scaler, callback counters, training history and RNG state are restored. Best
-  weights are separate from the latest optimizer state. Changing architecture,
-  data, loss, batch size or callback identity rejects resume. An early-stopped
-  checkpoint remains stopped. The source fingerprint binds a checkpoint to
-  its producing revision. Exact replay may depend on hardware/software versions.
-- The local cache is `MEDICAL_IMAGE_CACHE/mip11_refactored` (default
-  `/content/medical_image_cache`). Choose persistent authorised storage for
-  cross-session resume. No mid-batch recovery is promised. Stage 06's classical
-  probes support completed-estimator reuse via `resume_estimators=True`; an
-  interrupted solver restarts that candidate. Load only trusted local checkpoints.
-- Feature banks for stages 01–04 now carry encoder architecture and LoRA
-  configuration. Stage 02 also exports `02_architecture.json`, needed in Stage 04.
-  Stage 06 needs these architecture records and matching feature banks.
-  Keep optional restricted weights in authorised local storage.
-- New local feature banks include the exact checkpoint's SHA-256. Stages 04
-  and 06 verify this before reuse. Older compatible banks without a digest
-  warn and still undergo feature-reproduction checks. After a successful
-  continuation, the stage preview files retain the first and last completed epochs.
-
-The refactoring has only undergone static source and notebook-structure review.
-No notebook, model, test, external checkpoint acquisition or experiment was run.
-The newly authored tests are for the author's subsequent execution.
-
-## Notebook run order and dependencies
-
-Read the notebooks in the order below. For an individual notebook, run its shared setup cells first and restore the listed upstream artefacts from the matching run. Each independent model has its own method cell. Comparison cells require all of their named candidates.
-
-| Notebook | Required upstream inputs | Main output or downstream use |
-| --- | --- | --- |
-| [01. Visual representation learning](code/notebooks/01_visual_representation_learning_self_supervised_foundations.ipynb) | None | Fixed manifest, source metadata, feature banks and candidate checkpoints |
-| [02. Vision transformers and masked image modelling](code/notebooks/02_vision_transformers_masked_image_modelling.ipynb) | 01 · `01_manifest.csv` and `01_source.json` | Tiny MAE checkpoint, Train feature bank and architecture for 04 |
-| [03. Contrastive learning and distillation](code/notebooks/03_contrastive_distillation_visual_representation_learning.ipynb) | 01 · matching manifest and source | Contrastive and distillation feature banks and checkpoints |
-| [04. Efficient foundation-model adaptation](code/notebooks/04_medical_foundation_models_parameter_efficient_adaptation.ipynb) | 01 · matching source and manifest; 02 · tiny MAE checkpoint, Train features and architecture | Adaptation feature banks and candidate checkpoints |
-| [05. Promptable 2D and 3D segmentation](code/notebooks/05_promptable_segmentation_2d_3d_foundation_models.ipynb) | None for the synthetic prompt and text controls | Prompt-specific held-out mask predictions and metrics |
-| [06. Few-shot transfer and final benchmarking](code/notebooks/06_few_shot_transferability_foundation_model_benchmarking.ipynb) | 01–04 · matching manifest, declared feature banks and selected encoder checkpoint | Held-out readout Test evidence on the fixed protocol |
-
-### Training metrics in held-out reports
-
-Notebook 05 transfers the selected mask metrics and loss to each prompt and structured-text Test condition. Notebook 06 evaluates downstream readouts on a frozen representation. The self-supervised encoder objectives from 01–04 and the downstream readout scores measure different tasks.
+The public crop benchmark addresses image-level category recognition. The coronal comparison shares source lineage with the axial protocol and may share subjects. Synthetic masks and oracle inputs measure only the declared conditional spatial task. The feature schema carries unknown patient and study links, acquisition time and calibration as missing. Tissue-specific processing belongs to MIP10 and genuine multimodal fusion belongs to MMAI.

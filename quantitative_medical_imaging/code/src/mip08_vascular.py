@@ -69,17 +69,25 @@ def calibre_response(t,calibre,stimulus_on_s,stimulus_off_s):
 
 
 def track_pair(points_a_px,points_b_px,spacing_mm,dt_s,max_speed_mm_s):
-    """Two-frame point-target assignment; no B-mode microbubble inference."""
-    a,b=finite(points_a_px)*finite(spacing_mm),finite(points_b_px)*finite(spacing_mm)
-    if a.ndim!=2 or b.ndim!=2 or a.shape[1]!=b.shape[1] or min(dt_s,max_speed_mm_s)<=0 or np.any(np.asarray(spacing_mm)<=0):
+    """Maximise feasible matches, then minimise their total physical distance."""
+    first, second = np.asarray(points_a_px, float), np.asarray(points_b_px, float)
+    spacing = finite(spacing_mm)
+    if (first.ndim != 2 or second.ndim != 2 or first.shape[1] != second.shape[1]
+            or not first.shape[1] or spacing.shape not in ((), (first.shape[1],))
+            or np.any(spacing <= 0) or not np.isfinite(first).all() or not np.isfinite(second).all()
+            or not np.isfinite([dt_s, max_speed_mm_s]).all() or min(dt_s, max_speed_mm_s) <= 0):
         raise ValueError('Calibrated point arrays and positive time required.')
-    dist=np.linalg.norm(a[:,None]-b[None,:],axis=-1)
-    # Dummy columns permit unmatched detections without forcing implausible pairs.
-    limit=dt_s*max_speed_mm_s
-    cost=np.column_stack([np.where(dist<=limit,dist,2*limit),np.full((len(a),len(a)),limit+1e-9)])
-    i,j=linear_sum_assignment(cost); ok=(j<len(b))
-    i,j=i[ok],j[ok]; good=dist[i,j]<=limit; i,j=i[good],j[good]
-    return i,j,(b[j]-a[i])/dt_s
+    delta = (second[None, :] - first[:, None]) * spacing
+    distance = np.linalg.norm(delta, axis=-1)
+    gate = dt_s * max_speed_mm_s
+    # One omitted match must cost more than the whole feasible distance budget.
+    unmatched = min(len(first), len(second)) + 1
+    real_costs = np.where(distance <= gate, distance / gate, unmatched + 1)
+    costs = np.column_stack((real_costs, np.full((len(first), len(first)), unmatched)))
+    i, j = linear_sum_assignment(costs)
+    matched = j < len(second)
+    i, j = i[matched], j[matched]
+    return i, j, delta[i, j] / dt_s
 
 
 # ========================= 03. Spectral Calibration ==========================

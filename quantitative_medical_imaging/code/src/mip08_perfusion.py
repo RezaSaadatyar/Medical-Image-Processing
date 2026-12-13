@@ -33,27 +33,41 @@ def dsc_delta_r2(signal,s0,te_s):
 
 
 def dsc_forward(t,aif,flow,mtt):
-    if min(flow,mtt)<=0: raise ValueError('Positive relative flow and transit time required.')
-    return flow*exponential_convolution(t,aif,1/mtt)
+    """Integrate the sampled arterial curve against an exponential residue."""
+    t, aif = time_axis(t), finite(aif)
+    if (aif.shape != t.shape or np.any(aif < 0) or not np.isfinite([flow, mtt]).all()
+            or min(flow, mtt) <= 0):
+        raise ValueError('Aligned arterial input and positive flow and transit time required.')
+    values = np.zeros_like(t)
+    intervals = np.diff(t)
+    for i in range(1, len(t)):
+        product = aif[:i + 1] * np.exp(-(t[i] - t[:i + 1]) / mtt)
+        values[i] = flow * np.dot(intervals[:i], (product[1:] + product[:-1]) / 2)
+    return values
 
 
 def dsc_deconvolution(t,aif,concentration,regularisation=.05):
     """Non-negative ridge deconvolution on an equally spaced time grid.
 
-    Left-rectangle discretisation; outputs relative flow and volume proxies,
-    not calibrated CBF/CBV. Use matched discretisation for known-reference tests.
+    Composite trapezoidal integration gives a zero integral at time zero.
+    Outputs are relative flow and volume proxies.
     """
     t,aif,y=time_axis(t),finite(aif),finite(concentration)
     dt=np.diff(t)
     if not np.allclose(dt,dt[0]) or y.shape!=t.shape or aif.shape!=t.shape or regularisation<=0:
         raise ValueError('Aligned uniform time grid and positive regularisation required.')
-    idx=np.arange(len(t)); lag=idx[:,None]-idx[None,:]
-    a=np.where(lag>=0,aif[np.maximum(lag,0)]*dt[0],0.)
+    idx = np.arange(len(t))
+    lag = idx[:, None] - idx[None, :]
+    a = np.where(lag >= 0, aif[np.maximum(lag, 0)] * dt[0], 0.0)
+    a[:, 0] *= 0.5
+    a[idx, idx] *= 0.5
+    a[0] = 0.0
     if np.linalg.norm(a)==0: raise ValueError('Nonzero input function required.')
     aug=np.vstack([a,np.sqrt(regularisation)*np.eye(len(t))])
     fit=lsq_linear(aug,np.r_[y,np.zeros(len(t))],bounds=(0,np.inf))
     h=fit.x
-    return dict(residue=h,flow_proxy=float(h.max()),volume_proxy=float(h.sum()*dt[0]),
+    volume = float(np.dot(np.diff(t), (h[1:] + h[:-1]) / 2))
+    return dict(residue=h,flow_proxy=float(h.max()),volume_proxy=volume,
                 rmse=float(np.sqrt(np.mean((a@h-y)**2))),qc='valid' if fit.success else 'failed')
 
 

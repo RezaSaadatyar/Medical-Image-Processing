@@ -67,7 +67,8 @@ def development_metric_names(record):
     return ("loss", *record.get("training_metrics", DEFAULT_METRICS))
 
 
-def evaluate_candidate(root,manifest,protocol,record,validation,test,device):
+def evaluate_candidate(root,manifest,protocol,record,validation,test,device, *,
+                       preview_count=0, preview_figsize=(12, 3.5)):
     model=load_candidate(root,manifest,protocol,record,device)
     val_logits=[predict_volume(model,x,record,device,probability=False) for _,x,_,_ in validation]
     temperature=temperature_fit(val_logits,[y for _,_,y,_ in validation])
@@ -95,6 +96,10 @@ def evaluate_candidate(root,manifest,protocol,record,validation,test,device):
             inference_seconds = perf_counter() - started
             raw=expit(z);cal=expit(z/temperature)
             mask=raw>=record["threshold"]
+            if condition == "clean" and k < preview_count:
+                from seg_reporting import preview_mask
+                preview_mask(x, y, raw, record["threshold"], title=f"{tag} | Test | {case}",
+                             figsize=preview_figsize)
             spacing=spacing_zyx(a)
             metrics=binary_metrics(y,mask,spacing)
             names = development_metric_names(record)
@@ -193,12 +198,15 @@ def lesion_component_metrics(reference,prediction,spacing,threshold=.1):
 
 
 def run_lung_benchmark(root, output_dir, device, *, options=None, model_overrides=None,
-                       history_columns=2, history_figsize=None):
+                       history_columns=2, history_figsize=None, preview_count=1,
+                       preview_figsize=(12, 3.5)):
     """Train a separate 3D U-Net on MSD Lung and evaluate native tumour masks."""
     import json
     from pathlib import Path
     from seg_data import prepare_manifest, read_native_pair, reproject_mask, cases
-    from seg_training import specification, fit_candidate
+    from seg_training import specification, fit_candidate, seed_all
+    from seg_models import make_model
+    from python_modules.core.model_summary import model_summary
     manifest,protocol=prepare_manifest(root,"msd_lung")
     manifest.to_csv(output_dir/"07_lung_case_manifest.csv",index=False)
     (output_dir/"07_lung_protocol.json").write_text(json.dumps(protocol,indent=2))
@@ -206,7 +214,14 @@ def run_lung_benchmark(root, output_dir, device, *, options=None, model_override
     spec.update({"epochs":12, "steps":80, "batch":1, **(model_overrides or {})})
     if spec["tag"] != "lung_unet_3d":
         raise ValueError("The independent Lung experiment has a reserved tag.")
-    record,history,val=fit_candidate(root,manifest,protocol,spec,device,7,options=options,output_dir=output_dir)
+    seed_all(spec["seed"])
+    model = make_model(spec).to(device)
+    model_summary(model, input_size=(1, 1, *spec["patch"]))
+    from seg_training import make_optimizer
+    optimizer = make_optimizer(model, spec)
+    record,history,val=fit_candidate(root,manifest,protocol,spec,device,7,options=options,
+                                     output_dir=output_dir,model=model,optimizer=optimizer)
+    del model, optimizer
     (output_dir/"07_lung_model_config.json").write_text(json.dumps(record,indent=2))
     history.to_csv(output_dir/"07_lung_training_history.csv",index=False)
     from seg_reporting import plot_segmentation_history
@@ -218,7 +233,7 @@ def run_lung_benchmark(root, output_dir, device, *, options=None, model_override
     raw=Path(root)/"data"/"raw"/"msd"/protocol["task"]
     rows=[];lesions=[]
     for role in ("validation","test"):
-        for case,x,y,a in cases(root,manifest,protocol,role):
+        for index,(case,x,y,a) in enumerate(cases(root,manifest,protocol,role)):
             _,label=read_native_pair(raw,case)
             truth=np.asarray(label.dataobj).transpose(2,1,0)
             spacing=spacing_zyx(label.affine)
@@ -229,6 +244,10 @@ def run_lung_benchmark(root, output_dir, device, *, options=None, model_override
             else:
                 logits = predict_volume(model, x, record, device, probability=False)
                 p = expit(logits)
+                if index < preview_count:
+                    from seg_reporting import preview_mask
+                    preview_mask(x, y, p, record["threshold"], title=f"Lung | Test | {case}",
+                                 figsize=preview_figsize)
                 names = development_metric_names(record)
                 objective = None if record.get("loss_id") else loss_value
                 aligned = inference_case_metrics(logits, y, spacing_zyx(a), names, record, objective)

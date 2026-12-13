@@ -65,7 +65,7 @@ def _write_atomic(path, contents):
         temporary.unlink(missing_ok=True)
 
 
-def save_predictions(path, rows, predictions, *, checkpoint=None, metrics=None, metric_threshold=.5):
+def save_predictions(path, rows, predictions, *, checkpoint=None, metrics=None, metric_threshold=.5, inference=None):
     """Write aligned predictions and optionally record the fitted weights that produced them."""
     path = Path(path)
     data = reconcile(rows, predictions)
@@ -79,11 +79,13 @@ def save_predictions(path, rows, predictions, *, checkpoint=None, metrics=None, 
         if metrics is not None:
             provenance["development_metrics"] = list(metrics)
             provenance["development_threshold"] = float(metric_threshold)
+        if inference is not None:
+            provenance["inference"] = inference
         # If the write is interrupted, a stale prediction table fails the digest check.
         _write_atomic(path.with_suffix(".checkpoint.json"), json.dumps(provenance).encode("utf-8"))
     _write_atomic(path, contents)
 
-def load_predictions(path, rows, *, checkpoint=None):
+def load_predictions(path, rows, *, checkpoint=None, inference=None):
     """Verify fit provenance when available, then check the Validation image identities."""
     path = Path(path)
     if not path.is_file():
@@ -93,14 +95,15 @@ def load_predictions(path, rows, *, checkpoint=None):
         provenance_path = path.with_suffix(".checkpoint.json")
         if provenance_path.is_file():
             provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
+            if inference is not None and provenance.get("inference") != inference:
+                raise ValueError("Prediction inference settings differ from the current run.")
             with Path(checkpoint).open("rb") as stream:
                 if (sha256(contents).hexdigest() != provenance["predictions_sha256"]
                         or checkpoint_digest(stream) != provenance["checkpoint_sha256"]):
                     raise ValueError(f"Validation predictions and fitted weights differ for {path.name}. "
                                      "Restore a matching pair or rerun the producing stage.")
         else:
-            warn(f"No fit provenance for {path.name}. Rerun its producer to verify the weights.",
-                 stacklevel=2)
+            raise ValueError(f"No fit provenance for {path.name}. Rerun its producer.")
     return reconcile(rows, json.loads(contents))
 
 # ======================= 02. Official COCO Evaluation ========================

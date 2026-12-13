@@ -1,0 +1,5 @@
+method,threshold,development_coverage,aurc,coverage,review,accepted_errors,risk
+raw,0.9989478378605658,0.8,0.0,0.775,54,0,0.0
+temperature,1.0,1.0,0.0,1.0,0,0,0.0
+platt,0.9999893059448569,0.8,0.0,0.7666666666666667,56,0,0.0
+isotonic,1.0,1.0,0.0,0.9916666666666667,2,0,0.0

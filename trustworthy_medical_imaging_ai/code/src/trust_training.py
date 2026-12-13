@@ -50,7 +50,7 @@ def selected_metrics(p,y,names=METRICS):
 
 def held_out_classification_metrics(probabilities, labels, history, settings, *, model, condition="clean"):
     """Recompute the monitored cross-entropy and prediction metrics on a fixed cohort."""
-    from python_modules.core.test_metric_reporting import history_metric_names, test_metric_rows
+    from core.test_metric_reporting import history_metric_names, test_metric_rows
     from trust_study import _labels
 
     p, y = _labels(probabilities, labels)
@@ -102,6 +102,7 @@ def train_model(x,y,device="cpu",seed=731,epochs=5,environment=None,method="erm"
     rng=np.random.default_rng(seed);model=TinyCNN(**architecture).to(device)
     if cfg.get("print_model", False):
         print(model)
+        print(f"Trainable parameters: {sum(p.numel() for p in model.parameters() if p.requires_grad):,}")
     opt = make_optimizer(model.parameters(), name=cfg.get("optimizer", "adam"),
                          lr=cfg.get("lr", .002), kwargs=cfg.get("optimizer_kwargs"))
     amp=bool(cfg.get("mixed_precision",False) and device.type=="cuda")
@@ -128,14 +129,14 @@ def train_model(x,y,device="cpu",seed=731,epochs=5,environment=None,method="erm"
         return dict(loss=total/len(b),**selected_metrics(np.concatenate(parts),b.cpu().numpy(),names))
     path=Path(checkpoint) if checkpoint else None
     callbacks=list(cfg.get("callbacks",[]))
-    indices, figure_dir = preview_examples(len(vv), cfg, output_dir, default_count=4)
-    if indices and (output_dir is not None or figure_dir is not None):
+    preview_indices, figure_dir = preview_examples(len(vv), cfg, output_dir, default_count=4)
+    if preview_indices and (output_dir is not None or figure_dir is not None):
         def preview(m,e):
             import matplotlib.pyplot as plt
-            with torch.no_grad():p=m(vv[indices]).softmax(1).cpu().numpy()
+            with torch.no_grad():p=m(vv[list(preview_indices)]).softmax(1).cpu().numpy()
             n = len(p)
             fig, axs = plt.subplots(1, n, figsize=cfg.get("preview_figsize") or (3*n, 3), squeeze=False)
-            for i, (index, ax) in enumerate(zip(indices, axs[0], strict=True)):
+            for i, (index, ax) in enumerate(zip(preview_indices, axs[0], strict=True)):
                 ax.imshow(vx[index],cmap="gray",vmin=0,vmax=1)
                 ax.set_title(f"True {vy[index]} / predicted {p[i].argmax()}\nConfidence {p[i].max():.2f}");ax.axis("off")
             fig.suptitle(f"{tag} | fixed development examples | epoch {e}");fig.tight_layout()
@@ -160,7 +161,7 @@ def train_model(x,y,device="cpu",seed=731,epochs=5,environment=None,method="erm"
         scaler=scaler,extra={"groups":state},verbose=cfg.get("verbose",True), csv_logger=cfg.get("csv_logger", True), experiment_name=tag, settings=cfg,
         restore_best=restore_best)
     for epoch in session.epochs(epochs):
-        tick=perf_counter();model.train();values=[];seen=0
+        tick=perf_counter();model.train();values=[]
         if method=="erm":
             batches=[[idx] for idx in np.array_split(rng.permutation(len(y)),max(1,int(np.ceil(len(y)/batch_size))))]
         else:
@@ -185,7 +186,7 @@ def train_model(x,y,device="cpu",seed=731,epochs=5,environment=None,method="erm"
                 scaler.unscale_(opt);nn.utils.clip_grad_norm_(model.parameters(),cfg["gradient_clip"])
             old=scaler.get_scale();scaler.step(opt);scaler.update()
             if method=="dro" and scaler.get_scale()>=old:state.weights.copy_(new_weights)
-            values.append(float(value.detach()));seen+=len(indices)
+            values.append(float(value.detach()))
         tr=evaluate(xx,yy);va=evaluate(vv,vy_t)
         row=dict(epoch=epoch,lr=float(opt.param_groups[0]["lr"]),elapsed_seconds=perf_counter()-tick,
                  objective=float(np.mean(values)),steps=len(values),train_loss=tr["loss"],val_loss=va["loss"],
@@ -196,7 +197,7 @@ def train_model(x,y,device="cpu",seed=731,epochs=5,environment=None,method="erm"
     if session.path:
         atomic_torch_save(dict(epoch=best, model=session.best.state, architecture=architecture),
                           session.path.with_suffix(".best.pt"))
-    endpoints = {1, session.history[-1]["epoch"]} if indices else set()
+    endpoints = {1, session.history[-1]["epoch"]} if preview_indices else set()
     retain_epoch_previews(figure_dir, tag, endpoints, output_dir=output_dir)
     history=[dict(r,best_epoch=best,selected_epoch=best if restore_best else len(session.history)) for r in session.history]
     if output_dir:

@@ -1,0 +1,10 @@
+split,model,count,mean
+test,linear_trend,45,3.2403333634240377
+test,persistence,45,2.817777777777777
+test,time_aware_ridge,45,2.740152274887576
+train,linear_trend,210,3.05995672959207
+train,persistence,210,2.680317460317461
+train,time_aware_ridge,210,2.5318388162473644
+val,linear_trend,45,3.0576023583521565
+val,persistence,45,2.974074074074074
+val,time_aware_ridge,45,3.021012361779848

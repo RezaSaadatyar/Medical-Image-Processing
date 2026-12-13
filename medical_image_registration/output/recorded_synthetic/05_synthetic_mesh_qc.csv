@@ -1,0 +1,2 @@
+reference,analytic_volume_mm3,voxel_volume_mm3,boundary_contact,vertices,faces,edges,components,euler_characteristic,boundary_edges,nonmanifold_edges,inconsistent_winding_edges,degenerate_faces,closed_edge_manifold,surface_area_mm2,signed_mesh_volume_mm3
+synthetic_ellipsoid,39810.26210628986,39711.49,False,4982,9960,14940,1,2,0,0,0,0,True,6236.71259864507,39635.98166666668

@@ -48,12 +48,24 @@ def observation_operator(fields,indices):
 def direct_fit(forward,observed,sigma,bounds,starts,*,max_nfev=100,ftol=1e-8,xtol=1e-8,gtol=1e-8):
     """Bounded multi-start least squares; report Jacobian singular values."""
     y=np.asarray(observed,float); lo,hi=map(lambda x:np.asarray(x,float),bounds)
-    if sigma<=0 or not np.isfinite(y).all() or np.any(lo>=hi): raise ValueError('Invalid observation/noise/bounds.')
+    if (y.ndim != 1 or not y.size or not np.isfinite(y).all()
+            or not np.isfinite(sigma) or sigma <= 0
+            or lo.ndim != 1 or hi.shape != lo.shape or not np.isfinite([lo, hi]).all()
+            or np.any(lo >= hi)):
+        raise ValueError('Invalid observation/noise/bounds.')
+
+    def residual(theta):
+        predicted = np.asarray(forward(theta), float)
+        if predicted.shape != y.shape or not np.isfinite(predicted).all():
+            raise ValueError('Expected a finite prediction aligned to the observed vector.')
+        return (predicted - y) / sigma
+
     fits=[]
     for x in starts:
         x=np.asarray(x,float)
-        if np.any(x<lo) or np.any(x>hi): raise ValueError('Initial parameters outside fitting domain.')
-        fit=least_squares(lambda theta:(np.asarray(forward(theta))-y)/sigma,x,bounds=(lo,hi),x_scale='jac',max_nfev=max_nfev,ftol=ftol,xtol=xtol,gtol=gtol)
+        if x.shape != lo.shape or not np.isfinite(x).all() or np.any(x<lo) or np.any(x>hi):
+            raise ValueError('Initial parameters outside fitting domain.')
+        fit=least_squares(residual,x,bounds=(lo,hi),x_scale='jac',max_nfev=max_nfev,ftol=ftol,xtol=xtol,gtol=gtol)
         fits.append(fit)
     successful=[f for f in fits if f.success and np.isfinite(f.cost)]
     if not successful: raise RuntimeError('No inverse fit converged.')
@@ -76,10 +88,15 @@ def grid_posterior(parameters,simulations,observed,sigma,prior_mean=None,prior_s
     grid must have equal spacing per dimension for equal quadrature weights.
     """
     p,z,y=np.asarray(parameters,float),np.asarray(simulations,float),np.asarray(observed,float)
-    if p.ndim!=2 or z.shape!=(len(p),len(y)) or sigma<=0 or not all(np.isfinite(v).all() for v in (p,z,y)) or not len(p): raise ValueError('Invalid posterior inputs.')
-    for column in p.T:
-        u=np.unique(column)
-        if len(u)>2 and not np.allclose(np.diff(u),np.diff(u)[0]): raise ValueError('Uniform quadrature spacing required.')
+    if (p.ndim != 2 or not p.size or y.ndim != 1 or not y.size or z.shape != (len(p), len(y))
+            or not np.isfinite(sigma) or sigma <= 0 or not all(np.isfinite(v).all() for v in (p,z,y))):
+        raise ValueError('Invalid posterior inputs.')
+    axes = [np.unique(column) for column in p.T]
+    if np.prod([len(axis) for axis in axes]) != len(p) or len(np.unique(p, axis=0)) != len(p):
+        raise ValueError('Posterior grid must contain each Cartesian point exactly once.')
+    for axis in axes:
+        if len(axis)>2 and not np.allclose(np.diff(axis),np.diff(axis)[0]):
+            raise ValueError('Uniform quadrature spacing required.')
     logw=-.5*np.sum(((z-y)/sigma)**2,axis=1)
     if prior_mean is not None:
         mean,sd=np.asarray(prior_mean,float),np.asarray(prior_sd,float)

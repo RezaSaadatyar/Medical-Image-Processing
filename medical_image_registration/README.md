@@ -4,13 +4,13 @@
 
 *Figure 1. The six-stage V9 programme. All panels are conceptual teaching diagrams, not measured results.*
 
-**Status: Initial implementation; empirical results pending execution.** Six notebooks replace the four former active registration notebooks. Volumetric segmentation methods are consolidated in [MIP03](../medical_image_segmentation/README.md); registration and anatomy retain their separate targets. This study develops physical-coordinate registration, anatomical geometry, and evidence-qualified spatial exports.
+**Status.** The six notebooks passed a reduced synthetic workflow check. The official CT archive was verified and all 20 pairs were prepared; the full learned comparison and held-out CT benchmark remain pending. Registration and anatomical measurement have independent targets.
 
 [Detailed research methods and evidence](RESEARCH_METHODS_AND_EVIDENCE.md).
 
 ## 1. Dataset and Experimental Protocol
 
-The common benchmark uses the official [Learn2Reg Lung CT training archive, v1](https://doi.org/10.5281/zenodo.3835682), with paired inspiration (moving) and expiration (fixed) volumes and automatic lung reference masks. The source reports 20 training pairs; actual valid cases and partitions will be established on acquisition. Verify the archive's release, terms, checksum and permission for Colab or mounted storage before downloading. Do not use the official withheld Test archive. The prepared grid is 96 × 96 × 104 in xyz order; intensity clipping is −1000 to 400 HU and scaling is to [0,1]. Preserve physical origin, direction and centre-to-centre extent. Use a seeded case-group 70/15/15 split; phases cannot cross partitions. Source cases are already pre-aligned; this is residual alignment, not a benchmark of registration from arbitrary pose. Automatic masks are region references, not manually verified internal landmark correspondence.
+The common benchmark uses the official [Learn2Reg Lung CT training archive v1](https://doi.org/10.5281/zenodo.3835682), released under CC BY 4.0. Expiration is fixed and inspiration is moving. The verified archive yielded 20 pairs and an internal case split of 14 Training, three Validation and three Test pairs. The official challenge Test archive is excluded. The prepared grid is 96 × 96 × 104 in xyz order. CT is clipped to −1000 to 400 HU and scaled to [0,1]. The fixed grid retains the origin, direction and centre-to-centre extent. Each automatic mask is resampled with nearest-neighbour interpolation from its own header. The inspiration masks have subvoxel origin offsets, which are recorded during preparation. These masks are regional references. The source is pre-aligned, so the registration task estimates residual alignment between respiratory phases.
 
 Synthetic experiments have independently known transformations, geometry and correspondence. The contrast experiment is an artificial nonlinear intensity proxy, not a paired MRI/PET study. The shape atlas uses 24 synthetic ellipsoids, with 16 Training and eight held-out shapes, known centred point correspondence and an artificial covariate. These tasks must not be pooled with clinical-source metrics.
 
@@ -29,34 +29,30 @@ Registration is a fixed-to-moving pullback: an output point on the fixed grid sa
 
 ## 3. Main Results
 
-**Pending Execution.** No new clinical-source acquisition, training, registration comparison, mesh analysis or atlas result is reported. Notebook plots and tables will be generated from actual execution. Historical and published findings are not new MIP05 results. Validation mean Dice determines the primary candidate, not Test rankings. Report case-level results, undefined metrics, and failures.
+The official archive passed the publisher's checksum and all 20 scan and mask pairs were prepared on the common grid. On the three CT Validation pairs in Notebook 02, mean Dice was 0.884 for identity, 0.737 for rigid and 0.611 for affine. Notebook 05 constructed meshes for both respiratory phases of the 14 Training cases. Each learned architecture completed one optimisation update on a full-resolution Training pair. The reduced synthetic workflow exercised fitted models, stage restoration and guarded held-out evaluation.
 
-## Refactored training and evaluation
-
-This source-only revision has not executed notebooks, training or tests. The source cohort, split, physical coordinate convention, default comparison and Validation selection remain unchanged.
-
-- Notebook 02: configure classical rigid/affine/B-spline/Demons parameters in CLASSICAL_SETTINGS. Notebooks 03 and 06 restore the same settings. Optional native iteration traces are saved by case, optimizer stage and resolution level (not neural epochs).
-- Notebook 04: TRAINING and MODEL_OVERRIDES provide metric selection, image similarity loss, smoothness/inverse weights, optimizer, learning rate, epochs, callbacks, early stopping, scheduling, mixed precision, preview interval and checkpoint retention. The models support configurable depth/channels, normalization (group/batch/none), dropout, attention heads/layers/token grid, displacement limit and integration steps. Default objective remains image-only; masks are monitoring/Validation selection evidence, never training loss inputs.
-- Epoch logs contain sampled training objective, full-case Train/Validation metrics, Validation objective and components. Dice remains mandatory for the prespecified selection rule. Surface distances are in mm on the prepared grid. No invented landmark TRE is reported for the real cohort. The added full-case inference and surface calculations increase runtime.
-- Resume uses trusted local latest epoch-boundary checkpoints with optimizer, callback, scaler, RNG, history and prepared-file fingerprints. Best inference weights remain separate. Set resume_training=True with compatible existing state; epochs is the total budget. Classical case reuse restores compatible completed fields. If tracing is enabled and no trace was recorded, the classical optimizer runs again to collect it. Notebook 05 ATLAS supports completed analytic atlas reuse; there are no artificial epochs.
-- Actual fixed/moving/registered images, propagated reference masks and Jacobian panels are displayed and saved. Test only runs in the declared held-out assessment. Notebook 06 validates the stage evidence hashes, classical settings and best-weight hashes before Test. Cached forward fields are checked against the same prepared case, settings and fitted weights before inverse and spatial QC.
-- Use the new cache directory for refactored runs. Preserve trusted checkpoints and permitted source arrays locally across sessions; stage ZIPs contain compact evidence, not raw arrays or training states.
+The synthetic ellipsoid had an analytic volume of 39,810.26 mm³. The voxel and mesh estimates were 39,711.49 and 39,635.98 mm³. Across the eight held-out synthetic shapes, mean point error was 0.649 mm for the conditional atlas and 0.903 mm for the unconditional mean. [Mesh evidence](output/recorded_synthetic/05_synthetic_mesh_qc.csv) · [Atlas evidence](output/recorded_synthetic/05_synthetic_atlas_error.csv)
 
 ## 4. Running and Reviewing the Study
 
+- Notebooks 02 and 03 record the canonical classical settings and save one case table per method. The rigid and affine optimisers re-estimate their physical step at every iteration, with the minimum prepared voxel spacing as the step reference and a line-search upper factor of one. Optional traces use native optimisation iterations.
+- Notebook 04 uses explicit model, optimiser, objective, metrics and callback cells. Training uses image intensities. The first highest mean Validation Dice selects each learned checkpoint. First and last Validation previews are fixed, and complete epoch metrics are saved. Continue compatible latest state with the total target epoch count.
+- Notebook 06 restores matching Validation evidence from Notebook 02–04 and the synthetic geometry summaries from Notebook 05. It freezes the primary selection before opening the internal Test split. The individual Test cells save case tables and report the selected development metrics. The spatial QC step reads the matching fitted fields from the cache.
+
 Open [Notebook 01 in Colab](https://colab.research.google.com/github/RezaSaadatyar/Medical-Image-Processing/blob/main/medical_image_registration/code/notebooks/01_three_dimensional_geometry_spatial_transforms_and_resampling.ipynb). Execute 01–06 in that order, review each stage, and retain its ZIP and permitted local artefacts. Use the established shared core setup and [study requirements](requirements.txt). Classical and synthetic operations can use CPU; a GPU is recommended for 3D neural fitting. Full-grid fitting and bidirectional SVF training may exceed some Colab memory allocations. If a smaller grid is necessary, define it before rerunning the complete comparable programme; do not change the grid only for a favourable model or Test case.
 
-Use the environment variable MEDICAL_IMAGE_CACHE for an authorised durable cache root; the default is /content/medical_image_cache. The subfolder learn2reg_lung_registration_refactored contains source, prepared, checkpoints_v9, spatial_v9 and geometry_v9 directories. Keep the permitted cache and named stage ZIPs when the session resets. ZIP restoration recovers stage-prefixed compact outputs, not missing scans or checkpoints. Check source access, file availability, metadata, grid and identities before continuing. Do not use historical outputs as V9 inputs.
+Use the environment variable `MEDICAL_IMAGE_CACHE` for an authorised durable cache root; the default is /content/medical_image_cache. The subfolder `learn2reg_lung_registration_refactored` contains the prepared data, checkpoints, spatial evidence and mesh caches. Slice previews from original scans stay in the runtime cache. Keep the permitted cache and named stage ZIPs when the session resets. ZIP restoration recovers stage-prefixed compact outputs, not missing scans or checkpoints. Check source access, file availability, metadata, grid and identities before continuing. Do not use historical outputs as V9 inputs.
 
 ## 5. Files and Saved Outputs
 
-- [Notebooks](code/notebooks/), [study modules](code/src/), [scientific SVGs](images/), [offline tests](tests/test_registration_methods.py) and [requirements](requirements.txt).
+- [Notebooks](code/notebooks/), [study modules](code/src/), [portable PyTorch architecture](../python_modules/models/registration.py), [scientific SVGs](images/), [offline tests](tests/test_registration_methods.py) and [requirements](requirements.txt).
 - 01 owns the case manifest, geometry/round-trip/interpolation/similarity tables and synthetic arrays.
 - 02 owns global Validation scores and known-transform TRE tables; 03 owns local Validation, inverse, velocity and contrast-proxy tables.
 - 04 owns model parameter counts, history and learning Validation scores, with local selected checkpoints.
 - 05 owns physical reference geometry, synthetic mesh and atlas tables/arrays and endpoint examples.
 - 06 owns Validation selection, Test per-case and summary tables, paired differences, primary inverse and mesh QC, perturbation tables, and spatial/geometry interfaces.
 - Stage-owned compact files are written to [output/](output/) during execution. Each notebook exports its current stage ZIP through the shared helper. Large or restricted arrays, transformed masks, fields, physical meshes and checkpoints remain in the authorised local cache, not Git. Publish only permitted, reviewed compact evidence below the repository size limit.
+- [Recorded teaching tables](output/recorded_synthetic/) hold reviewed synthetic metrics separately from the flat current files consumed by the notebooks.
 
 ## 6. Interpretation and Scope
 
@@ -79,7 +75,7 @@ Read the notebooks in the order below. For an individual notebook, run its share
 | [01. 3D geometry and spatial transforms](code/notebooks/01_three_dimensional_geometry_spatial_transforms_and_resampling.ipynb) | None | Case manifest and prepared registration pairs |
 | [02. Rigid and affine registration](code/notebooks/02_rigid_and_affine_medical_image_registration.ipynb) | 01 · manifest and prepared pairs | Global Validation results, classical settings and known-transform evidence |
 | [03. Deformable and multimodal registration](code/notebooks/03_deformable_multimodal_and_multiscale_registration.ipynb) | 01 · prepared pairs; 02 · global Validation evidence and settings | Deformable Validation evidence |
-| [04. Learning-based registration](code/notebooks/04_learning_based_registration_and_diffeomorphic_models.ipynb) | 01 · prepared pairs; 02 and 03 · Validation evidence for comparison | Fitted weights, Validation evidence and metric profiles |
+| [04. Learning-based registration](code/notebooks/04_learning_based_registration_and_diffeomorphic_models.ipynb) | 01 · prepared pairs; 02 and 03 · Validation evidence required at comparison | Fitted weights, Validation evidence and metric profiles |
 | [05. Volumetric anatomy and atlas analysis](code/notebooks/05_volumetric_anatomy_surface_reconstruction_and_spatial_atlases.ipynb) | 01 · manifest and prepared pairs | Mesh quality and synthetic atlas evidence |
 | [06. Final registration evaluation](code/notebooks/06_registration_and_volumetric_analysis_evaluation.ipynb) | 01–04 · compatible prepared pairs, Validation evidence and learned weights; 05 · atlas and mesh checks | Held-out case metrics and spatial evidence |
 

@@ -157,6 +157,40 @@ class ClassificationTests(unittest.TestCase):
         per_class = class_metrics(labels, logits, [str(i) for i in labels])
         self.assertTrue(np.isnan(per_class.precision.iloc[1]))
 
+    def test_frozen_transfer_head_mode(self):
+        from training import frozen_transfer_train_mode
+        from torch import nn
+
+        for model in (make_classifier("resnet18_frozen", pretrained=False),
+                      make_classifier("densenet121", pretrained=False),
+                      make_classifier("efficientnet_b0", pretrained=False)):
+            model.train()
+            frozen_transfer_train_mode(model)
+            head = model.fc if hasattr(model, "fc") else model.classifier
+            self.assertTrue(head.training)
+            self.assertFalse(model.training)
+            self.assertTrue(all(not layer.training for layer in model.modules()
+                                if isinstance(layer, nn.BatchNorm2d)))
+
+    def test_current_test_prediction_record(self):
+        from benchmark_evaluation import save_test_candidate, test_candidate_path
+        from hashlib import sha256
+        import pandas as pd
+
+        labels = np.arange(N_CLASSES)
+        table = prediction_table("small_cnn", "test", labels, labels,
+                                 np.eye(N_CLASSES), fit_id="synthetic-fit")
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = root / "manifest.csv"
+            manifest.write_text("synthetic cohort", encoding="utf-8")
+            save_test_candidate(table, root, manifest)
+            saved = pd.read_csv(test_candidate_path(root, "small_cnn"))
+            self.assertTrue(saved.cohort_signature.eq(
+                sha256(manifest.read_bytes()).hexdigest()).all())
+            require_matching_fit(saved, "synthetic-fit", "small_cnn")
+            np.testing.assert_array_equal(saved.label, labels)
+
     def test_convolutional_output_shapes(self):
         x = torch.zeros(2, 3, 64, 64)
         with torch.inference_mode():

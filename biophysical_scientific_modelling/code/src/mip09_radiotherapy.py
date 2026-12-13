@@ -63,7 +63,17 @@ def rasterise_contours(contours_lps_mm, shape, affine_kji, plane_tolerance=.05):
         ijk=(p@inv[:3,:3].T+inv[:3,3]); k=int(np.rint(ijk[:,0].mean()))
         if not 0<=k<shape[0] or np.max(np.abs(ijk[:,0]-k))>plane_tolerance or k in seen: raise ValueError('Non-matching or multiple contour planes; restricted rasteriser cannot proceed.')
         if np.any(ijk[:,1:]<-.5) or np.any(ijk[:,1:]>np.array(shape[1:])-.5): raise ValueError('Contour extends outside target grid.')
-        seen.add(k); pts=ijk[:,[2,1]]; pts=np.vstack([pts,pts[0]]); mask[k]=PolygonPath(pts,closed=True).contains_points(centres,radius=1e-8).reshape(shape[1:])
+        pts = ijk[:, [2, 1]]
+        next_pts = np.roll(pts, -1, axis=0)
+        area = np.sum(pts[:, 0] * next_pts[:, 1] - pts[:, 1] * next_pts[:, 0])
+        if np.isclose(area, 0.0, atol=1e-12, rtol=0.0):
+            raise ValueError('Degenerate contour area.')
+        # Enforce consistent winding before the small closed-boundary tolerance.
+        if area < 0:
+            pts = pts[::-1]
+        seen.add(k)
+        polygon = PolygonPath(np.vstack((pts, pts[0])), closed=True)
+        mask[k] = polygon.contains_points(centres, radius=1e-8).reshape(shape[1:])
     if not mask.any(): raise ValueError('Empty rasterised structure.')
     return mask
 
@@ -75,8 +85,9 @@ def resample_dose(dose, target_shape, target_affine_kji, target_frame):
     if target.shape!=(4,4) or not np.isfinite(target).all() or abs(np.linalg.det(target[:3,:3]))<1e-12: raise ValueError('Invalid target affine.')
     inv=np.linalg.inv(dose['affine_kji_lps_mm']); data=dose['dose_gy']; points=np.indices(target_shape).reshape(3,-1).T; world=points@target[:3,:3].T+target[:3,3]; src=world@inv[:3,:3].T+inv[:3,3]
     # Round numerical boundary deviations only, never extrapolate beyond support.
-    src=np.where(np.isclose(src,0,atol=1e-8),0,src)
-    for j,n in enumerate(data.shape): src[:,j]=np.where(np.isclose(src[:,j],n-1,atol=1e-8),n-1,src[:,j])
+    src=np.where(np.isclose(src,0,atol=1e-8,rtol=0),0,src)
+    for j,n in enumerate(data.shape):
+        src[:,j]=np.where(np.isclose(src[:,j],n-1,atol=1e-8,rtol=0),n-1,src[:,j])
     f=RegularGridInterpolator(tuple(np.arange(n) for n in data.shape),data,bounds_error=False,fill_value=np.nan)
     return f(src).reshape(target_shape)
 

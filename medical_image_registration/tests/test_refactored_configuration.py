@@ -1,4 +1,4 @@
-"""Optional source regression checks, not executed during refactor."""
+"""Focused checks for configurable registration models and metrics."""
 from pathlib import Path
 import sys
 import unittest

@@ -1,0 +1,2 @@
+primary,baseline,patients,valid_replicates,ap_difference,lower_95,upper_95
+adapted_cnn_mil,mean,8,495,0.0,0.0,0.0
