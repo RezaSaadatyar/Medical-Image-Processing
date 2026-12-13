@@ -1,0 +1,7 @@
+tomogram_id,coverage,threshold,tp,fp,fn,precision,recall,mean_error
+synthetic-tomo-2,limited,0.18,5,0,0,1.0,1.0,0.0
+synthetic-tomo-2,full,0.18,5,0,0,1.0,1.0,0.0
+synthetic-tomo-3,limited,0.18,5,0,0,1.0,1.0,0.0
+synthetic-tomo-3,full,0.18,5,0,0,1.0,1.0,0.0
+synthetic-tomo-4,limited,0.18,5,0,0,1.0,1.0,0.0
+synthetic-tomo-4,full,0.18,5,0,0,1.0,1.0,0.0

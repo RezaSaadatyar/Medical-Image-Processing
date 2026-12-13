@@ -8,11 +8,21 @@ from sklearn.metrics import (average_precision_score,roc_auc_score,
                              recall_score,brier_score_loss)
 
 # ============= 01. Binary Classification and Threshold Selection =============
-def metrics(y,p,threshold=.5,*,names=None):
-    y,p=np.asarray(y,int),np.asarray(p,float)
-    if y.shape!=p.shape or set(y)!={0,1} or not np.isfinite(p).all() or (
-        (p<0)|(p>1)).any():
+def binary_inputs(y, p):
+    """Require aligned one-dimensional binary labels and probabilities."""
+    labels = np.asarray(y)
+    scores = np.asarray(p, dtype=float)
+    if (labels.ndim != 1 or labels.shape != scores.shape or labels.dtype.kind not in "bifu"
+            or set(labels) != {0, 1} or not np.isfinite(scores).all()
+            or ((scores < 0) | (scores > 1)).any()):
         raise ValueError("Expected complete binary labels and finite scores.")
+    return labels.astype(int, copy=False), scores
+
+
+def metrics(y,p,threshold=.5,*,names=None):
+    y, p = binary_inputs(y, p)
+    if not np.isfinite(threshold) or not 0 <= threshold <= 1:
+        raise ValueError("Decision threshold must lie in [0, 1].")
     pred=p>=threshold
     functions={"accuracy":lambda:float((pred==y).mean()),
         "ap":lambda:average_precision_score(y,p),"auroc":lambda:roc_auc_score(y,p),
@@ -26,8 +36,9 @@ def metrics(y,p,threshold=.5,*,names=None):
 
 
 def threshold_on_validation(y,p):
-    grid=np.arange(101,dtype=float)/100.
-    return float(max(grid,key=lambda t:(f1_score(y,np.asarray(p)>=t,zero_division=0),t)))
+    y, p = binary_inputs(y, p)
+    grid = np.arange(101, dtype=float) / 100.
+    return float(max(grid, key=lambda t: (f1_score(y, p >= t, zero_division=0), t)))
 
 def reconcile(predictions,reference,models,unit):
     expected={(name,str(k)) for name in models for k in reference[unit]}

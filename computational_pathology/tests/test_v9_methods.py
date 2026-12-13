@@ -8,7 +8,7 @@ import pytest
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code" / "src"))
-from pathology_instances import instance_metrics, morphology, radial_targets, reference_shape_matches
+from pathology_instances import instance_metrics, morphology, radial_targets, reference_shape_matches, load_annotated_instances
 from pathology_spatial import spatial_edges, diversity, moran_i, spatial_null
 from pathology_spectral import unmix, fit_affine, apply_affine, align_spectrum, match_centres, tilt_forward, tilt_reconstruct
 from pathology_v9_models import InstanceNet, MaskedMIL, TinyPatchEncoder, ImageBag, TissueGraphNet, instance_loss, synthetic_bags
@@ -82,10 +82,12 @@ def test_masked_pooling_invariance(position, mode):
     mask = torch.tensor([[True, True, False, False], [True, True, True, False]])
     xy = torch.rand(2, 4, 2)
     changed = z.clone()
-    changed[~mask] = 999
+    changed[~mask] = torch.nan
+    changed_xy = xy.clone()
+    changed_xy[~mask] = torch.nan
     with torch.no_grad():
         a, weights, _ = model(z, mask, xy)
-        b, _, _ = model(changed, mask, xy)
+        b, _, _ = model(changed, mask, changed_xy)
     torch.testing.assert_close(a, b)
     if weights is not None:
         assert torch.all(weights[~mask] == 0)
@@ -126,6 +128,8 @@ def test_spectral_recovery_and_support():
     np.testing.assert_allclose(align_spectrum([0.,2.,4.],[0.,1.,2.],[.5,1.5]),[1.,3.])
     with pytest.raises(ValueError):
         align_spectrum([0.,2.,4.],[0.,1.,2.],[-.1,1.])
+    with pytest.raises(ValueError):
+        align_spectrum([0.,2.,4.],[0.,1.,2.],[.5,np.nan])
 
 
 def test_affine_and_physical_matching():
@@ -180,3 +184,31 @@ def test_ordered_metrics_and_completed_resume(tmp_path):
     assert completed_fit(path, {"x": 1}, [1, 2], lambda: 8, resume=True) == 7
     with pytest.raises(ValueError):
         completed_fit(path, {"x": 2}, [1, 2], lambda: 8, resume=True)
+
+
+def test_annotated_instance_split_linkage_and_pitch(tmp_path):
+    path = tmp_path / "annotated.npz"
+    data = dict(
+        images=np.zeros((2, 8, 8), dtype=float),
+        labels=np.zeros((2, 8, 8), dtype=np.int32),
+        donor_id=np.array(["train-donor", "test-donor"]),
+        specimen_id=np.array(["train-specimen", "test-specimen"]),
+        split=np.array(["train", "test"]),
+        mpp=np.array([[.5, .7], [np.nan, np.nan]]),
+    )
+    np.savez_compressed(path, **data)
+    np.testing.assert_array_equal(load_annotated_instances(path)["split"], data["split"])
+    np.savez_compressed(path, **dict(data, specimen_id=np.array(["shared", "shared"])))
+    with pytest.raises(ValueError, match="linkage"):
+        load_annotated_instances(path)
+    np.savez_compressed(path, **dict(data, mpp=np.array([[.5, .7], [np.inf, .7]])))
+    with pytest.raises(ValueError, match="MPP"):
+        load_annotated_instances(path)
+
+
+def test_fractional_reference_cannot_be_cast_to_binary_labels():
+    from pathology_metrics import metrics, threshold_on_validation
+
+    for evaluate in (metrics, threshold_on_validation):
+        with pytest.raises(ValueError, match="binary labels"):
+            evaluate([0.0, 0.2, 1.0], [.1, .2, .9])
