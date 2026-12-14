@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="984" height="350" viewBox="0 0 984 350" role="img" aria-labelledby="title desc">
+<title id="title">Compact nucleus instance predictor</title>
+<desc id="desc">Full-resolution features feed both a higher-resolution skip and pooled branch. The merged features yield foreground logits and positive distance and ray predictions.</desc>
+<defs><marker id="head" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#303030"/></marker></defs>
+<style>text{font-family:DejaVu Sans,Arial,sans-serif;font-size:16px;fill:#222}.heading{font-size:19px;font-weight:700}</style>
+<rect width="984" height="350" fill="#fff"/>
+<rect x="12" y="10" width="960" height="330" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
+<text class="heading" x="492" y="43" text-anchor="middle">Compact nucleus instance predictor</text>
+<g class="block"><rect x="43" y="99" width="186" height="46" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
+<text x="136" y="127" text-anchor="middle">Greyscale patch</text>
+</g>
+<g class="block"><rect x="252" y="99" width="186" height="46" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>
+<text x="345" y="118" text-anchor="middle">Full-size encoder</text>
+<text x="345" y="136" text-anchor="middle">Conv + ReLU</text>
+</g>
+<g class="block"><rect x="461" y="99" width="186" height="46" rx="5" fill="#C3E5F5" stroke="#888" stroke-width="1.4"/>
+<text x="554" y="118" text-anchor="middle">2 × 2 pool + conv</text>
+<text x="554" y="136" text-anchor="middle">Bilinear upsample</text>
+</g>
+<g class="block"><rect x="670" y="99" width="186" height="46" rx="5" fill="#FBE1AE" stroke="#888" stroke-width="1.4"/>
+<text x="763" y="118" text-anchor="middle">Concatenate</text>
+<text x="763" y="136" text-anchor="middle">Full-size features</text>
+</g>
+<path class="flow" d="M229,122 L252,122" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M438,122 L461,122" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M647,122 L670,122" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M345,99 L345,78 L763,78 L763,99" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#head)"/>
+<g class="block"><rect x="670" y="167" width="186" height="46" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>
+<text x="763" y="195" text-anchor="middle">Shared 1 × 1 head</text>
+</g>
+<path class="flow" d="M763,145 L763,167" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<g class="block"><rect x="230" y="252" width="186" height="46" rx="5" fill="#DEEEF1" stroke="#888" stroke-width="1.4"/>
+<text x="323" y="280" text-anchor="middle">Foreground logit</text>
+</g>
+<path class="flow" d="M763,213 L763,229 L323,229 L323,252" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<g class="block"><rect x="450" y="252" width="186" height="46" rx="5" fill="#DEEEF1" stroke="#888" stroke-width="1.4"/>
+<text x="543" y="271" text-anchor="middle">Distance</text>
+<text x="543" y="289" text-anchor="middle">Softplus</text>
+</g>
+<path class="flow" d="M763,213 L763,229 L543,229 L543,252" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<g class="block"><rect x="670" y="252" width="186" height="46" rx="5" fill="#DEEEF1" stroke="#888" stroke-width="1.4"/>
+<text x="763" y="271" text-anchor="middle">Radial distances</text>
+<text x="763" y="289" text-anchor="middle">Softplus</text>
+</g>
+<path class="flow" d="M763,213 L763,252" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<text x="492" y="329" text-anchor="middle">One raw foreground channel, one distance channel and one channel per ray.</text>
+</svg>

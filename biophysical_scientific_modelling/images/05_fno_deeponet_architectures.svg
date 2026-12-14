@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="510" viewBox="0 0 1120 510" role="img" aria-labelledby="title desc">
+<title id="title">Fourier Neural Operator and DeepONet</title>
+<desc id="desc">FNO lifts and pads features, adds a truncated Fourier transform and a pointwise path, then crops and projects. DeepONet multiplies independently computed branch and trunk embeddings.</desc>
+<defs><marker id="head" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#303030"/></marker></defs>
+<style>text{font-family:DejaVu Sans,Arial,sans-serif;font-size:16px;fill:#222}.heading{font-size:19px;font-weight:700}</style>
+<rect width="1120" height="510" fill="#fff"/>
+<rect x="12" y="10" width="1096" height="490" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
+<text class="heading" x="560" y="43" text-anchor="middle">Fourier Neural Operator and DeepONet</text>
+<text class="heading" x="560" y="79" text-anchor="middle">A | Fourier Neural Operator</text>
+<g class="block"><rect x="35" y="125" width="170" height="46" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
+<text x="120" y="153" text-anchor="middle">Five input channels</text>
+</g>
+<g class="block"><rect x="222" y="125" width="170" height="46" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>
+<text x="307" y="153" text-anchor="middle">Linear lift + pad</text>
+</g>
+<g class="block"><rect x="434" y="88" width="210" height="46" rx="5" fill="#E4D9EB" stroke="#888" stroke-width="1.4"/>
+<text x="539" y="107" text-anchor="middle">rFFT + mode weights</text>
+<text x="539" y="125" text-anchor="middle">Inverse rFFT</text>
+</g>
+<g class="block"><rect x="434" y="162" width="210" height="46" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>
+<text x="539" y="190" text-anchor="middle">Local 1 × 1 map</text>
+</g>
+<g class="block"><rect x="677" y="125" width="188" height="46" rx="5" fill="#FBE1AE" stroke="#888" stroke-width="1.4"/>
+<text x="771" y="153" text-anchor="middle">Add + activation</text>
+</g>
+<g class="block"><rect x="891" y="125" width="188" height="46" rx="5" fill="#DEEEF1" stroke="#888" stroke-width="1.4"/>
+<text x="985" y="144" text-anchor="middle">Crop + project</text>
+<text x="985" y="162" text-anchor="middle">Scalar field</text>
+</g>
+<path class="flow" d="M205,148 L222,148" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M392,148 L414,148 L414,111 L434,111" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M644,111 L658,111 L658,148 L677,148" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M392,148 L414,148 L414,185 L434,185" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M644,185 L658,185 L658,148 L677,148" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M865,148 L891,148" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<text x="560" y="234" text-anchor="middle">Repeat the spectral and pointwise block at each operator layer.</text>
+<path d="M36,255 H1084" fill="none" stroke="#D3D7D9"/>
+<text class="heading" x="560" y="288" text-anchor="middle">B | DeepONet</text>
+<g class="block"><rect x="109" y="324" width="232" height="46" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
+<text x="225" y="343" text-anchor="middle">33 forcing sensors</text>
+<text x="225" y="361" text-anchor="middle">+ model constants</text>
+</g>
+<g class="block"><rect x="366" y="324" width="232" height="46" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>
+<text x="482" y="352" text-anchor="middle">Branch MLP</text>
+</g>
+<path class="flow" d="M341,347 L366,347" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M598,347 L617,347 L617,384 L637,384" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<g class="block"><rect x="109" y="399" width="232" height="46" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
+<text x="225" y="427" text-anchor="middle">Query coordinate</text>
+</g>
+<g class="block"><rect x="366" y="399" width="232" height="46" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>
+<text x="482" y="427" text-anchor="middle">Trunk MLP</text>
+</g>
+<path class="flow" d="M341,422 L366,422" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M598,422 L617,422 L617,384 L637,384" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<g class="block"><rect x="637" y="361" width="232" height="46" rx="5" fill="#FBE1AE" stroke="#888" stroke-width="1.4"/>
+<text x="753" y="389" text-anchor="middle">Inner product + bias</text>
+</g>
+<g class="block"><rect x="907" y="361" width="174" height="46" rx="5" fill="#DEEEF1" stroke="#888" stroke-width="1.4"/>
+<text x="994" y="389" text-anchor="middle">Field at query</text>
+</g>
+<path class="flow" d="M869,384 L907,384" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<text x="560" y="477" text-anchor="middle">The branch vector is shared across the query coordinates of one problem.</text>
+</svg>

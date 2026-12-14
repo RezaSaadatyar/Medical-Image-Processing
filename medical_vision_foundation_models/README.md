@@ -14,11 +14,11 @@ The default image source contains three synthetic ellipse classes. Independent 2
 
 | Stage | Notebook | Main comparison and output |
 | --- | --- | --- |
-| MIP11.01 | [Visual Representation Learning and Self-supervised Foundations](code/notebooks/01_visual_representation_learning_self_supervised_foundations.ipynb) | Random, supervised and denoising CNN features, linear probe and retrieval |
-| MIP11.02 | [Vision Transformers and Masked Image Modelling](code/notebooks/02_vision_transformers_masked_image_modelling.ipynb) | Tiny MAE reconstruction versus the mean visible patch baseline, with a reusable checkpoint |
-| MIP11.03 | [Contrastive and Distillation-based Visual Representation Learning](code/notebooks/03_contrastive_distillation_visual_representation_learning.ipynb) | NT-Xent, EMA teacher, collapse diagnostics and optional frozen DINOv2 |
-| MIP11.04 | [Medical Foundation Models and Parameter-efficient Adaptation](code/notebooks/04_medical_foundation_models_parameter_efficient_adaptation.ipynb) | Frozen, LoRA, last-block and full-encoder modes, parameter counts and adapter export |
-| MIP11.05 | [Promptable Segmentation and Two-dimensional/Three-dimensional Foundation Models](code/notebooks/05_promptable_segmentation_2d_3d_foundation_models.ipynb) | Spatial phantoms, a matched point-sign control, structured tokens and optional official SAM |
+| MIP11.01 | [Visual Representation Learning and Self-supervised Foundations](code/notebooks/01_visual_representation_learning_self_supervised_foundations.ipynb) | Random, supervised and denoising CNN features, linear probe and retrieval · [Architecture](images/01_shared_cnn_encoder.svg) |
+| MIP11.02 | [Vision Transformers and Masked Image Modelling](code/notebooks/02_vision_transformers_masked_image_modelling.ipynb) | Tiny MAE reconstruction versus the mean visible patch baseline, with a reusable checkpoint · [Architecture](images/02_tiny_mae_architecture.svg) |
+| MIP11.03 | [Contrastive and Distillation-based Visual Representation Learning](code/notebooks/03_contrastive_distillation_visual_representation_learning.ipynb) | NT-Xent, EMA teacher, collapse diagnostics and optional frozen DINOv2 · [Architecture](images/03_contrastive_teacher_architectures.svg) |
+| MIP11.04 | [Medical Foundation Models and Parameter-efficient Adaptation](code/notebooks/04_medical_foundation_models_parameter_efficient_adaptation.ipynb) | Frozen, LoRA, last-block and full-encoder modes, parameter counts and adapter export · [Architecture](images/04_lora_projection_architecture.svg) |
+| MIP11.05 | [Promptable Segmentation and Two-dimensional/Three-dimensional Foundation Models](code/notebooks/05_promptable_segmentation_2d_3d_foundation_models.ipynb) | Spatial phantoms, a matched point-sign control, structured tokens and optional official SAM · [Architecture](images/05_prompt_decoder_architectures.svg) |
 | MIP11.06 | [Few-shot Learning, Transferability and Foundation Model Benchmarking](code/notebooks/06_few_shot_transferability_foundation_model_benchmarking.ipynb) | Nested label budgets, frozen Test readout, view comparison and image-feature export |
 
 ## 3. Main Results

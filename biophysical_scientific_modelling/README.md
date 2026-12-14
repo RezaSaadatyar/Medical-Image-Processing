@@ -24,7 +24,7 @@ Optional readers accept explicitly permitted local data with compatible units, i
 | 02 | [Statistical Shape Models, Meshes and Image-derived Geometry](code/notebooks/02_statistical_shape_models_meshes.ipynb) | Rigid correspondence, train-only PCA, physical surfaces and tetrahedra |
 | 03 | [Finite Element Analysis and Computational Biomechanics](code/notebooks/03_finite_element_biomechanics.ipynb) | Linear elasticity, assembly, material calibration assumptions and nonlinear bar |
 | 04 | [Computational Fluid Dynamics and Image-based Physiology](code/notebooks/04_computational_fluid_dynamics.ipynb) | Reduced radial FV, planar FD, flow/shear and sparse observation QC |
-| 05 | [Physics-informed Neural Networks, Neural Operators and Scientific Surrogates](code/notebooks/05_pinn_neural_operators_surrogates.ipynb) | PINN, FNO, DeepONet, GNN, CNN, MLP, GP and baselines |
+| 05 | [Physics-informed Neural Networks, Neural Operators and Scientific Surrogates](code/notebooks/05_pinn_neural_operators_surrogates.ipynb) | PINN, FNO, DeepONet, GNN, CNN, MLP, GP and baselines · [Architecture 1](images/05_fno_deeponet_architectures.svg) · [Architecture 2](images/05_graph_pinn_architectures.svg) |
 | 06 | [Computational Radiotherapy, Inverse Calibration and Model Validation](code/notebooks/06_radiotherapy_inverse_calibration_validation.ipynb) | DICOM-RT geometry, DVH, dosiomics, mechanistic inverse calibration, uncertainty |
 
 Learning order is 01–06. File dependencies are only 02 → 03 (compatible mesh and metadata) and 01 → 05 (compatible solver family and configuration). Stages 04 and 06 have independent defaults; they do not use fabricated cross-domain patient pairs.

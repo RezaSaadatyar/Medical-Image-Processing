@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1136" height="223" viewBox="0 0 1136 223" role="img" aria-labelledby="title desc">
+<title id="title">Learned MRI fingerprint inverse</title>
+<desc id="desc">Fixed-length inverse</desc>
+<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#303030"/></marker></defs>
+<style>text{font-family:DejaVu Sans,Arial,sans-serif;font-size:16px;fill:#222}.heading{font-size:19px;font-weight:700}</style>
+<rect width="1136" height="223" fill="#fff"/>
+<rect x="12" y="10" width="1112" height="203" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
+<text class="heading" x="568.0" y="43" text-anchor="middle">Learned MRI fingerprint inverse</text>
+<text class="heading" x="568.0" y="91" text-anchor="middle">Fixed-length inverse</text>
+<g class="block"><rect x="34.0" y="113" width="196" height="46" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
+<text x="132.0" y="132.0" text-anchor="middle">Unit-normalised</text>
+<text x="132.0" y="150.0" text-anchor="middle">fingerprint</text>
+</g>
+<g class="block"><rect x="252.0" y="113" width="196" height="46" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>
+<text x="350.0" y="141.0" text-anchor="middle">Dense hidden layers</text>
+</g>
+<g class="block"><rect x="470.0" y="113" width="196" height="46" rx="5" fill="#C3E5F5" stroke="#888" stroke-width="1.4"/>
+<text x="568.0" y="141.0" text-anchor="middle">Two sigmoid outputs</text>
+</g>
+<g class="block"><rect x="688.0" y="113" width="196" height="46" rx="5" fill="#FBE1AE" stroke="#888" stroke-width="1.4"/>
+<text x="786.0" y="132.0" text-anchor="middle">Map to physical</text>
+<text x="786.0" y="150.0" text-anchor="middle">parameter bounds</text>
+</g>
+<g class="block"><rect x="906.0" y="113" width="196" height="46" rx="5" fill="#DEEEF1" stroke="#888" stroke-width="1.4"/>
+<text x="1004.0" y="132.0" text-anchor="middle">T1 and T2</text>
+<text x="1004.0" y="150.0" text-anchor="middle">in seconds</text>
+</g>
+<path class="flow" d="M230.0,136 L252.0,136" fill="none" stroke="#303030" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path class="flow" d="M448.0,136 L470.0,136" fill="none" stroke="#303030" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path class="flow" d="M666.0,136 L688.0,136" fill="none" stroke="#303030" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path class="flow" d="M884.0,136 L906.0,136" fill="none" stroke="#303030" stroke-width="1.7" marker-end="url(#arrow)"/>
+<text x="568.0" y="190" text-anchor="middle">The comparison holds the excitation protocol and independent Test fingerprints fixed.</text>
+</svg>
