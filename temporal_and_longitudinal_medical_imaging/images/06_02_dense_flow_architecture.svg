@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1136" height="223" viewBox="0 0 1136 223" role="img" aria-labelledby="title desc">
+<title id="title">Dense two-frame motion CNN</title>
+<desc id="desc">Forward flow in pixel units</desc>
+<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#303030"/></marker></defs>
+<style>text{font-family:DejaVu Sans,Arial,sans-serif;font-size:16px;fill:#222}.heading{font-size:19px;font-weight:700}</style>
+<rect width="1136" height="223" fill="#fff"/>
+<rect x="12" y="10" width="1112" height="203" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
+<text class="heading" x="568.0" y="43" text-anchor="middle">Dense two-frame motion CNN</text>
+<text class="heading" x="568.0" y="91" text-anchor="middle">Forward flow in pixel units</text>
+<g class="block"><rect x="143.0" y="113" width="196" height="46" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
+<text x="241.0" y="132.0" text-anchor="middle">Earlier + later</text>
+<text x="241.0" y="150.0" text-anchor="middle">Greyscale frames</text>
+</g>
+<g class="block"><rect x="361.0" y="113" width="196" height="46" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>
+<text x="459.0" y="132.0" text-anchor="middle">5 × 5 conv blocks</text>
+<text x="459.0" y="150.0" text-anchor="middle">With ReLU</text>
+</g>
+<g class="block"><rect x="579.0" y="113" width="196" height="46" rx="5" fill="#C3E5F5" stroke="#888" stroke-width="1.4"/>
+<text x="677.0" y="141.0" text-anchor="middle">3 × 3 flow head</text>
+</g>
+<g class="block"><rect x="797.0" y="113" width="196" height="46" rx="5" fill="#DEEEF1" stroke="#888" stroke-width="1.4"/>
+<text x="895.0" y="132.0" text-anchor="middle">Horizontal and</text>
+<text x="895.0" y="150.0" text-anchor="middle">vertical displacement</text>
+</g>
+<path class="flow" d="M339.0,136 L361.0,136" fill="none" stroke="#303030" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path class="flow" d="M557.0,136 L579.0,136" fill="none" stroke="#303030" stroke-width="1.7" marker-end="url(#arrow)"/>
+<path class="flow" d="M775.0,136 L797.0,136" fill="none" stroke="#303030" stroke-width="1.7" marker-end="url(#arrow)"/>
+</svg>

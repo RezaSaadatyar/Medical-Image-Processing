@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="984" height="365" viewBox="0 0 984 365" role="img" aria-labelledby="title desc">
+<title id="title">LoRA inside the tiny encoder</title>
+<desc id="desc">Two parallel branches apply a frozen base projection and a trainable rank-four correction. Their sum gives the adapted query or value.</desc>
+<defs><marker id="head" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#303030"/></marker></defs>
+<style>text{font-family:DejaVu Sans,Arial,sans-serif;font-size:16px;fill:#222}.heading{font-size:19px;font-weight:700}</style>
+<rect width="984" height="365" fill="#fff"/>
+<rect x="12" y="10" width="960" height="345" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
+<text class="heading" x="492" y="43" text-anchor="middle">LoRA inside the tiny encoder</text>
+<g class="block"><rect x="377" y="64" width="230" height="46" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
+<text x="492" y="92" text-anchor="middle">Input token</text>
+</g>
+<g class="block"><rect x="203" y="146" width="230" height="46" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>
+<text x="318" y="174" text-anchor="middle">Frozen linear map W</text>
+</g>
+<g class="block"><rect x="203" y="209" width="230" height="46" rx="5" fill="#DEEEF1" stroke="#888" stroke-width="1.4"/>
+<text x="318" y="237" text-anchor="middle">Base output</text>
+</g>
+<path class="flow" d="M318,192 L318,209" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<g class="block"><rect x="551" y="146" width="230" height="46" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>
+<text x="666" y="174" text-anchor="middle">Trainable A · rank 4</text>
+</g>
+<g class="block"><rect x="551" y="209" width="230" height="46" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>
+<text x="666" y="228" text-anchor="middle">Trainable B · width 48</text>
+<text x="666" y="246" text-anchor="middle">Scale by α/r = 2</text>
+</g>
+<path class="flow" d="M666,192 L666,209" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M437,110 L437,130 L318,130 L318,146" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M547,110 L547,130 L666,130 L666,146" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<g class="block"><rect x="377" y="298" width="230" height="46" rx="5" fill="#FBE1AE" stroke="#888" stroke-width="1.4"/>
+<text x="492" y="317" text-anchor="middle">Add base + correction</text>
+<text x="492" y="335" text-anchor="middle">Adapted query or value</text>
+</g>
+<path class="flow" d="M318,255 L318,279 L431,279 L431,298" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M666,255 L666,279 L553,279 L553,298" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+</svg>

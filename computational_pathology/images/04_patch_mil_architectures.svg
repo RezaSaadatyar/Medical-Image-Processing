@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="398" viewBox="0 0 1120 398" role="img" aria-labelledby="title desc">
+<title id="title">Patch encoders and masked bag predictor</title>
+<desc id="desc">The CNN and ViT create patch embeddings. The masked bag predictor applies a projected valid-instance pool and emits one bag logit.</desc>
+<defs><marker id="head" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#303030"/></marker></defs>
+<style>text{font-family:DejaVu Sans,Arial,sans-serif;font-size:16px;fill:#222}.heading{font-size:19px;font-weight:700}</style>
+<rect width="1120" height="398" fill="#fff"/>
+<rect x="12" y="10" width="1096" height="378" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
+<text class="heading" x="560" y="43" text-anchor="middle">Patch encoders and masked bag predictor</text>
+<text class="heading" x="560" y="85" text-anchor="middle">A | Patch encoders</text>
+<g class="block"><rect x="100" y="110" width="212" height="46" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
+<text x="206" y="138" text-anchor="middle">32 × 32 RGB patch</text>
+</g>
+<g class="block"><rect x="336" y="110" width="212" height="46" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>
+<text x="442" y="138" text-anchor="middle">CNN + max pool</text>
+</g>
+<g class="block"><rect x="572" y="110" width="212" height="46" rx="5" fill="#C3E5F5" stroke="#888" stroke-width="1.4"/>
+<text x="678" y="138" text-anchor="middle">Global mean + flatten</text>
+</g>
+<g class="block"><rect x="808" y="110" width="212" height="46" rx="5" fill="#DEEEF1" stroke="#888" stroke-width="1.4"/>
+<text x="914" y="138" text-anchor="middle">Patch vector</text>
+</g>
+<path class="flow" d="M312,133 L336,133" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M548,133 L572,133" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M784,133 L808,133" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<g class="block"><rect x="100" y="174" width="212" height="46" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
+<text x="206" y="202" text-anchor="middle">32 × 32 RGB patch</text>
+</g>
+<g class="block"><rect x="336" y="174" width="212" height="46" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>
+<text x="442" y="202" text-anchor="middle">Patch embed + position</text>
+</g>
+<g class="block"><rect x="572" y="174" width="212" height="46" rx="5" fill="#C3E5F5" stroke="#888" stroke-width="1.4"/>
+<text x="678" y="202" text-anchor="middle">Transformer + mean</text>
+</g>
+<g class="block"><rect x="808" y="174" width="212" height="46" rx="5" fill="#DEEEF1" stroke="#888" stroke-width="1.4"/>
+<text x="914" y="202" text-anchor="middle">Patch vector</text>
+</g>
+<path class="flow" d="M312,197 L336,197" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M548,197 L572,197" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M784,197 L808,197" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M36,237 H1084" fill="none" stroke="#D3D7D9"/>
+<text class="heading" x="560" y="271" text-anchor="middle">B | Synthetic masked bag model</text>
+<g class="block"><rect x="44" y="295" width="188" height="46" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
+<text x="138" y="314" text-anchor="middle">Patch embeddings</text>
+<text x="138" y="332" text-anchor="middle">+ position if enabled</text>
+</g>
+<g class="block"><rect x="255" y="295" width="188" height="46" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>
+<text x="349" y="323" text-anchor="middle">Projection + tanh</text>
+</g>
+<g class="block"><rect x="466" y="295" width="188" height="46" rx="5" fill="#E4D9EB" stroke="#888" stroke-width="1.4"/>
+<text x="560" y="323" text-anchor="middle">Mask padded tokens</text>
+</g>
+<g class="block"><rect x="677" y="295" width="188" height="46" rx="5" fill="#C3E5F5" stroke="#888" stroke-width="1.4"/>
+<text x="771" y="314" text-anchor="middle">Mean, max or</text>
+<text x="771" y="332" text-anchor="middle">attention pooling</text>
+</g>
+<g class="block"><rect x="888" y="295" width="188" height="46" rx="5" fill="#DEEEF1" stroke="#888" stroke-width="1.4"/>
+<text x="982" y="323" text-anchor="middle">Linear bag logit</text>
+</g>
+<path class="flow" d="M232,318 L255,318" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M443,318 L466,318" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M654,318 L677,318" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M865,318 L888,318" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<text x="560" y="371" text-anchor="middle">The patch classifier uses a separate logit head. Padding is excluded from bag aggregation.</text>
+</svg>

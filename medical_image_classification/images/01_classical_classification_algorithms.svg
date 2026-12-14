@@ -1,1 +1,103 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="748" viewBox="0 0 1440 748" font-family="DejaVu Sans, Arial, sans-serif"><title>CLASSICAL CLASSIFICATION ALGORITHMS</title><desc>How the four implemented model families convert fixed features into class probabilities Illustrative algorithm schematics, not measured decision boundaries. The SVM uses the calibrated SGD recipe.</desc><defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#245E9D"/></marker></defs><rect x="0" y="0" width="1440" height="748" rx="18" fill="#F4F9FD" stroke="none"/><text x="28" y="40" font-size="29" fill="#173453" font-weight="700" text-anchor="start">CLASSICAL CLASSIFICATION ALGORITHMS</text><text x="28" y="70" font-size="18" fill="#506C7E" font-weight="400" text-anchor="start">How the four implemented model families convert fixed features into class probabilities</text><rect x="28" y="100" width="680" height="260" rx="10" fill="white" stroke="#B8CFDE"/><rect x="29" y="101" width="678" height="42" rx="8" fill="#174B70" stroke="none"/><text x="46" y="129" font-size="21" fill="white" font-weight="700" text-anchor="start">A | Logistic regression (one-vs-rest)</text><rect x="732" y="100" width="680" height="260" rx="10" fill="white" stroke="#B8CFDE"/><rect x="733" y="101" width="678" height="42" rx="8" fill="#174B70" stroke="none"/><text x="750" y="129" font-size="21" fill="white" font-weight="700" text-anchor="start">B | Linear SVM with sigmoid calibration</text><rect x="28" y="380" width="680" height="260" rx="10" fill="white" stroke="#B8CFDE"/><rect x="29" y="381" width="678" height="42" rx="8" fill="#174B70" stroke="none"/><text x="46" y="409" font-size="21" fill="white" font-weight="700" text-anchor="start">C | Random Forest</text><rect x="732" y="380" width="680" height="260" rx="10" fill="white" stroke="#B8CFDE"/><rect x="733" y="381" width="678" height="42" rx="8" fill="#174B70" stroke="none"/><text x="750" y="409" font-size="21" fill="white" font-weight="700" text-anchor="start">D | XGBoost</text><path d="M61 303 L61 167" fill="none" stroke="#506C7E" stroke-width="1.5"  /><path d="M61 303 L278 303" fill="none" stroke="#506C7E" stroke-width="1.5"  /><path d="M65 292 C105 292 125 279 151 239 S201 185 272 181" fill="none" stroke="#176363" stroke-width="3" /><path d="M61 242 L278 242" fill="none" stroke="#E87929" stroke-width="1.5"  stroke-dasharray="5 4"/><text x="65" y="160" font-size="14" fill="#506C7E" font-weight="400" text-anchor="start">Probability</text><text x="210" y="325" font-size="14" fill="#506C7E" font-weight="400" text-anchor="start">Linear score</text><text x="305" y="183" font-size="17" fill="#506C7E" font-weight="400" text-anchor="start">Training-only StandardScaler</text><text x="305" y="212" font-size="17" fill="#506C7E" font-weight="400" text-anchor="start">SGD, log loss, L2</text><text x="305" y="241" font-size="17" fill="#506C7E" font-weight="400" text-anchor="start">372 or 385 input features</text><text x="305" y="270" font-size="17" fill="#506C7E" font-weight="400" text-anchor="start">Nine class probabilities (OvR)</text><text x="305" y="299" font-size="17" fill="#506C7E" font-weight="400" text-anchor="start">40-iteration budget</text><path d="M760 314 L987 314" fill="none" stroke="#506C7E" stroke-width="1.5"  /><path d="M760 314 L760 169" fill="none" stroke="#506C7E" stroke-width="1.5"  /><path d="M780 290 L955 176" fill="none" stroke="#245E9D" stroke-width="2.5"  /><path d="M760 265 L930 154" fill="none" stroke="#506C7E" stroke-width="1.5"  stroke-dasharray="6 4"/><path d="M808 314 L981 201" fill="none" stroke="#506C7E" stroke-width="1.5"  stroke-dasharray="6 4"/><circle cx="786" cy="211" r="6" fill="#245E9D" stroke="none"/><circle cx="808" cy="198" r="6" fill="#245E9D" stroke="none"/><circle cx="825" cy="228" r="6" fill="#245E9D" stroke="none"/><circle cx="847" cy="181" r="6" fill="#245E9D" stroke="none"/><circle cx="865" cy="195" r="6" fill="#245E9D" stroke="none"/><circle cx="867" cy="294" r="6" fill="#E87929" stroke="none"/><circle cx="895" cy="274" r="6" fill="#E87929" stroke="none"/><circle cx="929" cy="294" r="6" fill="#E87929" stroke="none"/><circle cx="939" cy="245" r="6" fill="#E87929" stroke="none"/><circle cx="958" cy="260" r="6" fill="#E87929" stroke="none"/><text x="770" y="337" font-size="14" fill="#506C7E" font-weight="400" text-anchor="start">2D margin schematic</text><text x="1010" y="183" font-size="16" fill="#506C7E" font-weight="400" text-anchor="start">385 standardised features</text><text x="1010" y="211" font-size="16" fill="#506C7E" font-weight="400" text-anchor="start">SGD, squared hinge, L2</text><text x="1010" y="239" font-size="16" fill="#506C7E" font-weight="400" text-anchor="start">α = 0.0001; max_iter = 1000</text><text x="1010" y="267" font-size="16" fill="#506C7E" font-weight="400" text-anchor="start">3 Training-only calibration folds</text><text x="1010" y="295" font-size="16" fill="#506C7E" font-weight="400" text-anchor="start">OvR sigmoid calibration</text><circle cx="90" cy="450" r="10" fill="#245E9D" stroke="none"/><path d="M90 460 L72 481" fill="none" stroke="#506C7E" stroke-width="1.5"  /><path d="M90 460 L108 481" fill="none" stroke="#506C7E" stroke-width="1.5"  /><circle cx="72" cy="485" r="7" fill="#176363" stroke="none"/><circle cx="108" cy="485" r="7" fill="#E87929" stroke="none"/><path d="M72 492 L90 527" fill="none" stroke="#245E9D" stroke-width="1.2"  /><path d="M108 492 L90 527" fill="none" stroke="#245E9D" stroke-width="1.2"  /><circle cx="168" cy="450" r="10" fill="#245E9D" stroke="none"/><path d="M168 460 L150 481" fill="none" stroke="#506C7E" stroke-width="1.5"  /><path d="M168 460 L186 481" fill="none" stroke="#506C7E" stroke-width="1.5"  /><circle cx="150" cy="485" r="7" fill="#176363" stroke="none"/><circle cx="186" cy="485" r="7" fill="#E87929" stroke="none"/><path d="M150 492 L168 527" fill="none" stroke="#245E9D" stroke-width="1.2"  /><path d="M186 492 L168 527" fill="none" stroke="#245E9D" stroke-width="1.2"  /><circle cx="246" cy="450" r="10" fill="#245E9D" stroke="none"/><path d="M246 460 L228 481" fill="none" stroke="#506C7E" stroke-width="1.5"  /><path d="M246 460 L264 481" fill="none" stroke="#506C7E" stroke-width="1.5"  /><circle cx="228" cy="485" r="7" fill="#176363" stroke="none"/><circle cx="264" cy="485" r="7" fill="#E87929" stroke="none"/><path d="M228 492 L246 527" fill="none" stroke="#245E9D" stroke-width="1.2"  /><path d="M264 492 L246 527" fill="none" stroke="#245E9D" stroke-width="1.2"  /><path d="M90 527 H246 M168 527 V550" fill="none" stroke="#245E9D" stroke-width="2" marker-end="url(#a)"/><rect x="62" y="552" width="212" height="45" rx="7" fill="#EDF6FB" stroke="#B8CFDE"/><text x="168" y="580.5" font-size="17" fill="#173453" font-weight="700" text-anchor="middle">Mean probabilities</text><text x="305" y="462" font-size="17" fill="#506C7E" font-weight="400" text-anchor="start">385 unscaled features</text><text x="305" y="491" font-size="17" fill="#506C7E" font-weight="400" text-anchor="start">80 randomised decision trees</text><text x="305" y="520" font-size="17" fill="#506C7E" font-weight="400" text-anchor="start">Maximum depth: 12</text><text x="305" y="549" font-size="17" fill="#506C7E" font-weight="400" text-anchor="start">Trees fit independently</text><text x="305" y="578" font-size="17" fill="#506C7E" font-weight="400" text-anchor="start">Average class probabilities</text><rect x="758" y="447" width="66" height="42" rx="7" fill="#EDF6FB" stroke="#B8CFDE"/><text x="791" y="474" font-size="17" fill="#173453" font-weight="700" text-anchor="middle">Tree 1</text><path d="M824 468 L834 468" fill="none" stroke="#245E9D" stroke-width="1.5" marker-end="url(#a)" /><rect x="834" y="447" width="66" height="42" rx="7" fill="#EDF6FB" stroke="#B8CFDE"/><text x="867" y="474" font-size="17" fill="#173453" font-weight="700" text-anchor="middle">Tree 2</text><path d="M900 468 L910 468" fill="none" stroke="#245E9D" stroke-width="1.5" marker-end="url(#a)" /><rect x="910" y="447" width="66" height="42" rx="7" fill="#EDF6FB" stroke="#B8CFDE"/><text x="943" y="474" font-size="17" fill="#173453" font-weight="700" text-anchor="middle">Tree 3</text><text x="981" y="473" font-size="17" fill="#173453" font-weight="700" text-anchor="start">…</text><path d="M791 489 V511 H943 V489 M867 511 V537" fill="none" stroke="#245E9D" stroke-width="2" marker-end="url(#a)"/><rect x="755" y="540" width="244" height="46" rx="7" fill="#EDF6FB" stroke="#B8CFDE"/><text x="877" y="569" font-size="17" fill="#173453" font-weight="700" text-anchor="middle">Sum scores + softmax</text><text x="1010" y="447" font-size="16" fill="#506C7E" font-weight="400" text-anchor="start">385 unscaled features</text><text x="1010" y="474" font-size="16" fill="#506C7E" font-weight="400" text-anchor="start">80 sequential boosting rounds</text><text x="1010" y="501" font-size="16" fill="#506C7E" font-weight="400" text-anchor="start">Maximum depth: 4; η = 0.1</text><text x="1010" y="528" font-size="16" fill="#506C7E" font-weight="400" text-anchor="start">Histogram-based splits</text><text x="1010" y="555" font-size="16" fill="#506C7E" font-weight="400" text-anchor="start">Multiclass soft probabilities</text><text x="1010" y="582" font-size="16" fill="#506C7E" font-weight="400" text-anchor="start">CUDA when supported</text><rect x="28" y="655" width="1384" height="45" rx="8" fill="#E0F2EC" stroke="none"/><text x="48" y="683" font-size="17" fill="#173453" font-weight="700" text-anchor="start">Fit on Training only. Compare aligned Validation probabilities. The Training-derived class prior is a separate baseline.</text><text x="28" y="727" font-size="16" fill="#506C7E" font-weight="400" text-anchor="start">Illustrative algorithm schematics, not measured decision boundaries. The SVM uses the calibrated SGD recipe.</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="463" viewBox="0 0 1460 463" role="img" aria-labelledby="title description">
+  <title id="title">Classical PathMNIST classifiers</title>
+  <desc id="description">One architecture diagram for four fitted estimator families. Logistic regression normalises one-versus-rest sigmoid scores, the calibrated linear SVM aggregates calibrated fold predictions, random forests average tree probabilities, and XGBoost converts additive tree scores to class probabilities.</desc>
+  <defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#303030"/></marker></defs>
+  <style>text{font-family:DejaVu Sans,Arial,sans-serif;fill:#222}.block-label{font-size:16px}.heading{font-size:19px;font-weight:700}.note{font-size:16px}</style>
+  <g id="frame">
+    <rect width="1460" height="463" fill="#fff"/>
+    <rect x="12" y="10" width="1436" height="443" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
+  </g>
+  <g id="classifier-1">
+    <text class="heading" x="197" y="43" text-anchor="middle">A | Logistic regression</text>
+    <g class="block"><rect x="67" y="60" width="260" height="42" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="197" y="86" text-anchor="middle">372 or 385 descriptors</text>
+    </g>
+    <g class="block"><rect x="67" y="121" width="260" height="42" rx="5" fill="#D7E9CD" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="197" y="147" text-anchor="middle">Training-fitted standardisation</text>
+    </g>
+    <path class="flow" d="M197,102 L197,121" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <g class="block"><rect x="67" y="182" width="260" height="42" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="197" y="208" text-anchor="middle">Nine linear OvR scores</text>
+    </g>
+    <path class="flow" d="M197,163 L197,182" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <g class="block"><rect x="67" y="243" width="260" height="42" rx="5" fill="#E4D9EB" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="197" y="269" text-anchor="middle">Sigmoid probabilities</text>
+    </g>
+    <path class="flow" d="M197,224 L197,243" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <g class="block"><rect x="67" y="304" width="260" height="42" rx="5" fill="#DEEEF1" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="197" y="330" text-anchor="middle">Normalise across classes</text>
+    </g>
+    <path class="flow" d="M197,285 L197,304" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  </g>
+  <g id="classifier-2">
+    <text class="heading" x="552" y="43" text-anchor="middle">B | Calibrated linear SVM</text>
+    <g class="block"><rect x="422" y="60" width="260" height="42" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="552" y="86" text-anchor="middle">385 descriptors</text>
+    </g>
+    <g class="block"><rect x="422" y="121" width="260" height="42" rx="5" fill="#D7E9CD" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="552" y="147" text-anchor="middle">Three fold-fitted scaled SVMs</text>
+    </g>
+    <path class="flow" d="M552,102 L552,121" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <g class="block"><rect x="422" y="182" width="260" height="42" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="552" y="208" text-anchor="middle">Linear OvR margin scores</text>
+    </g>
+    <path class="flow" d="M552,163 L552,182" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <g class="block"><rect x="422" y="243" width="260" height="42" rx="5" fill="#E4D9EB" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="552" y="269" text-anchor="middle">Sigmoid calibration per fold</text>
+    </g>
+    <path class="flow" d="M552,224 L552,243" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <g class="block"><rect x="422" y="304" width="260" height="42" rx="5" fill="#DEEEF1" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="552" y="330" text-anchor="middle">Aggregate class probabilities</text>
+    </g>
+    <path class="flow" d="M552,285 L552,304" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  </g>
+  <g id="classifier-3">
+    <text class="heading" x="908" y="43" text-anchor="middle">C | Random Forest</text>
+    <g class="block"><rect x="778" y="60" width="260" height="42" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="908" y="86" text-anchor="middle">385 descriptors</text>
+    </g>
+    <g class="block"><rect x="778" y="121" width="260" height="42" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="908" y="147" text-anchor="middle">80 independently fitted trees</text>
+    </g>
+    <path class="flow" d="M908,102 L908,121" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <g class="block"><rect x="778" y="182" width="260" height="42" rx="5" fill="#E4D9EB" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="908" y="208" text-anchor="middle">Class proportions in each leaf</text>
+    </g>
+    <path class="flow" d="M908,163 L908,182" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <g class="block"><rect x="778" y="243" width="260" height="42" rx="5" fill="#C3E5F5" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="908" y="269" text-anchor="middle">Average tree probabilities</text>
+    </g>
+    <path class="flow" d="M908,224 L908,243" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <g class="block"><rect x="778" y="304" width="260" height="42" rx="5" fill="#DEEEF1" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="908" y="330" text-anchor="middle">Nine class probabilities</text>
+    </g>
+    <path class="flow" d="M908,285 L908,304" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  </g>
+  <g id="classifier-4">
+    <text class="heading" x="1263" y="43" text-anchor="middle">D | XGBoost</text>
+    <g class="block"><rect x="1133" y="60" width="260" height="42" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="1263" y="86" text-anchor="middle">385 descriptors</text>
+    </g>
+    <g class="block"><rect x="1133" y="121" width="260" height="42" rx="5" fill="#E4D9EB" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="1263" y="147" text-anchor="middle">Multiclass score initialisation</text>
+    </g>
+    <path class="flow" d="M1263,102 L1263,121" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <g class="block"><rect x="1133" y="182" width="260" height="42" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="1263" y="208" text-anchor="middle">80 rounds of additive trees</text>
+    </g>
+    <path class="flow" d="M1263,163 L1263,182" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <g class="block"><rect x="1133" y="243" width="260" height="42" rx="5" fill="#FBE1AE" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="1263" y="269" text-anchor="middle">Sum class score contributions</text>
+    </g>
+    <path class="flow" d="M1263,224 L1263,243" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <g class="block"><rect x="1133" y="304" width="260" height="42" rx="5" fill="#DEEEF1" stroke="#888" stroke-width="1.4"/>
+    <text class="block-label" x="1263" y="330" text-anchor="middle">Softmax class probabilities</text>
+    </g>
+    <path class="flow" d="M1263,285 L1263,304" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  </g>
+    <path d="M375 26V374" fill="none" stroke="#A3A9AC" stroke-width="1.2" stroke-dasharray="3 6" stroke-linecap="round"/>
+    <path d="M730 26V374" fill="none" stroke="#A3A9AC" stroke-width="1.2" stroke-dasharray="3 6" stroke-linecap="round"/>
+    <path d="M1085 26V374" fill="none" stroke="#A3A9AC" stroke-width="1.2" stroke-dasharray="3 6" stroke-linecap="round"/>
+    <path d="M42 391H1418" stroke="#D3D7D9"/>
+    <text class="note" x="730" y="421" text-anchor="middle">Each path emits nine PathMNIST probabilities. OvR = one versus rest.</text>
+</svg>

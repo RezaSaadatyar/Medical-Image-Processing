@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1032" height="255" viewBox="0 0 1032 255" role="img" aria-labelledby="title desc">
+<title id="title">Sparse graph classifier</title>
+<desc id="desc">A shared node projection precedes aggregation. GCN uses symmetric degree normalisation and GAT uses learned incoming edge weights. Mean pooling combines cells into one specimen embedding.</desc>
+<defs><marker id="head" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#303030"/></marker></defs>
+<style>text{font-family:DejaVu Sans,Arial,sans-serif;font-size:16px;fill:#222}.heading{font-size:19px;font-weight:700}</style>
+<rect width="1032" height="255" fill="#fff"/>
+<rect x="12" y="10" width="1008" height="235" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
+<text class="heading" x="516" y="43" text-anchor="middle">Sparse graph classifier</text>
+<g class="block"><rect x="35.5" y="96" width="177" height="46" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
+<text x="124" y="115" text-anchor="middle">Cell features</text>
+<text x="124" y="133" text-anchor="middle">+ graph edges</text>
+</g>
+<g class="block"><rect x="231.5" y="96" width="177" height="46" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>
+<text x="320" y="115" text-anchor="middle">Project nodes</text>
+<text x="320" y="133" text-anchor="middle">Add self-edges</text>
+</g>
+<g class="block"><rect x="427.5" y="96" width="177" height="46" rx="5" fill="#FBE1AE" stroke="#888" stroke-width="1.4"/>
+<text x="516" y="115" text-anchor="middle">GCN or GAT</text>
+<text x="516" y="133" text-anchor="middle">Sum messages</text>
+</g>
+<g class="block"><rect x="623.5" y="96" width="177" height="46" rx="5" fill="#C3E5F5" stroke="#888" stroke-width="1.4"/>
+<text x="712" y="124" text-anchor="middle">Mean over cells</text>
+</g>
+<g class="block"><rect x="819.5" y="96" width="177" height="46" rx="5" fill="#DEEEF1" stroke="#888" stroke-width="1.4"/>
+<text x="908" y="124" text-anchor="middle">Specimen logit</text>
+</g>
+<path class="flow" d="M212.5,119 L231.5,119" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M408.5,119 L427.5,119" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M604.5,119 L623.5,119" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path class="flow" d="M800.5,119 L819.5,119" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
+<path d="M36,166 H996" fill="none" stroke="#D3D7D9"/>
+<text x="516" y="197" text-anchor="middle">Each graph layer applies ReLU after aggregation, with optional normalisation and dropout.</text>
+<text x="516" y="222" text-anchor="middle">GCN uses degree weights. GAT normalises learned scores over incoming edges.</text>
+</svg>
