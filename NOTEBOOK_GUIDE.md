@@ -9,13 +9,13 @@ Choose a study to see its numbered notebooks, required upstream files and the ev
 | 03. Medical Image Segmentation | [Run order and dependencies (7 notebooks)](medical_image_segmentation/pytorch/README.md#notebook-run-order-and-dependencies) |
 | 04. Medical Object Detection and Localisation | [Run order and dependencies (5 notebooks)](medical_object_detection/README.md#notebook-run-order-and-dependencies) |
 | 05. Medical Image Registration | [Run order and dependencies (6 notebooks)](medical_image_registration/README.md#notebook-run-order-and-dependencies) |
-| 06. Temporal and Longitudinal Medical Imaging | [Run order and dependencies (7 notebooks)](temporal_and_longitudinal_medical_imaging/README.md#notebook-run-order-and-dependencies) |
-| 07. Computational Imaging Reconstruction | [Run order and dependencies (8 notebooks)](computational_imaging_reconstruction/README.md#notebook-run-order-and-dependencies) |
-| 08. Quantitative Medical Imaging | [Run order and dependencies (7 notebooks)](quantitative_medical_imaging/README.md#notebook-run-order-and-dependencies) |
-| 09. Biophysical Scientific Modelling | [Run order and dependencies (6 notebooks)](biophysical_scientific_modelling/README.md#notebook-run-order-and-dependencies) |
-| 10. Computational Pathology | [Run order and dependencies (7 notebooks)](computational_pathology/README.md#notebook-run-order-and-dependencies) |
-| 11. Medical Vision Foundation Models | [Run order and dependencies (6 notebooks)](medical_vision_foundation_models/README.md#notebook-run-order-and-dependencies) |
-| 12. Trustworthy Medical Imaging AI | [Run order and dependencies (6 notebooks)](trustworthy_medical_imaging_ai/README.md#notebook-run-order-and-dependencies) |
+| 06. Temporal and Longitudinal Medical Imaging | [Run order and dependencies (7 notebooks)](temporal_and_longitudinal_medical_imaging/README.md#4-running-and-reviewing-the-study) |
+| 07. Computational Imaging Reconstruction | [Run order and dependencies (8 notebooks)](computational_imaging_reconstruction/README.md#4-running-and-reviewing-the-study) |
+| 08. Quantitative Medical Imaging | [Run order and dependencies (7 notebooks)](quantitative_medical_imaging/README.md#4-running-and-reviewing-the-study) |
+| 09. Biophysical Scientific Modelling | [Run order and dependencies (6 notebooks)](biophysical_scientific_modelling/README.md#4-running-and-reviewing-the-study) |
+| 10. Computational Pathology | [Run order and dependencies (7 notebooks)](computational_pathology/README.md#4-running-and-reviewing-the-study) |
+| 11. Medical Vision Foundation Models | [Run order and dependencies (6 notebooks)](medical_vision_foundation_models/README.md#4-running-and-reviewing-the-study) |
+| 12. Trustworthy Medical Imaging AI | [Run order and dependencies (6 notebooks)](trustworthy_medical_imaging_ai/README.md#4-running-and-reviewing-the-study) |
 
 ### Training metrics in held-out reports
 
