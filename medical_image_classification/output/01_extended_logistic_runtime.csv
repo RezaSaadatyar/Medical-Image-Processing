@@ -1,0 +1,2 @@
+model,device,fit_seconds,predict_seconds,fit_and_predict_seconds,fit_id,dataset
+extended_logistic,cpu,40.2797227399999,0.025795531000085248,40.30551827099998,03ec2ebf98db493dbfc57e54f5ce026a,e0349bbe3bf866c452d625ad4d3669aa586b111104cf774355c7aed36c7f7d60

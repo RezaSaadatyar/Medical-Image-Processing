@@ -1,0 +1,2 @@
+model,device,fit_seconds,predict_seconds,fit_and_predict_seconds,fit_id,dataset
+xgboost,cuda:0,11.587156394999965,0.06820184699972742,11.655358241999693,db41dec8f37e47c29c9948a86e50258e,e0349bbe3bf866c452d625ad4d3669aa586b111104cf774355c7aed36c7f7d60

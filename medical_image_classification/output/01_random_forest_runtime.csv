@@ -1,0 +1,2 @@
+model,device,fit_seconds,predict_seconds,fit_and_predict_seconds,fit_id,dataset
+random_forest,cpu,142.92263639199996,0.09939580300033413,143.0220321950003,b61c25bf56ca4fb59812824eeafd973a,e0349bbe3bf866c452d625ad4d3669aa586b111104cf774355c7aed36c7f7d60

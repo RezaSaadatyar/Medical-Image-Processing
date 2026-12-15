@@ -1,0 +1,2 @@
+model,labelled_head_train,embedding_width,shared_encoder_extraction_seconds,encoder_patches_per_second,encoder_peak_allocated_mib,additional_hybrid_seconds,head_fit_seconds,fit_id
+vit_b16,89996,768,1320.115858192,75.75092699587572,594.1396484375,0,25.300415274000443,f42f46a1863cbc82d0558ec78e109650cebb12ea0864d490f22dd2cb96b349bd

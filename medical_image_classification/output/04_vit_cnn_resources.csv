@@ -1,0 +1,2 @@
+model,labelled_head_train,embedding_width,shared_encoder_extraction_seconds,encoder_patches_per_second,encoder_peak_allocated_mib,additional_hybrid_seconds,head_fit_seconds,fit_id
+vit_cnn,89996,896,1320.115858192,75.75092699587572,594.1396484375,151.4699801629995,26.966198687998258,190bf4e97058c44620d90347039f0cf9afcd284ba343712764943c547f183830

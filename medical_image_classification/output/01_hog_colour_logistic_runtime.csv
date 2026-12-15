@@ -1,0 +1,2 @@
+model,device,fit_seconds,predict_seconds,fit_and_predict_seconds,fit_id,dataset
+hog_colour_logistic,cpu,39.973979866000036,0.032329136000043945,40.00630900200008,6cb760db9b63461abf48c7047196b884,e0349bbe3bf866c452d625ad4d3669aa586b111104cf774355c7aed36c7f7d60
