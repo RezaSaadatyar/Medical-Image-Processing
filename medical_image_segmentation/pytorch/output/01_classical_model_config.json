@@ -1,0 +1,143 @@
+[
+  {
+    "method": "otsu",
+    "settings": {
+      "sigma": 1.0
+    },
+    "source": "MSD_Task09_Spleen",
+    "grid": [
+      64,
+      128,
+      128
+    ],
+    "case_ids": [
+      "spleen_14",
+      "spleen_17",
+      "spleen_18",
+      "spleen_2",
+      "spleen_28",
+      "spleen_31",
+      "spleen_46",
+      "spleen_60"
+    ]
+  },
+  {
+    "method": "region_growing",
+    "settings": {
+      "sigma": 1.0,
+      "flood_tolerance": 0.2,
+      "connectivity": 1
+    },
+    "source": "MSD_Task09_Spleen",
+    "grid": [
+      64,
+      128,
+      128
+    ],
+    "case_ids": [
+      "spleen_14",
+      "spleen_17",
+      "spleen_18",
+      "spleen_2",
+      "spleen_28",
+      "spleen_31",
+      "spleen_46",
+      "spleen_60"
+    ]
+  },
+  {
+    "method": "watershed",
+    "settings": {
+      "sigma": 1.0,
+      "min_distance": 5
+    },
+    "source": "MSD_Task09_Spleen",
+    "grid": [
+      64,
+      128,
+      128
+    ],
+    "case_ids": [
+      "spleen_14",
+      "spleen_17",
+      "spleen_18",
+      "spleen_2",
+      "spleen_28",
+      "spleen_31",
+      "spleen_46",
+      "spleen_60"
+    ]
+  },
+  {
+    "method": "graph_cut",
+    "settings": {
+      "sigma": 1.0,
+      "unary_scale": 12.0,
+      "pair_weight": 0.8,
+      "contrast_scale": 0.12
+    },
+    "source": "MSD_Task09_Spleen",
+    "grid": [
+      64,
+      128,
+      128
+    ],
+    "case_ids": [
+      "spleen_14",
+      "spleen_17",
+      "spleen_18",
+      "spleen_2",
+      "spleen_28",
+      "spleen_31",
+      "spleen_46",
+      "spleen_60"
+    ]
+  },
+  {
+    "method": "active_contour",
+    "settings": {
+      "sigma": 1.0,
+      "contour_iterations": 25
+    },
+    "source": "MSD_Task09_Spleen",
+    "grid": [
+      64,
+      128,
+      128
+    ],
+    "case_ids": [
+      "spleen_14",
+      "spleen_17",
+      "spleen_18",
+      "spleen_2",
+      "spleen_28",
+      "spleen_31",
+      "spleen_46",
+      "spleen_60"
+    ]
+  },
+  {
+    "method": "morphology",
+    "settings": {
+      "sigma": 1.0,
+      "opening_radius": 1,
+      "closing_radius": 2
+    },
+    "source": "MSD_Task09_Spleen",
+    "grid": [
+      64,
+      128,
+      128
+    ],
+    "case_ids": [
+      "spleen_14",
+      "spleen_17",
+      "spleen_18",
+      "spleen_2",
+      "spleen_28",
+      "spleen_31",
+      "spleen_46",
+      "spleen_60"
+    ]
+  }
+]
