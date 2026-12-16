@@ -75,7 +75,7 @@ def _write_archive(selected, destination):
         pending.unlink(missing_ok=True)
 
 
-def export_outputs(folder, stage):
+def export_outputs(folder, stage, *, exploratory=False, exclude_prefixes=()):
     """Report local stage files or export only that stage from a Colab workspace."""
     if not re.fullmatch(r"[0-9]{1,2}", str(stage)) or not 1 <= int(stage) <= 99:
         raise ValueError("stage must be a notebook number from 01 to 99.")
@@ -89,9 +89,14 @@ def export_outputs(folder, stage):
             raise ValueError("Expected an existing project output directory.")
         _project_path(folder.parent)
 
+    if exploratory:
+        folder = folder / f"exploratory_nb{stage:02d}"
+        if folder.is_symlink():
+            raise ValueError("Exploratory output must be a regular directory.")
+
     selected = sorted(
         path for path in folder.glob(f"{stage:02d}_*")
-        if path.is_file() and not path.is_symlink()
+        if path.is_file() and not path.is_symlink() and not path.name.startswith(exclude_prefixes)
     )
     if not selected:
         raise FileNotFoundError(f"No files beginning with {stage:02d}_ in {folder}")
@@ -104,6 +109,8 @@ def export_outputs(folder, stage):
         location = f"Output directory: {folder}"
     else:
         destination = COLAB_DIR / stage_archive_name(run.project, stage)
+        if exploratory:
+            destination = destination.with_name(destination.stem + "_Exploratory.zip")
         _write_archive(selected, destination)
         action = "packaged"
         location = f"Output archive: {destination}"
@@ -115,7 +122,7 @@ def export_outputs(folder, stage):
         print(f"  + {path.name}")
     print(location)
 
-    if run is None:
+    if run is None or exploratory:
         return
 
     # Never remove another stage's original files, nested assets or the checkout.

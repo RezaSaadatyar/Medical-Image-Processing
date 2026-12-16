@@ -52,11 +52,11 @@ def prepare_encoder_data(name, training_data, validation_data, *,
     train, val, elapsed, peak = cache[encoder_key]
     cnn_fit_id, hybrid_seconds = None, 0
     if name in ("vit_cnn_moments", "vit_cnn"):
-        checkpoint = checkpoint_dir / "small_cnn.pt"
-        cnn_fit_id, _ = checkpoint_identity("small_cnn", checkpoint)
+        checkpoint = checkpoint_dir / "cnn.pt"
+        cnn_fit_id, _ = checkpoint_identity("cnn", checkpoint)
         saved = pd.read_csv(output_dir / "02_validation_predictions.csv", dtype={"fit_id": str})
-        saved = reconcile(saved[saved.model.eq("small_cnn")], val_y, "val")
-        require_matching_fit(saved, cnn_fit_id, "small_cnn")
+        saved = reconcile(saved[saved.model.eq("cnn")], val_y, "val")
+        require_matching_fit(saved, cnn_fit_id, "cnn")
         hybrid_key = (encoder_key, cnn_fit_id)
         if hybrid_key not in cache:
             print("Extracting compact CNN and Hu/GLCM features ...", flush=True)

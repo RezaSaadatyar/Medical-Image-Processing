@@ -52,8 +52,8 @@ For binary and multilabel proxies, each target has a separate Train-fitted logis
 | Linear SVM | Extended features; StandardScaler and SGDClassifier, squared-hinge loss, L2, alpha 0.0001, max_iter 1000, tol 0.001; three-fold Train-only sigmoid calibration, up to three parallel folds |
 | Random Forest | Extended features; 80 trees, depth 12, bounded CPU workers |
 | XGBoost | Extended features; 80 trees, depth 4, learning rate 0.1, histogram trees, multiclass soft probabilities, CUDA if supported otherwise CPU, bounded CPU workers |
-| Small CNN | Three convolution blocks; cross-entropy |
-| Weighted small CNN | Same architecture and budget; inverse-frequency Training loss weights |
+| CNN | Three convolution blocks; cross-entropy |
+| Weighted CNN | Same architecture and budget; inverse-frequency Training loss weights |
 | ResNet-18 fine-tuned | ImageNet V1 initialisation; all layers trainable |
 | ResNet-18 frozen | Same initialisation; only classifier trainable; frozen BatchNorm in evaluation mode |
 | DenseNet-121 | ImageNet weights, full fine-tuning |

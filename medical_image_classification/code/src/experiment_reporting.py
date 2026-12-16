@@ -50,7 +50,7 @@ def held_out_classification_scores(predictions, name, checkpoint_dir, train_labe
         y = predictions.label.to_numpy(dtype=int)
         losses = -log_softmax(predictions[LOGIT_COLS].to_numpy(), axis=1)[np.arange(len(y)), y]
         count = np.bincount(train_labels.astype(int), minlength=N_CLASSES)
-        weights = 1 / count[y] if name == "small_cnn_weighted" else None
+        weights = 1 / count[y] if name == "cnn_weighted" else None
         scores["loss"] = float(np.average(losses, weights=weights))
     return scores, names
 
