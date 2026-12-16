@@ -105,7 +105,7 @@ Controlled noise, acceleration, angular coverage, blur/coil mismatch and acquisi
 
 ## 8. Current Outputs and Reproducibility
 
-All stages write named, flat current files under `output/`. Runtime ZIPs, weights and raw arrays are kept outside the published evidence. The reference run used Python 3.12 and CPU PyTorch 2.15.0 with the default seed and local repository setup. Nineteen tests passed. A generated HDF5 fixture verified schema inspection, and a fresh Stage 06 session reproduced the synthetic augmentation scores from the ZIP. The restoration model and GAN continued to epoch six from their trusted epoch-five checkpoints. The default studies independently generate their observations.
+Local runs write named, flat current files under `output/`. Runtime ZIPs, weights and raw arrays are kept outside the published evidence. The reference run used Python 3.12 and CPU PyTorch 2.15.0 with the default seed and local repository setup. Nineteen tests passed. A generated HDF5 fixture verified schema inspection, and a fresh Stage 06 session reproduced the synthetic augmentation scores from the ZIP. The restoration model and GAN continued to epoch six from their trusted epoch-five checkpoints. The default studies independently generate their observations.
 
 | Stage | Principal current files (generated on execution) | Contract and potential consumer |
 | --- | --- | --- |

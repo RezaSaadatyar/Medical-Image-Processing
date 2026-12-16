@@ -6,7 +6,6 @@ training, source download, or implicit replacement of existing result files.
 """
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 from shutil import copyfileobj
 from zipfile import ZipFile
@@ -20,7 +19,8 @@ def ensure_stage_inputs(
 ) -> list[Path]:
     """Reuse current files or restore one explicitly named prior-stage ZIP.
 
-    By default, look in the same directory used by export_outputs.
+    In Colab, prefer the upstream ZIP over published examples. Local runs
+    use ordinary project files and may import a manually supplied ZIP.
     ZIP members must be ordinary files with safe stage-prefixed flat paths.
     """
     folder = Path(output_dir).resolve()
@@ -38,18 +38,37 @@ def ensure_stage_inputs(
             f"Incomplete stage {stage} output set: {present}. Do not mix "
             "partial results with an uploaded archive; inspect the files first."
         )
+    run = output_export.colab_run(folder)
     if upload_dir is None:
-        root = output_export.REPO_ROOT.resolve()
-        upload_dir = Path("/content") if "google.colab" in sys.modules else root.parent
-    project = folder.parent.name
-    if project == "pytorch":
-        project = f"{folder.parent.parent.name}_{project}"
-    archive = Path(upload_dir) / f"{project}_Notebook_{stage}_Outputs.zip"
+        upload_dir = output_export.COLAB_DIR if run else output_export.REPO_ROOT.parent
+    archive = Path(upload_dir) / output_export.stage_archive_name(
+        run.project if run else folder.parent, upstream_stage
+    )
+    if not archive.is_file() and run is not None:
+        # Copy, rather than link, published inputs so scientific cells can
+        # safely modify their own working copies without changing the checkout.
+        published = run.project / "output"
+        sources = [p for p in published.glob(f"{stage}_*")
+                   if p.is_file() and not p.is_symlink()]
+        if not published.is_symlink() and set(required).issubset(p.name for p in sources):
+            created = []
+            try:
+                for path in sources:
+                    dest = folder / path.name
+                    with path.open("rb") as source, dest.open("xb") as destination:
+                        created.append(dest)
+                        copyfileobj(source, destination)
+            except BaseException:
+                for path in created:
+                    path.unlink(missing_ok=True)
+                raise
+            run.inputs.update(created)
+            return required_paths
     if not archive.is_file():
         missing = [p.name for p in required_paths if not p.exists()]
         raise FileNotFoundError(
             f"Missing stage {stage} current outputs: {missing}. "
-            f"Place the ZIP produced by Notebook {stage} at {archive}."
+            f"Run Notebook {stage} or supply a matching archive at {archive}."
         )
     with ZipFile(archive) as zip_file:
         names = zip_file.namelist()
@@ -83,5 +102,7 @@ def ensure_stage_inputs(
             for path in created:
                 path.unlink(missing_ok=True)
             raise
+    if run is not None:
+        run.inputs.update(created)
     return required_paths
 

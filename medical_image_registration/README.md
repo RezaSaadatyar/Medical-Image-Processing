@@ -35,13 +35,15 @@ The synthetic ellipsoid had an analytic volume of 39,810.26 mm³. The voxel and 
 
 ## 4. Running and Reviewing the Study
 
+Local kernels save ordinary files in `output/` without creating a ZIP. Colab uses temporary storage and exports one ZIP per notebook to `/content`. See [output locations and recovery](../NOTEBOOK_GUIDE.md#where-outputs-go).
+
 - Notebooks 02 and 03 record the canonical classical settings and save one case table per method. The rigid and affine optimisers re-estimate their physical step at every iteration, with the minimum prepared voxel spacing as the step reference and a line-search upper factor of one. Optional traces use native optimisation iterations.
 - Notebook 04 uses explicit model, optimiser, objective, metrics and callback cells. Training uses image intensities. The first highest mean Validation Dice selects each learned checkpoint. First and last Validation previews are fixed, and complete epoch metrics are saved. Continue compatible latest state with the total target epoch count.
 - Notebook 06 restores matching Validation evidence from Notebook 02–04 and the synthetic geometry summaries from Notebook 05. It freezes the primary selection before opening the internal Test split. The individual Test cells save case tables and report the selected development metrics. The spatial QC step reads the matching fitted fields from the cache.
 
 Open [Notebook 01 in Colab](https://colab.research.google.com/github/RezaSaadatyar/Medical-Image-Processing/blob/main/medical_image_registration/code/notebooks/01_three_dimensional_geometry_spatial_transforms_and_resampling.ipynb). Execute 01–06 in that order, review each stage, and retain its ZIP and permitted local artefacts. Use the established shared core setup and [study requirements](requirements.txt). Classical and synthetic operations can use CPU; a GPU is recommended for 3D neural fitting. Full-grid fitting and bidirectional SVF training may exceed some Colab memory allocations. If a smaller grid is necessary, define it before rerunning the complete comparable programme; do not change the grid only for a favourable model or Test case.
 
-Use the environment variable `MEDICAL_IMAGE_CACHE` for an authorised durable cache root; the default is /content/medical_image_cache. The subfolder `learn2reg_lung_registration_refactored` contains the prepared data, checkpoints, spatial evidence and mesh caches. Slice previews from original scans stay in the runtime cache. Keep the permitted cache and named stage ZIPs when the session resets. ZIP restoration recovers stage-prefixed compact outputs, not missing scans or checkpoints. Check source access, file availability, metadata, grid and identities before continuing. Do not use historical outputs as V9 inputs.
+Use the environment variable `MEDICAL_IMAGE_CACHE` for an authorised durable cache root; the default is `~/.cache/medical_image_cache` locally and `/content/medical_image_cache` in Colab. The subfolder `learn2reg_lung_registration_refactored` contains the prepared data, checkpoints, spatial evidence and mesh caches. Slice previews from original scans stay in the runtime cache. Keep the permitted cache and named stage ZIPs when the session resets. ZIP restoration recovers stage-prefixed compact outputs, not missing scans or checkpoints. Check source access, file availability, metadata, grid and identities before continuing. Do not use historical outputs as V9 inputs.
 
 ## 5. Files and Saved Outputs
 
@@ -51,7 +53,7 @@ Use the environment variable `MEDICAL_IMAGE_CACHE` for an authorised durable cac
 - 04 owns model parameter counts, history and learning Validation scores, with local selected checkpoints.
 - 05 owns physical reference geometry, synthetic mesh and atlas tables/arrays and endpoint examples.
 - 06 owns Validation selection, Test per-case and summary tables, paired differences, primary inverse and mesh QC, perturbation tables, and spatial/geometry interfaces.
-- Stage-owned compact files are written to [output/](output/) during execution. Each notebook exports its current stage ZIP through the shared helper. Large or restricted arrays, transformed masks, fields, physical meshes and checkpoints remain in the authorised local cache, not Git. Publish only permitted, reviewed compact evidence below the repository size limit.
+- Locally, compact files are written to [output/](output/) during execution. In Colab the shared helper exports the current stage ZIP. Large or restricted arrays, transformed masks, fields, physical meshes and checkpoints remain in the authorised local cache, not Git. Publish only permitted, reviewed compact evidence below the repository size limit.
 - [Recorded teaching tables](output/recorded_synthetic/) hold reviewed synthetic metrics separately from the flat current files consumed by the notebooks.
 
 ## 6. Interpretation and Scope

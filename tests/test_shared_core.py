@@ -4,6 +4,7 @@
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import mkdtemp
 from unittest.mock import Mock
 from zipfile import ZipFile
 
@@ -42,45 +43,92 @@ def test_environment_sync_mode(tmp_path, monkeypatch, colab, requested, expected
     configure.assert_called_once_with(tmp_path, study, sync_mode=expected, module_refresh="auto")
 
 
-@pytest.mark.parametrize("study", ["study", "medical_image_segmentation/pytorch"])
-@pytest.mark.parametrize("colab", [False, True])
-def test_stage_zip_round_trip(tmp_path, monkeypatch, capsys, study, colab):
-    """Export and restore flat stage files using the runtime's default path."""
+@pytest.fixture
+def runtime(tmp_path, monkeypatch):
     root = tmp_path / "repository"
-    folder = root / study / "output"
-    folder.mkdir(parents=True)
     content = tmp_path / "content"
+    root.mkdir()
     content.mkdir()
-    if colab:
-        monkeypatch.setitem(sys.modules, "google.colab", object())
-    else:
-        monkeypatch.delitem(sys.modules, "google.colab", raising=False)
     monkeypatch.setattr(output_export, "REPO_ROOT", root)
+    monkeypatch.setattr(output_export, "COLAB_DIR", content)
+    monkeypatch.setattr(output_export, "_runs", {})
+    monkeypatch.setattr(output_export, "mkdtemp", lambda **kw: mkdtemp(dir=tmp_path, **kw))
+    monkeypatch.delitem(sys.modules, "google.colab", raising=False)
+    return root, content
 
-    def runtime_path(value):
-        return content if str(value) == "/content" else Path(value)
 
-    monkeypatch.setattr(output_export, "Path", runtime_path)
-    monkeypatch.setattr(stage_outputs, "Path", runtime_path)
-    (folder / "01_data.csv").write_text("x,1\n", encoding="utf-8")
-    (folder / "02_other.csv").write_text("other", encoding="utf-8")
-    nested = folder / "nested"
-    nested.mkdir()
-    (nested / "01_cache.csv").write_text("cache", encoding="utf-8")
-
+@pytest.mark.parametrize("study", ["study", "medical_image_segmentation/pytorch"])
+def test_local_outputs_are_plain_files(runtime, study, capsys):
+    root, content = runtime
+    folder = output_export.prepare_output_dir(root / study)
+    assert folder == root / study / "output"
+    (folder / "01_data.csv").write_text("local")
     output_export.export_outputs(folder, 1)
-    archive = (content if colab else tmp_path) / f"{study.replace('/', '_')}_Notebook_01_Outputs.zip"
-    assert f"Output archive: {archive}" in capsys.readouterr().out
+    assert f"Output directory: {folder}" in capsys.readouterr().out
+    assert not list(root.parent.rglob("*.zip"))
+    assert stage_outputs.ensure_stage_inputs(folder, 1, ("01_data.csv",))[0].read_text() == "local"
+
+
+@pytest.mark.parametrize("study", ["study", "medical_image_segmentation/pytorch"])
+def test_colab_stage_zip_round_trip(runtime, monkeypatch, study):
+    root, content = runtime
+    monkeypatch.setitem(sys.modules, "google.colab", object())
+    project = root / study
+    folder = output_export.prepare_output_dir(project)
+    (folder / "01_data.csv").write_text("first")
+    output_export.export_outputs(folder, 1)
+    archive = content / f"{study.replace('/', '_')}_Notebook_01_Outputs.zip"
     with ZipFile(archive) as zipped:
         assert zipped.namelist() == ["01_data.csv"]
+        assert zipped.read("01_data.csv") == b"first"
+    assert not folder.exists()
+    assert not (project / "output").exists()
 
-    (folder / "01_data.csv").unlink()
-    restored = stage_outputs.ensure_stage_inputs(
-        folder, 1, ("01_data.csv",),
-    )
-    assert restored[0].read_text(encoding="utf-8") == "x,1\n"
-    assert (nested / "01_cache.csv").read_text(encoding="utf-8") == "cache"
-    assert (folder / "02_other.csv").read_text(encoding="utf-8") == "other"
+    folder = output_export.prepare_output_dir(project)
+    restored, = stage_outputs.ensure_stage_inputs(folder, 1, ("01_data.csv",))
+    assert restored.read_text() == "first"
+    (folder / "02_result.csv").write_text("second")
+    output_export.export_outputs(folder, 2)
+    with ZipFile(content / f"{study.replace('/', '_')}_Notebook_02_Outputs.zip") as zipped:
+        assert zipped.namelist() == ["02_result.csv"]
+    assert archive.exists() and not folder.exists()
+    assert not (project / "output").exists()
+
+
+def test_colab_preserves_checkout_and_unrelated_files(runtime, monkeypatch):
+    root, content = runtime
+    monkeypatch.setitem(sys.modules, "google.colab", object())
+    project = root / "study"
+    published = project / "output"
+    published.mkdir(parents=True)
+    (published / "01_table.csv").write_text("original")
+    (published / "02_old.csv").write_text("previous")
+    folder = output_export.prepare_output_dir(project)
+    restored, = stage_outputs.ensure_stage_inputs(folder, 1, ("01_table.csv",))
+    restored.write_text("working copy")
+    (folder / "02_new.csv").write_text("new")
+    (folder / "03_other.csv").touch()
+    output_export.export_outputs(folder, 2)
+    assert (published / "01_table.csv").read_text() == "original"
+    assert (published / "02_old.csv").read_text() == "previous"
+    assert (folder / "03_other.csv").exists()
+    with ZipFile(content / "study_Notebook_02_Outputs.zip") as zipped:
+        assert zipped.namelist() == ["02_new.csv"]
+
+
+def test_failed_colab_export_keeps_files_and_previous_archive(runtime, monkeypatch):
+    root, content = runtime
+    monkeypatch.setitem(sys.modules, "google.colab", object())
+    folder = output_export.prepare_output_dir(root / "study")
+    (folder / "01_data.csv").write_text("retry")
+    previous = content / "study_Notebook_01_Outputs.zip"
+    previous.write_bytes(b"previous")
+    monkeypatch.setattr(ZipFile, "testzip", lambda self: "01_data.csv")
+    with pytest.raises(OSError, match="integrity"):
+        output_export.export_outputs(folder, 1)
+    assert previous.read_bytes() == b"previous"
+    assert (folder / "01_data.csv").read_text() == "retry"
+    assert list(content.iterdir()) == [previous]
 
 
 @pytest.mark.skipif(Path("a\\b").name != "a\\b", reason="POSIX filename case")
