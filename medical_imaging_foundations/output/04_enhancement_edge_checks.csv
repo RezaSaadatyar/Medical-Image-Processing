@@ -1,0 +1,2 @@
+method,tolerance_pixels,reference_boundary_coverage,detected_outside_tolerance_fraction
+Canny,2,1.0,0.6053571428571428
