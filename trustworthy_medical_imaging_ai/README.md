@@ -106,9 +106,9 @@ settings.update(
   state is separate from the best weights. A missing or incompatible neural
   state is rejected, including checkpoints with a different producing source
   fingerprint. Epoch count is the desired total, and an early-stopped
-  checkpoint stays stopped. Use trusted persistent local storage:
-  `MEDICAL_IMAGE_CACHE/mip12_refactored` (default base
-  `~/.cache/medical_image_cache` locally or `/content/medical_image_cache` in Colab). Mid-batch recovery and cross-device bitwise
+  checkpoint stays stopped. Local checkpoints use the study’s `checkpoints/` folder.
+  Colab uses `MEDICAL_IMAGE_CACHE/mip12_refactored` with default base
+  `/content/medical_image_cache`. Mid-batch recovery and cross-device bitwise
   replay are not promised.
 - Batch solvers in 01/02/03/05 support completed-estimator reuse via a
   local switch in the corresponding cell. This applies to logistic candidates,

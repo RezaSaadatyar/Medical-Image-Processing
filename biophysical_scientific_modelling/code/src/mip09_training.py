@@ -12,6 +12,7 @@ from scipy.integrate import trapezoid
 from core.epoch_session import EpochSession
 from core.callbacks import PredictionVisualizer
 from core.checkpoint import atomic_torch_save
+from core.checkpoint_paths import stage_file
 from core.history import save_history_plot
 from core.training_config import training_identity_options
 from mip09_common import save_checkpoint
@@ -34,7 +35,7 @@ def report_fit(name, model, history, selected, configuration, output_dir, *, fig
         frame = frame.drop(columns=['train_mse', 'val_mse'])
     history_plot(frame, output_dir / f"05_{name}_history.png", name, figsize=figsize,
                  legend_subplot="loss", horizontal_pad=2, show_best_epoch=True, best_epoch=selected)
-    save_checkpoint(output_dir / f"05_{name}_checkpoint.pt", model,
+    save_checkpoint(stage_file(output_dir, f"05_{name}_checkpoint.pt"), model,
                     dict(configuration, selected_epoch=selected))
     return dict(model=name, selected_epoch=selected, validation_mse=selected_row["validation_mse"],
                 monitor=monitor, monitor_value=selected_row[monitor])

@@ -12,7 +12,7 @@ from sklearn.linear_model import SGDClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from detection_config import SIZE, SEED, SCORE_FLOOR
+from detection_config import checkpoint_directory, SIZE, SEED, SCORE_FLOOR
 from detection_data import read_image
 from detection_evaluation import box_iou, non_maximum_suppression, prediction
 
@@ -36,7 +36,7 @@ def describe(image, box):
 # ====================== 02. Learn the Window Classifier ======================
 def fit_classical(cache, rows, *, options=None):
     cfg=dict(options or {})
-    path=cache/"checkpoints"/"hog_sliding.joblib"
+    path=checkpoint_directory(cache)/"hog_sliding.joblib"
     signature=experiment_signature({"rows":rows,"options":{k:v for k,v in cfg.items() if k!="resume_training"}})
     def fit():
         model, counts = _fit_classical(cache,rows,cfg)
@@ -83,5 +83,5 @@ def predict_classical(model, cache, rows, corruption=None):
 
 def restore_classical(cache):
     # Only trust a model created locally by Notebook 01.
-    return joblib.load(cache / "checkpoints" / "hog_sliding.joblib")
+    return joblib.load(checkpoint_directory(cache) / "hog_sliding.joblib")
 

@@ -67,7 +67,7 @@ Default workflow verification used Python 3.12, CPU PyTorch 2.15.0 and OpenCV 4.
 ## 5. Files and Saved Outputs
 
 - [Notebooks](code/notebooks/), [study adapters](code/src/), [reusable PyTorch models](../python_modules/models/temporal.py), [scientific SVGs](images/) and [regression tests](tests/).
-- [Output directory](output/) for flat, stage-prefixed CSV, NPZ and PNG generated during execution. The ZIP helper packages the current stage files. Keep training checkpoints in the local runtime cache.
+- [Output directory](output/) for flat, stage-prefixed CSV, NPZ and PNG generated during execution. The ZIP helper packages the current stage files. Keep training checkpoints in the local `checkpoints/` directory or the Colab runtime cache.
 - Private source cache under the authorised `MEDICAL_IMAGE_CACHE` location (default Colab cache); keep real image-level predictions, labels, clips and checkpoints private.
 - Run the lightweight test suite separately from repository root: `python -m pytest temporal_and_longitudinal_medical_imaging/tests -q`. The CPU reference run passed 19 tests.
 

@@ -9,7 +9,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from registration_config import (EPOCHS, LR, SMOOTH_WEIGHT, MAX_DISPLACEMENT,
+from registration_config import (checkpoint_directory, EPOCHS, LR, SMOOTH_WEIGHT, MAX_DISPLACEMENT,
                                  protocol, seed_everything, INTEGRATION_STEPS,
                                  INVERSE_WEIGHT)
 from registration_data import load_case
@@ -150,7 +150,7 @@ def fit_model(name, cache, train_rows, val_rows, device, *, options=None, output
                    for group in opt.param_groups],
     }
     rng=np.random.default_rng(seed)
-    checkpoint=cache/"checkpoints_v9"/f"{name}.pt"
+    checkpoint=checkpoint_directory(cache)/f"{name}.pt"
     epochs=cfg.get("epochs",EPOCHS)
     amp=bool(cfg.get("mixed_precision",False) and torch.device(device).type=="cuda")
     scaler=torch.amp.GradScaler("cuda",enabled=amp)
@@ -235,7 +235,7 @@ def fit_model(name, cache, train_rows, val_rows, device, *, options=None, output
     return history
 
 def restore_model(name,cache,device):
-    path = cache/"checkpoints_v9"/f"{name}.pt"
+    path = checkpoint_directory(cache)/f"{name}.pt"
     if not path.is_file():
         raise FileNotFoundError(f"Run Notebook 04 or restore {path}.")
     saved = torch.load(path,map_location="cpu",weights_only=True)

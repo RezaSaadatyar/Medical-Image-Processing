@@ -88,7 +88,8 @@ The model cells use the shared Trainer with native PyTorch loss and optimiser ob
 | [Study diagrams](images/) | Overview and one explanatory figure per notebook |
 | [Saved outputs](output/) | Stage 01 records patch assignments and the class prior. Stages 01–04 record Validation predictions and metrics. Stage 05 records Test comparisons, calibration, errors and independent task results. |
 | [Offline tests](tests/) | Checks for study code |
-| Local runtime cache | Downloaded data, reusable descriptors and fitted checkpoints for reruns |
+| Local runtime cache | Downloaded data and reusable descriptors |
+| `checkpoints/` | Fitted checkpoints for local reruns |
 
 ## 6. Interpretation and Scope
 

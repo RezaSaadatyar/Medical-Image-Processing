@@ -9,7 +9,7 @@ import pandas as pd
 import torch
 from torch.nn.utils import clip_grad_norm_
 
-from detection_config import (SIZE, EPOCHS, BATCHES, LR, SCORE_FLOOR,
+from detection_config import (checkpoint_directory, SIZE, EPOCHS, BATCHES, LR, SCORE_FLOOR,
                               MAX_DETECTIONS, NMS_IOU, DETR_ID, protocol,
                               seed_everything)
 from detection_data import make_loader
@@ -75,7 +75,7 @@ def build_detr(cache, model_kwargs=None):
         id2label={0: "polyp"}, label2id={"polyp": 0},
         ignore_mismatched_sizes=True, use_safetensors=True, **settings)
     # Save the exact configuration and preprocessing for offline restoration.
-    config_dir = cache / "checkpoints" / "detr_configuration"
+    config_dir = checkpoint_directory(cache) / "detr_configuration"
     config_dir.mkdir(parents=True, exist_ok=True)
     model.config.use_pretrained_backbone = False
     model.config.save_pretrained(config_dir)
@@ -202,7 +202,7 @@ def fit_detector(name, cache, train_rows, val_rows, device, *, options=None, out
         train=train_rows,val=val_rows,device=str(device),torch=str(torch.__version__),
         options=scientific_training_settings(cfg), optimizer=optimizer_settings,
         metrics=names)
-    session=EpochSession(model,optimiser,rng,cache/"checkpoints"/f"{name}.latest.pt",identity,
+    session=EpochSession(model,optimiser,rng,checkpoint_directory(cache)/f"{name}.latest.pt",identity,
         monitor="val_ap_50_95",log_keys={"train_loss","val_loss",*["train_"+n for n in names],*["val_"+n for n in names]},
         resume=cfg.get("resume_training",False),callbacks=callbacks,
         early_stopping=cfg.get("early_stopping"),reduce_lr=cfg.get("reduce_lr"),
@@ -235,7 +235,7 @@ def fit_detector(name, cache, train_rows, val_rows, device, *, options=None, out
            "optimizer": optimizer_settings, "seed": seed, "epochs": epochs,
            "callbacks": [(type(c).__qualname__, c.configuration()) for c in session.callbacks],
            "development_metrics":names,"development_threshold":threshold}
-    atomic_torch_save(saved,cache/"checkpoints"/f"{name}.pt")
+    atomic_torch_save(saved,checkpoint_directory(cache)/f"{name}.pt")
     if not cfg.get("resume_training") or session.first_epoch <= len(session.history):
         retain_epoch_previews(figure_dir, preview_stem, displayed_epochs,
                               indices=indices if len(indices) > 1 else (None,), output_dir=output_dir)
@@ -245,7 +245,7 @@ def fit_detector(name, cache, train_rows, val_rows, device, *, options=None, out
 
 # ==================== 04. Restore Frozen Neural Detectors ====================
 def restore_detector(name, cache, device):
-    path = cache / "checkpoints" / f"{name}.pt"
+    path = checkpoint_directory(cache) / f"{name}.pt"
     if not path.is_file():
         raise FileNotFoundError(f"Run the producing notebook: {path}")
     saved = torch.load(path, map_location="cpu", weights_only=True)
@@ -254,7 +254,7 @@ def restore_detector(name, cache, device):
     processor = None
     if name == "detr":
         from transformers import DetrConfig, DetrForObjectDetection, DetrImageProcessor
-        config_dir = cache / "checkpoints" / "detr_configuration"
+        config_dir = checkpoint_directory(cache) / "detr_configuration"
         revision = (config_dir / "source_revision.txt").read_text().strip()
         if revision != saved["revision"]:
             raise ValueError("DETR configuration does not match the checkpoint revision.")

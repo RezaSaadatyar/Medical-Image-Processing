@@ -9,7 +9,7 @@ from uuid import uuid4
 from core.checkpoint import experiment_signature
 from registration_reporting import file_fingerprint, metric_names, preview_registration, registration_metrics
 
-from registration_config import MODELS, SOURCE_URL
+from registration_config import checkpoint_directory, MODELS, SOURCE_URL
 from registration_data import load_case
 from registration_geometry import (evaluate_field, geometry_metadata, warp,
                                    jacobian_determinant, inverse_consistency_mm)
@@ -31,7 +31,7 @@ def perturb(case,condition):
 
 # ================ 02. Per-Case Evaluation and Reconciliation =================
 def _weights_digest(name, cache):
-    return (file_fingerprint(cache / "checkpoints_v9" / f"{name}.pt")
+    return (file_fingerprint(checkpoint_directory(cache) / f"{name}.pt")
             if name in MODELS[5:] else None)
 
 

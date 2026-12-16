@@ -8,7 +8,7 @@ import pandas as pd
 import torch
 from torch import nn
 
-from temporal_config import EPOCHS,LR,protocol,seed_everything
+from temporal_config import checkpoint_directory, EPOCHS,LR,protocol,seed_everything
 from temporal_data import loader
 from temporal_models import build_model
 from temporal_core import seed_all, select_metrics, optimizer_for, train_task, file_hash, preview_panels
@@ -72,14 +72,14 @@ def fit_model(name,cache,train_rows,val_rows,device,*,options=None, model=None, 
             preview_panels([x[0,0,0],x[0,x.shape[1]//2,0],x[0,-1,0]],["First","Middle","Last"],
                            f"{name} | epoch {epoch} | reference EF {float(y[0])*100:.1f}, prediction {p:.1f}",
                            figsize=cfg.get("preview_figsize"))
-    history=train_task(model,opt,device,cache/"checkpoints"/f"{name}.pt",cfg,epochs=EPOCHS,seed=seed,
+    history=train_task(model,opt,device,checkpoint_directory(cache)/f"{name}.pt",cfg,epochs=EPOCHS,seed=seed,
         identity=dict(model=name,protocol=protocol(),rows=[(r,file_hash(cache/"prepared"/r["file"])) for r in [*train_rows,*val_rows]]),
         names=names,monitor="mae_pp",mode="min",train_epoch=train_epoch,evaluate=evaluate,preview=preview,
         best_metadata=dict(model=name,protocol=protocol(),model_kwargs=cfg.get("model_kwargs",{})),loaders=(train_loader,))
     return history.assign(model=name,training_loss=history.train_loss,validation_mae_pp=history.val_mae_pp)
 
 def restore_model(name,cache,device):
-    path=cache/"checkpoints"/f"{name}.pt"
+    path=checkpoint_directory(cache)/f"{name}.pt"
     if not path.is_file():
         raise FileNotFoundError(f"Restore the selected checkpoint: {path}")
     obj=torch.load(path,map_location="cpu",weights_only=True)

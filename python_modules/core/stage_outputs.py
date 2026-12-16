@@ -11,6 +11,7 @@ from shutil import copyfileobj
 from zipfile import ZipFile
 
 from . import output_export
+from .checkpoint_paths import stage_file
 
 
 def ensure_stage_inputs(
@@ -26,10 +27,10 @@ def ensure_stage_inputs(
     folder = Path(output_dir).resolve()
     folder.mkdir(parents=True, exist_ok=True)
     stage = f"{upstream_stage:02d}"
-    required_paths = [folder / name for name in required]
     for name in required:
         if Path(name).name != name or not name.startswith(stage + "_"):
             raise ValueError(f"Expected a flat stage-{stage} filename: {name}")
+    required_paths = [stage_file(folder, name) for name in required]
     if all(p.is_file() for p in required_paths):
         return required_paths
     present = [p.name for p in folder.glob(f"{stage}_*") if p.is_file()]
@@ -86,13 +87,13 @@ def ensure_stage_inputs(
             raise ValueError(f"{archive} does not include all required stage files")
         # Validate destinations before writing; never replace an existing result.
         for entry in zip_file.infolist():
-            dest = folder / entry.filename
+            dest = stage_file(folder, entry.filename)
             if dest.exists():
                 raise FileExistsError(f"Refusing to overwrite current output: {dest}")
         created: list[Path] = []
         try:
             for entry in zip_file.infolist():
-                dest = folder / entry.filename
+                dest = stage_file(folder, entry.filename)
                 with dest.open("xb") as destination:
                     created.append(dest)
                     with zip_file.open(entry) as source:

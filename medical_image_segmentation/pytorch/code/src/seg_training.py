@@ -1,6 +1,7 @@
 # ==================== Presented by: Reza Saadatyar (2026) ====================
 """Shared case-sampled training, sliding-window inference and validation selection."""
 
+import sys
 from core.training_config import make_optimizer as build_optimizer, training_identity_options
 from pathlib import Path
 from shutil import copyfile
@@ -14,7 +15,7 @@ import numpy as np
 import pandas as pd
 import torch
 from torch import nn
-from seg_data import cases,cache_root,spacing_zyx,native_mask_metrics
+from seg_data import cases,checkpoint_directory,cache_root,spacing_zyx,native_mask_metrics
 from seg_metrics import binary_metrics
 from seg_models import make_model, final_logits, model_cost
 from seg_losses import loss_value
@@ -105,8 +106,7 @@ def score(model,observations,spec,device,threshold=.5,*,surface=True):
     return pd.DataFrame(rows)
 
 def checkpoint_path(root,protocol,stage,tag):
-    folder=cache_root(root,protocol["profile"])/"refactored_checkpoints"
-    folder.mkdir(parents=True,exist_ok=True)
+    folder = checkpoint_directory(root, protocol["profile"])
     return folder/f"{stage:02d}_{tag}.pt"
 
 # ================ 03. Validation-selected checkpoint training ================
@@ -281,7 +281,7 @@ def fit_candidate(root,manifest,protocol,spec,device,stage,*, options=None, outp
         atomic_torch_save(best_state, staged)
         with staged.open("rb") as stream:
             record["checkpoint_sha256"] = checkpoint_digest(stream)
-        if output_dir is not None:
+        if output_dir is not None and "google.colab" in sys.modules:
             # The stage ZIP must contain the exact checkpoint recorded in the manifest.
             destination = output_dir / f"{stage:02d}_weight_{spec['tag']}.pt"
             destination.parent.mkdir(parents=True, exist_ok=True)

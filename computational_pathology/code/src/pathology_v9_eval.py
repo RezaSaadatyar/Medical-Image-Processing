@@ -52,10 +52,11 @@ def reconcile_synthetic_validation(validation, data):
 
 def _stage04_digests(output_dir):
     from core.checkpoint import checkpoint_digest
+    from core.checkpoint_paths import stage_file
 
     digests = {}
     for name in STAGE04_INPUTS:
-        with (Path(output_dir) / name).open("rb") as stream:
+        with stage_file(output_dir, name).open("rb") as stream:
             digests[name] = checkpoint_digest(stream)
     return digests
 

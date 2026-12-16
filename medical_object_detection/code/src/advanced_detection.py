@@ -9,7 +9,7 @@ import pandas as pd
 from PIL import Image
 import torch
 
-from detection_config import SIZE, SCORE_FLOOR, MAX_DETECTIONS, NMS_IOU
+from detection_config import checkpoint_directory, SIZE, SCORE_FLOOR, MAX_DETECTIONS, NMS_IOU
 from detection_evaluation import box_iou, non_maximum_suppression, prediction, reconcile
 
 
@@ -62,7 +62,7 @@ def make_image_predictor(name, cache, device):
         return predict
     if name == "yolo11n":
         from ultralytics import YOLO
-        model = YOLO(str(cache/"checkpoints"/"yolo11n.pt"))
+        model = YOLO(str(checkpoint_directory(cache)/"yolo11n.pt"))
         def predict(image):
             result = model.predict(source=image, imgsz=SIZE, conf=SCORE_FLOOR,
                                    iou=NMS_IOU, max_det=MAX_DETECTIONS,

@@ -46,16 +46,16 @@ def classical_workers():
 
 def cache_paths():
     """Keep data in the cache and local checkpoints beside the project output."""
+    from core.checkpoint_paths import prepare_checkpoint_dir
+
     is_colab = "google.colab" in sys.modules
     default = Path("/content") if is_colab else Path.home() / ".cache"
     base = Path(os.environ.get("MEDICAL_IMAGE_CACHE", default / "medical_image_cache"))
     raw = base / "pathmnist"
-    checkpoints = (
-        base / "classification_v9_checkpoints"
-        if is_colab else Path(__file__).resolve().parents[2] / "checkpoints"
+    raw.mkdir(parents=True, exist_ok=True)
+    checkpoints = prepare_checkpoint_dir(
+        Path(__file__).resolve().parents[2], base / "classification_v9_checkpoints"
     )
-    for path in (raw, checkpoints):
-        path.mkdir(parents=True, exist_ok=True)
     return raw, checkpoints
 
 def recipe(name):

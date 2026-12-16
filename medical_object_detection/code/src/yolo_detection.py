@@ -9,11 +9,12 @@ import shutil
 import json
 import torch
 from core.checkpoint import experiment_signature
+from core.checkpoint_paths import prepare_checkpoint_dir
 
 import numpy as np
 import pandas as pd
 
-from detection_config import (SIZE, SEED, EPOCHS, BATCHES, SCORE_FLOOR,
+from detection_config import (checkpoint_directory, SIZE, SEED, EPOCHS, BATCHES, SCORE_FLOOR,
                               MAX_DETECTIONS, NMS_IOU, YOLO_WEIGHTS_URL)
 from detection_data import download_file, read_image
 from detection_evaluation import prediction
@@ -28,9 +29,10 @@ def fit_yolo(cache, device, *, options=None, train_rows=None, val_rows=None):
     from ultralytics import YOLO, settings, __version__
     settings.update({"sync":False})
     gpu=str(device).startswith("cuda")
+    runs = prepare_checkpoint_dir(Path(__file__).resolve().parents[2], cache / "runs", group="runs")
     args=dict(data=str(cache/"yolo_data.yaml"),epochs=EPOCHS["yolo11n"],imgsz=SIZE,
         batch=BATCHES["yolo11n"],device=str(device) if gpu else "cpu",seed=SEED,
-        deterministic=True,workers=0,project=str(cache/"runs"),name="yolo11n_refactored",
+        deterministic=True,workers=0,project=str(runs),name="yolo11n_refactored",
         exist_ok=True,patience=EPOCHS["yolo11n"],optimizer="AdamW",lr0=1e-3,weight_decay=1e-4,
         mosaic=0.,mixup=0.,hsv_h=0.,hsv_s=0.,hsv_v=0.,degrees=0.,translate=0.,scale=0.,shear=0.,
         fliplr=0.,flipud=0.,plots=False,amp=False,verbose=True)
@@ -38,7 +40,7 @@ def fit_yolo(cache, device, *, options=None, train_rows=None, val_rows=None):
     protected={"data","project","name","save_dir","exist_ok","resume","device","imgsz","task","model","split"}
     if protected&set(overrides):raise ValueError("Cannot override frozen YOLO data/run/grid settings.")
     args.update(overrides)
-    sidecar=cache/"checkpoints"/"yolo11n_resume_signature.json"
+    sidecar=checkpoint_directory(cache)/"yolo11n_resume_signature.json"
     signature=experiment_signature(dict(args=args,version=__version__,train=train_rows,val=val_rows))
     resume = cfg.get("resume_training", False)
     if resume:
@@ -51,7 +53,7 @@ def fit_yolo(cache, device, *, options=None, train_rows=None, val_rows=None):
         if run_name != args["name"] and not (
                 Path(run_name).name == run_name and run_name.startswith(f"{args['name']}-")):
             raise ValueError("Invalid local YOLO run name in the resume record.")
-        last = cache / "runs" / run_name / "weights" / "last.pt"
+        last = runs / run_name / "weights" / "last.pt"
         if not last.is_file():
             raise FileNotFoundError("No interrupted native YOLO checkpoint.")
         state = torch.load(last, map_location="cpu", weights_only=False)
@@ -72,7 +74,7 @@ def fit_yolo(cache, device, *, options=None, train_rows=None, val_rows=None):
     for event, callback in cfg.get("native_callbacks", []):
         model.add_callback(event, callback)
 
-    with TemporaryDirectory(prefix="yolo-previews-", dir=cache / "runs") as directory:
+    with TemporaryDirectory(prefix="yolo-previews-", dir=runs) as directory:
         first = Path(directory) / "epoch-1.pt"
         completed_epoch = None
         first_epoch = None
@@ -114,7 +116,7 @@ def fit_yolo(cache, device, *, options=None, train_rows=None, val_rows=None):
                 del preview_model
     best=Path(model.trainer.best)
     if not best.is_file():raise FileNotFoundError("YOLO did not produce selected best checkpoint.")
-    destination=cache/"checkpoints"/"yolo11n.pt"
+    destination=checkpoint_directory(cache)/"yolo11n.pt"
     tmp=destination.with_suffix(".tmp");shutil.copy2(best,tmp);tmp.replace(destination)
     history=pd.read_csv(Path(model.trainer.save_dir)/"results.csv")
     history.columns=history.columns.str.strip()
@@ -124,7 +126,7 @@ def fit_yolo(cache, device, *, options=None, train_rows=None, val_rows=None):
 def score_yolo(cache, rows, device, corruption=None):
     from ultralytics import YOLO
 
-    checkpoint = cache / "checkpoints" / "yolo11n.pt"
+    checkpoint = checkpoint_directory(cache) / "yolo11n.pt"
     if not checkpoint.is_file():
         raise FileNotFoundError("Run Notebook 03 to create the YOLO checkpoint.")
     return _predict_yolo(YOLO(str(checkpoint)), cache, rows, device, corruption)

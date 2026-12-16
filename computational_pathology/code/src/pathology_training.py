@@ -13,7 +13,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import average_precision_score
 
-from pathology_config import EPOCHS,SEED,BAG_MODELS,protocol,seed_everything
+from pathology_config import checkpoint_directory, EPOCHS,SEED,BAG_MODELS,protocol,seed_everything
 from pathology_data import read_patch
 from pathology_preprocessing import stain_shift
 from pathology_models import PatchCNN,BagModel,encoder_input
@@ -54,13 +54,13 @@ def fit_linear(name,cache,train,features,*,options=None,resume=False):
     from pathology_fit import completed_fit
     cfg=dict({"max_iter":500,"class_weight":"balanced","random_state":SEED},**(options or {}))
     key={"od_logistic":"od","resnet18_raw":"raw","resnet18_stain":"stain"}[name]
-    model=completed_fit(cache/"checkpoints"/f"{name}_completed.joblib",cfg,(features[key],train.tumor.to_numpy()),
+    model=completed_fit(checkpoint_directory(cache)/f"{name}_completed.joblib",cfg,(features[key],train.tumor.to_numpy()),
         lambda:make_pipeline(StandardScaler(),LogisticRegression(**cfg)).fit(features[key],train.tumor),resume=resume)
-    joblib.dump({"protocol":protocol(),"model":model},cache/"checkpoints"/f"{name}.joblib")
+    joblib.dump({"protocol":protocol(),"model":model},checkpoint_directory(cache)/f"{name}.joblib")
 
 def score_linear(name,cache,table,features):
     key={"od_logistic":"od","resnet18_raw":"raw","resnet18_stain":"stain"}[name]
-    state=joblib.load(cache/"checkpoints"/f"{name}.joblib")
+    state=joblib.load(checkpoint_directory(cache)/f"{name}.joblib")
     if state["protocol"]!=protocol():
         raise ValueError("Checkpoint protocol mismatch.")
     return records(patch_reference(table),name,state["model"].predict_proba(features[key])[:,1])
@@ -96,20 +96,20 @@ def fit_neural(name,cache,training,validation,y_train,y_val,device,bag=False,*,o
         from hashlib import sha256
         return [dataset.table[["patch_id","patient","tumor"]].to_dict("records"),[
             sha256((dataset.cache/"patches"/str(k)).read_bytes()).hexdigest() for k in dataset.table.patch_id],dataset.condition]
-    checkpoint=cache/"checkpoints"/f"{name}_latest.pt"
-    private=cache/"checkpoints"/"private_training";private.mkdir(parents=True,exist_ok=True)
+    checkpoint=checkpoint_directory(cache)/f"{name}_latest.pt"
+    private=checkpoint_directory(cache)/"private_training";private.mkdir(parents=True,exist_ok=True)
     hist=train_binary(model,tr,va,lambda m,a:m(a[0]),device,epochs=EPOCHS,options=cfg,checkpoint=checkpoint,
         output_dir=None,tag=name,identity=[identity(training),identity(validation),protocol()],
         adapter=lambda x,y:([model_input(x,device,bag)],y))
     selected=hist[-1]["selected_epoch"]
     atomic_torch_save({"model":name,"protocol":protocol(),"epoch":selected,"model_kwargs":model_options,
-        "state_dict":{k:v.detach().cpu() for k,v in model.state_dict().items()}},cache/"checkpoints"/f"{name}.pt")
+        "state_dict":{k:v.detach().cpu() for k,v in model.state_dict().items()}},checkpoint_directory(cache)/f"{name}.pt")
     # No patient-image previews or model checkpoints enter the public output ZIP.
     frame=pd.DataFrame([dict(model=name,**r) for r in hist]);frame.to_csv(private/f"{name}_history.csv",index=False)
     return frame
 
 def restore(name,cache,device):
-    saved=torch.load(cache/"checkpoints"/f"{name}.pt",map_location="cpu",weights_only=True)
+    saved=torch.load(checkpoint_directory(cache)/f"{name}.pt",map_location="cpu",weights_only=True)
     if saved["protocol"]!=protocol() or saved["model"]!=name:
         raise ValueError("Checkpoint protocol mismatch.")
     kwargs=saved.get("model_kwargs",{})

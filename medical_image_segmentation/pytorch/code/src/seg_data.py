@@ -24,6 +24,17 @@ def cache_root(root, profile):
         raise ValueError(f"Unknown profile: {profile}")
     return Path(root) / "data" / "processed" / "mip03" / profile
 
+def checkpoint_directory(root, profile):
+    """Separate model state by dataset profile without moving the source data."""
+    from core.checkpoint_paths import prepare_checkpoint_dir
+
+    cache = cache_root(root, profile)
+    return prepare_checkpoint_dir(
+        Path(root) / "medical_image_segmentation" / "pytorch",
+        cache / "refactored_checkpoints", group=profile,
+    )
+
+
 def grouped_case_split(ids, groups, seed):
     """Keep exact-image duplicates together before slice or patch extraction."""
     if len(ids) != len(set(ids)) or set(ids) != set(groups):

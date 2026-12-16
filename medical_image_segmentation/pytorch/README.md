@@ -65,7 +65,7 @@ Choose the semantic PROFILE in notebook 01 before any downstream training. Keep 
 
 NB07 trains the separate MSD Task06 Lung model by default after the spleen benchmark. It acquires labelled CT data through the same MONAI mechanism; allow additional storage and GPU time. Outputs prefixed `07_lung_` belong to the lung task only. The external AMOS22 CT route is optional: obtain the official [archive and metadata](https://zenodo.org/records/7262581) (24.2 GB archive), review the licence, extract permitted CT image/label pairs under `data/raw/amos22/`, and create local `verified_ct_spleen_pairs.csv` with columns `case_id,image,label,modality,spleen_label`. Use source-verified CT only and spleen label 1; paths are relative to that directory. Do not copy birth dates or other personal metadata into the index or repository. Enable `RUN_EXTERNAL_AMOS` in NB07. It evaluates the frozen MSD spleen U-Net without fitting; exact-image overlap is excluded, but patient-level independence is not established.
 
-For a fresh Colab session, upload the current stage ZIP files produced by NB01–05 or regenerate their producer notebooks. New weights travel as stage-prefixed flat .pt files; NB07 restores them only into the refactored checkpoint cache. Previously recorded weights are archived under [output/historical/model_weights](output/historical/model_weights/) and must not be used in a fresh benchmark.
+For a fresh Colab session, upload the current stage ZIP files produced by NB01–05 or regenerate their producer notebooks. Colab archives carry stage-prefixed weights. NB07 uses `checkpoints/<profile>/` locally and the profile cache in Colab. Previously recorded weights are archived under [output/historical/model_weights](output/historical/model_weights/) and must not be used in a fresh benchmark.
 
 Run focused automated checks from the repository root with `python -m pytest medical_image_segmentation/pytorch/tests -q` after installing compatible dependencies. Optional-library tests skip when the dependency is absent. A successful test suite is not evidence of clinical validity or completion of the notebook experiments.
 
@@ -79,7 +79,7 @@ Run focused automated checks from the repository root with `python -m pytest med
 | [tests](tests/) | Focused synthetic regression checks |
 | [output](output/) | Current stage outputs; historical results live in a separate subdirectory |
 
-The stage ZIP contains stage-prefixed tables, JSON, figures and best inference weights. Local latest training checkpoints, optimizer states, cached volumes and masks remain under ignored data/processed directories. Preserve these trusted local states separately when resuming. Historical evidence is not included in fresh stage ZIPs.
+The stage ZIP contains stage-prefixed tables, JSON, figures and best inference weights. Local training checkpoints and optimizer states live under `checkpoints/<profile>/` or `checkpoints/instances/` for NB06. Volumes and masks remain under `data/processed/`. Preserve these trusted local states separately when resuming. Historical evidence is not included in fresh stage ZIPs.
 
 New semantic model records include a SHA-256 digest of the selected inference weights. Notebook 07 validates the digest before loading a model. If weights and records come from different runs, restore the stage ZIP that matches the record or rerun its producer. Older records without a digest still load with their original source, grid and split checks.
 

@@ -79,13 +79,13 @@ The notebooks use independent experiment cells, collapsible scientific explanati
 
 | Stage | Outputs created during execution |
 | --- | --- |
-| 01 | Current manifest, annotation/geometry QC, split support, classical checkpoint in cache, Validation predictions and metrics |
+| 01 | Current manifest, annotation/geometry QC, split support, fitted classical checkpoint, Validation predictions and metrics |
 | 02 | Faster R-CNN Validation predictions, histories, RPN anchor assignment and proposal recall, localisation evidence |
 | 03 | Four Validation prediction sets, model histories, PR, timing/memory, DETR revision and metrics |
 | 04 | Separate phantom and optional authorised external task manifests, spatial metrics, reference/prediction records and figures |
 | 05 | Frozen selection, six Test prediction sets plus tiled variant, AP/PR/FROC, size/error analysis, perturbations, paired intervals, synthetic rare/gaze controls and governed JSON export |
 
-Data, prepared images, pretrained weights and checkpoints stay in the runtime cache documented in the [README](README.md). In a fresh session, the named stage ZIPs restore the current manifest, prediction files and supporting metadata. The corresponding fitted weights and prepared data must be available in the matching runtime cache. Restore locally trained joblib and YOLO checkpoints from trusted storage. The governed JSON records source and prepared coordinates, raw scores, model identity, version and provenance. Unavailable patient and acquisition fields remain null. Cross-view stability describes prediction changes under the specified transforms.
+Data, prepared images and pretrained weights stay in the runtime cache. The [README](README.md) describes local and Colab checkpoint storage. In a fresh session, the named stage ZIPs restore the current manifest, prediction files and supporting metadata. The corresponding fitted weights and prepared data must be available in the matching runtime cache. Restore locally trained joblib and YOLO checkpoints from trusted storage. The governed JSON records source and prepared coordinates, raw scores, model identity, version and provenance. Unavailable patient and acquisition fields remain null. Cross-view stability describes prediction changes under the specified transforms.
 
 The selected Notebook 04 tables come from a local CPU run at revision `d1b7423f9f1d0247c40c33d323f01a1efb5e2ad1`. The notebook's scientific cells ran with their specified case counts, seeds and training budgets. Local setup supplied the checkout and redirected stage outputs. The optional VerSe-format and cryo-ET-format readers were checked separately on generated fixtures. See the [recorded settings](output/04_spatial_settings.json) and [case manifest](output/04_spatial_manifest.csv).
 

@@ -30,11 +30,18 @@ def protocol():
             "decision": "Validation F1 on fixed threshold grid"}
 
 # ======================== 02. Runtime Cache and Seeds ========================
+def checkpoint_directory(cache):
+    """Use the study directory locally and the existing cache in Colab."""
+    from core.checkpoint_paths import prepare_checkpoint_dir
+
+    return prepare_checkpoint_dir(Path(__file__).resolve().parents[2], cache / "checkpoints")
+
+
 def cache_directory():
     default = Path("/content") if "google.colab" in sys.modules else Path.home() / ".cache"
     root = Path(os.environ.get("MEDICAL_IMAGE_CACHE", default / "medical_image_cache"))
     root = root/"camelyon17_pathology"
-    for name in ("source","patches","features","checkpoints"):
+    for name in ("source","patches","features"):
         (root/name).mkdir(parents=True,exist_ok=True)
     return root
 

@@ -12,6 +12,7 @@ import pytest
 
 from python_modules.core import output_export, repository_sync, stage_outputs
 from python_modules.core.environment_setup import setup_environment
+from python_modules.core.checkpoint_paths import prepare_checkpoint_dir, stage_file
 
 
 @pytest.mark.parametrize("colab, requested, expected", [
@@ -198,3 +199,60 @@ def test_quiet_sync_reports_deferred_conflict(tmp_path, capsys):
     assert "Conflicting Git update deferred" in capsys.readouterr().out
     assert _git(checkout, "rev-parse", "HEAD") == baseline
     assert (checkout / "source.txt").read_text(encoding="utf-8") == "local"
+
+
+@pytest.mark.parametrize("group", [None, "msd_lung"])
+def test_checkpoint_location_by_runtime(runtime, monkeypatch, group):
+    root, content = runtime
+    project = root / "study"
+    cache = content / "cache" / "legacy"
+    local = prepare_checkpoint_dir(project, cache, group=group)
+    assert local == project / "checkpoints" / (group or "")
+    assert local.is_dir() and not cache.exists()
+    monkeypatch.setitem(sys.modules, "google.colab", object())
+    assert prepare_checkpoint_dir(root / "other", cache, group=group) == cache
+    assert cache.is_dir() and not (root / "other").exists()
+
+
+@pytest.mark.parametrize("name", ["../file.pt", "/file.pt", r"..\file.pt", ".."])
+def test_reject_nested_checkpoint_names(tmp_path, name):
+    with pytest.raises(ValueError):
+        stage_file(tmp_path / "output", name)
+    with pytest.raises(ValueError):
+        prepare_checkpoint_dir(tmp_path, tmp_path / "cache", group=name)
+
+
+def test_model_stage_handoff_between_runtimes(runtime, monkeypatch):
+    root, content = runtime
+    project = root / "study"
+    required = ("04_scores.csv", "04_encoder.pt", "04_logistic.joblib")
+    monkeypatch.setitem(sys.modules, "google.colab", object())
+    folder = output_export.prepare_output_dir(project)
+    for name in required:
+        stage_file(folder, name).write_text(name)
+    output_export.export_outputs(folder, 4)
+    with ZipFile(content / output_export.stage_archive_name(project, 4)) as archive:
+        assert set(archive.namelist()) == set(required)
+    assert not project.exists()
+
+    monkeypatch.delitem(sys.modules, "google.colab")
+    folder = output_export.prepare_output_dir(project)
+    paths = stage_outputs.ensure_stage_inputs(folder, 4, required, upload_dir=content)
+    assert [path.read_text() for path in paths] == list(required)
+    assert [path.parent.name for path in paths] == ["output", "checkpoints", "checkpoints"]
+    assert stage_outputs.ensure_stage_inputs(folder, 4, required) == paths
+    assert list(folder.iterdir()) == [paths[0]]
+
+
+def test_import_preserves_existing_weights(runtime):
+    root, content = runtime
+    folder = output_export.prepare_output_dir(root / "study")
+    weights = stage_file(folder, "01_net.pt")
+    weights.write_bytes(b"existing")
+    with ZipFile(content / output_export.stage_archive_name(folder.parent, 1), "w") as archive:
+        archive.writestr("01_report.csv", "new")
+        archive.writestr("01_net.pt", b"new")
+    with pytest.raises(FileExistsError):
+        stage_outputs.ensure_stage_inputs(folder, 1, ("01_report.csv",), upload_dir=content)
+    assert weights.read_bytes() == b"existing"
+    assert not (folder / "01_report.csv").exists()
