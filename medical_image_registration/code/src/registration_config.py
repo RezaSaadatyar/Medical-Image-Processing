@@ -3,6 +3,7 @@
 
 from pathlib import Path
 import os
+import sys
 import random
 
 import numpy as np
@@ -53,7 +54,8 @@ def protocol():
 
 # ======================= 02. Runtime Storage and Seeds =======================
 def cache_directory():
-    root = Path(os.environ.get("MEDICAL_IMAGE_CACHE", "/content/medical_image_cache"))
+    default = Path("/content") if "google.colab" in sys.modules else Path.home() / ".cache"
+    root = Path(os.environ.get("MEDICAL_IMAGE_CACHE", default / "medical_image_cache"))
     root = root / "learn2reg_lung_registration_refactored"
     for name in ("source", "prepared", "checkpoints_v9", "spatial_v9", "geometry_v9"):
         (root / name).mkdir(parents=True, exist_ok=True)

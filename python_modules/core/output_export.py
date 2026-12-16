@@ -1,90 +1,118 @@
 # ==================== Presented by: Reza Saadatyar (2026) ====================
-"""Export stage-specific notebook outputs locally or in Google Colab."""
+"""Keep flat outputs locally and publish a verified per-stage ZIP in Colab."""
 
 import re
 import sys
+from dataclasses import dataclass, field
 from pathlib import Path
+from tempfile import NamedTemporaryFile, mkdtemp
 from zipfile import ZIP_DEFLATED, ZipFile
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+COLAB_DIR = Path("/content")
 
 
-# =============================== Output Export ===============================
-# ======================= 01. Notebook Output Packaging =======================
-def export_outputs(folder, stage):
-    """Export notebook outputs to a ZIP archive.
+@dataclass
+class _ColabRun:
+    project: Path
+    inputs: set[Path] = field(default_factory=set)
 
-    Args:
-        folder (str | Path): Project-level output/ directory within the
-            repository, supplied as a relative or absolute path.
-        stage (str | int): Notebook number, e.g. "01" or 20.
 
-    Returns:
-        None. Print the archive path after export.
+# Only folders allocated by this kernel are eligible for cleanup.
+_runs: dict[Path, _ColabRun] = {}
 
-    Note:
-        This selects flat files starting with "<stage>_", matching the ZIP
-        restore contract. Nested assets and caches are not included. Any flat
-        files from previous runs sharing that prefix are included; the function
-        does not verify that they were created during the current run.
-    """
-    if (
-        isinstance(stage, bool)
-        or re.fullmatch(r"[0-9]{1,2}", str(stage)) is None
-        or not 1 <= int(stage) <= 99
-    ):
-        raise ValueError("stage must be a notebook number from 01 to 99.")
 
-    stage_id = f"{int(stage):02d}"
+def colab_run(folder):
+    """Look up the project and input copies for an active temporary folder."""
+    return _runs.get(folder)
+
+
+def _project_path(project):
     root = REPO_ROOT.resolve()
-    requested = Path(folder)
-    output_dir = (
-        requested if requested.is_absolute() else root / requested
-    ).resolve()
+    project = (root / project).resolve()
+    if project.parent != root and project != root / "medical_image_segmentation" / "pytorch":
+        raise ValueError("Expected a project directory inside this repository.")
+    return project
 
-    if (
-        output_dir.name != "output"
-        or not output_dir.is_relative_to(root) or output_dir.parent == root
-        or (output_dir.parent.parent != root and output_dir.parent != root / "medical_image_segmentation" / "pytorch")
-        or not output_dir.is_dir()
-    ):
-        raise ValueError(
-            "folder must be an existing <project>/output directory "
-            "inside this repository."
-        )
+
+def prepare_output_dir(project):
+    """Select the destination before any notebook cell writes a result."""
+    project = _project_path(project)
+    if "google.colab" in sys.modules:
+        folder = Path(mkdtemp(prefix="mip-")).resolve()
+        _runs[folder] = _ColabRun(project)
+        return folder
+
+    folder = project / "output"
+    if folder.is_symlink():
+        raise ValueError("The project output directory must not be a symbolic link.")
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def stage_archive_name(project, stage):
+    """Use the same archive name for export and subsequent input restoration."""
+    name = project.name
+    if name == "pytorch" and project.parent.name == "medical_image_segmentation":
+        name = f"{project.parent.name}_{name}"
+    return f"{name}_Notebook_{stage:02d}_Outputs.zip"
+
+
+def _write_archive(selected, destination):
+    """Keep the previous ZIP and all source files if writing or validation fails."""
+    with NamedTemporaryFile(dir=destination.parent, suffix=".tmp", delete=False) as stream:
+        pending = Path(stream.name)
+    try:
+        with ZipFile(pending, "w", compression=ZIP_DEFLATED) as archive:
+            for path in selected:
+                archive.write(path, arcname=path.name)
+        with ZipFile(pending) as archive:
+            if archive.testzip() is not None:
+                raise OSError("Output archive failed its integrity check.")
+        pending.replace(destination)
+    finally:
+        pending.unlink(missing_ok=True)
+
+
+def export_outputs(folder, stage):
+    """Report local stage files or export only that stage from a Colab workspace."""
+    if not re.fullmatch(r"[0-9]{1,2}", str(stage)) or not 1 <= int(stage) <= 99:
+        raise ValueError("stage must be a notebook number from 01 to 99.")
+    stage = int(stage)
+    folder = (REPO_ROOT / folder).resolve()
+    run = colab_run(folder)
+    if run is None:
+        if "google.colab" in sys.modules:
+            raise ValueError("Run prepare_output_dir before exporting in Colab.")
+        if folder.name != "output" or not folder.is_dir():
+            raise ValueError("Expected an existing project output directory.")
+        _project_path(folder.parent)
 
     selected = sorted(
-        path for path in output_dir.glob(f"{stage_id}_*")
-        if path.is_file()
-        and not path.is_symlink()
-        and not any(
-            part.startswith(".")
-            for part in path.relative_to(output_dir).parts
-        )
+        path for path in folder.glob(f"{stage:02d}_*")
+        if path.is_file() and not path.is_symlink()
     )
     if not selected:
-        raise FileNotFoundError(
-            f"No flat files beginning with {stage_id}_ in {output_dir}"
-        )
+        raise FileNotFoundError(f"No files beginning with {stage:02d}_ in {folder}")
 
     if any("\\" in path.name for path in selected):
         raise ValueError("Stage output filenames must not contain backslashes.")
+    if run is None:
+        print(f"Notebook {stage:02d}")
+        print(f"Files saved: {len(selected)}")
+        print(f"Output directory: {folder}")
+        return
 
-    # Keep the ZIP outside the repository, never in Git.
-    export_dir = Path("/content") if "google.colab" in sys.modules else root.parent
-    project = "_".join(output_dir.parent.relative_to(root).parts)
-    archive_path = export_dir / f"{project}_Notebook_{stage_id}_Outputs.zip"
-    with ZipFile(
-        archive_path, mode="w", compression=ZIP_DEFLATED, allowZip64=True
-    ) as archive:
-        for path in selected:
-            archive.write(path, arcname=path.relative_to(output_dir).as_posix())
-
-    print("-" * 72)
-    print(f"Notebook {stage_id}")
+    destination = COLAB_DIR / stage_archive_name(run.project, stage)
+    _write_archive(selected, destination)
+    print(f"Notebook {stage:02d}")
     print(f"Files packaged: {len(selected)}")
-    for path in selected:
-        print("  +", path.relative_to(output_dir).as_posix())
-    print(f"Output archive: {archive_path}")
+    print(f"Output archive: {destination}")
 
+    # Never remove another stage's original files, nested assets or the checkout.
+    for path in run.inputs.union(selected):
+        path.unlink(missing_ok=True)
+    del _runs[folder]
+    if not any(folder.iterdir()):
+        folder.rmdir()

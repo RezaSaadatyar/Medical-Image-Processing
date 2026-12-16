@@ -50,6 +50,8 @@ The recorded CPU run used the default synthetic data and training settings. Clin
 
 ## 4. Running and Reviewing the Study
 
+Local kernels save ordinary files in `output/` without creating a ZIP. Colab uses temporary storage and exports one ZIP per notebook to `/content`. See [output locations and recovery](../NOTEBOOK_GUIDE.md#where-outputs-go).
+
 Open notebooks in Google Colab, sequentially 01–07. The default paths generate synthetic data and run small teaching experiments when executed. Use a GPU for neural experiments where available; CPU fallback is supported but slower. The notebooks use the shared Colab setup and ZIP helpers. Install compatible dependencies as needed; see [requirements](requirements.txt).
 
 [Open Notebook 01 in Colab](https://colab.research.google.com/github/RezaSaadatyar/Medical-Image-Processing/blob/main/temporal_and_longitudinal_medical_imaging/code/notebooks/01_dynamic_medical_images_temporal_sampling_and_motion_foundations.ipynb).

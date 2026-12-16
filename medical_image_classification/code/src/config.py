@@ -3,6 +3,7 @@
 
 from pathlib import Path
 import os
+import sys
 
 from joblib import cpu_count
 
@@ -44,8 +45,9 @@ def classical_workers():
 
 
 def cache_paths():
-    """Data and weights stay in Colab, outside Git; override for durable storage."""
-    base = Path(os.environ.get("MEDICAL_IMAGE_CACHE", "/content/medical_image_cache"))
+    """Keep datasets and checkpoints outside the checkout by default."""
+    default = Path("/content") if "google.colab" in sys.modules else Path.home() / ".cache"
+    base = Path(os.environ.get("MEDICAL_IMAGE_CACHE", default / "medical_image_cache"))
     raw = base / "pathmnist"
     checkpoints = base / "classification_v9_checkpoints"
     for path in (raw, checkpoints):

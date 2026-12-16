@@ -103,9 +103,9 @@ For local use in VS Code, select the notebook kernel and install the [study requ
 
 For a fresh run of the entire study, execute 01–07 in order in the same runtime so downstream notebooks use the newly generated arrays. A fresh checkout also contains the published arrays for readers who want to run a single stage. Notebooks 02 and 03 use independent constructed examples. Notebooks 04–06 require stage 01 arrays; Notebook 07 requires stage 01 arrays and the compatible stage 04 filtered-image NPZ. Restore the named files instead of rerunning a producer solely to inspect its results.
 
-Each stage writes its files to `medical_imaging_foundations/output/`. The final cell calls `export_outputs` and prints the path to `medical_imaging_foundations_Notebook_XX_Outputs.zip`. The archive is saved beside the repository locally or in `/content` in Colab.
+Local runs save ordinary files in `medical_imaging_foundations/output/` without creating a ZIP. In Colab, the final cell exports `/content/medical_imaging_foundations_Notebook_XX_Outputs.zip` from temporary storage. Upload matching upstream ZIPs to `/content` in a fresh Colab session.
 
-If a fresh runtime does not contain the upstream files, synchronise the committed outputs or place their named stage ZIP in the same location used for export. The shared restoration helper reads the required input files without repeating the upstream calculations. The optional public-source exercise in stage 03 is off by default; enable it only after confirming access and usage permissions. With that exercise disabled, Notebook 03 packages the eight synthetic outputs. If an optional public-example CSV remains from an earlier run, the notebook moves it to the local cache before packaging.
+The optional public-source exercise in stage 03 is off by default; enable it only after confirming access and usage permissions. With that exercise disabled, Notebook 03 packages the eight synthetic outputs. If an optional public-example CSV remains from an earlier run, the notebook moves it to the local cache before packaging.
 
 ## 5. Files and Saved Outputs
 

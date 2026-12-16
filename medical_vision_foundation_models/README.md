@@ -38,6 +38,8 @@ The default image source contains three synthetic ellipse classes. Independent 2
 
 ## 4. Running and Reviewing the Study
 
+Local kernels save ordinary files in `output/` without creating a ZIP. Colab uses temporary storage and exports one ZIP per notebook to `/content`. See [output locations and recovery](../NOTEBOOK_GUIDE.md#where-outputs-go).
+
 Open [Notebook 01 in Colab](https://colab.research.google.com/github/RezaSaadatyar/Medical-Image-Processing/blob/main/medical_vision_foundation_models/code/notebooks/01_visual_representation_learning_self_supervised_foundations.ipynb) and use the compatible [study requirements](requirements.txt). Keep the complete stage ZIPs for each source and restore compatible inputs in a new session. The reference run used Python 3.12 and CPU PyTorch 2.15.0.
 
 | Consumer | Required input |

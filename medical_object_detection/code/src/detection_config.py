@@ -3,6 +3,7 @@
 
 from pathlib import Path
 import os
+import sys
 import random
 
 import numpy as np
@@ -27,7 +28,8 @@ YOLO_WEIGHTS_URL = (
 
 # ========================== 02. Runtime Environment ==========================
 def cache_directory():
-    base = Path(os.environ.get("MEDICAL_IMAGE_CACHE", "/content/medical_image_cache"))
+    default = Path("/content") if "google.colab" in sys.modules else Path.home() / ".cache"
+    base = Path(os.environ.get("MEDICAL_IMAGE_CACHE", default / "medical_image_cache"))
     root = base / "kvasir_seg_detection_refactored"
     for name in ("images", "checkpoints", "weights", "runs"):
         (root / name).mkdir(parents=True, exist_ok=True)
