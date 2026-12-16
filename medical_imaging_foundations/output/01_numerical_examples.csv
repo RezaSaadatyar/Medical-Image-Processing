@@ -40,11 +40,11 @@ Linear algebra,least_squares_intercept,1,1.1666666666666659,1.1666666666666667,8
 Linear algebra,least_squares_slope,1,0.5000000000000001,0.5,1.1102230246251565e-16,1e-10,1e-09,known_reference
 Linear algebra,normal_equation_residual,1,2.673771110915334e-15,0.0,2.673771110915334e-15,1e-10,1e-09,known_reference
 SVD,eigenpair_residual,1,0.0,0.0,0.0,1e-10,1e-09,known_reference
-SVD,rank_1_squared_error,intensity^2,483.116278982195,483.116278982195,0.0,1e-08,1e-09,known_reference
-SVD,rank_4_squared_error,intensity^2,154.56237938330193,154.56237938330207,1.4210854715202004e-13,1e-08,1e-09,known_reference
-SVD,rank_16_squared_error,intensity^2,21.89258023154777,21.892580231547715,5.684341886080802e-14,1e-08,1e-09,known_reference
-SVD,rank_64_squared_error,intensity^2,6.661651951417984e-26,3.3433831205789045e-27,6.327313639360094e-26,1e-08,1e-09,known_reference
-SVD,rank_192_squared_error,intensity^2,7.000332471409712e-26,0.0,7.000332471409712e-26,1e-08,1e-09,known_reference
+SVD,rank_1_squared_error,intensity^2,483.1162789821952,483.1162789821956,3.979039320256561e-13,1e-08,1e-09,known_reference
+SVD,rank_4_squared_error,intensity^2,154.56237938330204,154.5623793833019,1.4210854715202004e-13,1e-08,1e-09,known_reference
+SVD,rank_16_squared_error,intensity^2,21.892580231547715,21.892580231547708,7.105427357601002e-15,1e-08,1e-09,known_reference
+SVD,rank_64_squared_error,intensity^2,6.202939831350162e-26,3.310914381916129e-27,5.871848393158549e-26,1e-08,1e-09,known_reference
+SVD,rank_192_squared_error,intensity^2,6.535163574906837e-26,0.0,6.535163574906837e-26,1e-08,1e-09,known_reference
 Calculus,forward_h_0.1,1,12.61000000000001,12.61,1.0658141036401503e-14,1e-10,1e-09,known_reference
 Calculus,centred_h_0.1,1,12.010000000000009,12.01,8.881784197001252e-15,1e-10,1e-09,known_reference
 Calculus,second_derivative,1,12.000000000000009,12.0,8.881784197001252e-15,1e-10,1e-09,known_reference
