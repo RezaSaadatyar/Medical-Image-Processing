@@ -68,8 +68,8 @@ class ClassificationRun:
     """Bind a configured Trainer to current local classifier experiment files.
 
     The public model label is translated to the existing downstream candidate
-    ID. Default scientific settings use the canonical stage paths; non-default
-    settings automatically use the corresponding exploratory stage folder. No manual benchmark switch.
+    ID. Notebook 02 uses the project folders for every configuration.
+    Later stages isolate custom runs in stage-specific folders.
     A new fit replaces only that candidate's current record. Test data are
     never loaded here. The manifest fingerprint is used only for compatibility
     of the local training state and the saved development record.
@@ -152,7 +152,7 @@ class ClassificationRun:
             and set(trainer.metrics).issubset(classification_metrics(N_CLASSES))
             and not trainer.amp and trainer.gradient_clip is None
         )
-        if not self.canonical:
+        if stage != 2 and not self.canonical:
             location = f"exploratory_nb{stage:02d}"
             self.output_dir /= location
             self.checkpoint_dir /= location
@@ -188,7 +188,7 @@ class ClassificationRun:
         self.prediction_path.unlink(missing_ok=True)
         # The local record selects this run, even if its output is exploratory.
         # Do not fall back to a previous canonical fit after an interrupted run.
-        current_record.write_text("." if self.canonical else f"exploratory_nb{stage:02d}",
+        current_record.write_text("." if stage == 2 or self.canonical else f"exploratory_nb{stage:02d}",
                                   encoding="utf-8")
 
     def save(self, history, predictions, validation_results, *, resources=None):
@@ -229,7 +229,8 @@ class ClassificationRun:
             pd.DataFrame([{**resources, "fit_id": fit_id}]).to_csv(
                 self.output_dir / f"{self.stage:02d}_{self.name}_resources.csv", index=False)
         table.to_csv(self.prediction_path, index=False)
-        print("Selected weights:", self.checkpoint)
+        if self.stage != 2:
+            print("Selected weights:", self.checkpoint)
         return table
 
 
@@ -237,9 +238,8 @@ class ClassificationRun:
 def compare_classifier_runs(output_dir, checkpoint_dir, manifest_path, val_labels, *, show=True, stage=2, return_destination=False):
     """Compare the two current runs, using their local storage records.
 
-    Default-compatible pairs update the canonical stage files. If either run
-    is exploratory, save the comparison separately and return False so the
-    canonical ZIP is not exported. Use return_destination to export either completed comparison separately.
+    Notebook 02 writes the current pair directly to the output directory.
+    Later stages keep separate comparisons for non-default configurations.
     """
     output_dir, checkpoint_dir = Path(output_dir), Path(checkpoint_dir)
     results, all_canonical = {}, True
@@ -251,6 +251,9 @@ def compare_classifier_runs(output_dir, checkpoint_dir, manifest_path, val_label
             print(f"Awaiting current {title} results.")
             return False
         location = current.read_text(encoding="utf-8").strip()
+        if stage == 2 and location != ".":
+            print(f"Rerun {title} to save its results in the project folders.")
+            return False
         if location not in (".", f"exploratory_nb{stage:02d}"):
             raise ValueError(f"{title}: invalid current run location.")
         canonical = location == "."
@@ -262,7 +265,11 @@ def compare_classifier_runs(output_dir, checkpoint_dir, manifest_path, val_label
             print(f"Awaiting current {title} results.")
             return False
         saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
-        if (saved["recipe"].get("model") != name
+        if stage == 2 and "exploratory_configuration" in saved["recipe"]:
+            expected = dict(recipe(name), exploratory_configuration=saved["effective_configuration"])
+            if saved["recipe"] != expected:
+                raise ValueError(f"{title}: configuration differs from the fitted run.")
+        elif (saved["recipe"].get("model") != name
                 or (canonical and saved["recipe"] != recipe(name))
                 or (not canonical and "exploratory_configuration" not in saved["recipe"])):
             raise ValueError(f"{title}: checkpoint does not match the current run.")
