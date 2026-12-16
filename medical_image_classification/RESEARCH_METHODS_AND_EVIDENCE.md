@@ -230,7 +230,7 @@ The ordinal decision selected on Validation is argmax; both methods retain the s
 
 ### 8.2 Recorded execution and regeneration
 
-All five notebooks have saved execution outputs. The [run guide](README.md#4-running-and-reviewing-the-study) lists the stage order and checkpoint dependencies. Each stage replaces its own CSV and PNG files on rerun. The stage ZIPs contain derived evidence. Data and fitted weights reside in the configurable Colab cache and must be available to regenerate dependent stages.
+All five notebooks have saved execution outputs. The [run guide](README.md#4-running-and-reviewing-the-study) lists the stage order and checkpoint dependencies. Each stage replaces its own CSV and PNG files on rerun. The stage ZIPs contain derived evidence. Data and fitted weights reside in the configurable local or Colab cache and must be available to regenerate dependent stages.
 
 Classical descriptors use ordered CPU blocks and a cache keyed to image content, descriptor implementation and dependency versions. Each classical fitting cell records its device. CPU parallelism is limited to four available workers and XGBoost selects CUDA when supported. CPU and GPU fits may differ numerically.
 
