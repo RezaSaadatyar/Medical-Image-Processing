@@ -98,17 +98,25 @@ def export_outputs(folder, stage):
 
     if any("\\" in path.name for path in selected):
         raise ValueError("Stage output filenames must not contain backslashes.")
-    if run is None:
-        print(f"Notebook {stage:02d}")
-        print(f"Files saved: {len(selected)}")
-        print(f"Output directory: {folder}")
-        return
 
-    destination = COLAB_DIR / stage_archive_name(run.project, stage)
-    _write_archive(selected, destination)
+    if run is None:
+        action = "saved"
+        location = f"Output directory: {folder}"
+    else:
+        destination = COLAB_DIR / stage_archive_name(run.project, stage)
+        _write_archive(selected, destination)
+        action = "packaged"
+        location = f"Output archive: {destination}"
+
+    print("-" * 72)
     print(f"Notebook {stage:02d}")
-    print(f"Files packaged: {len(selected)}")
-    print(f"Output archive: {destination}")
+    print(f"Files {action}: {len(selected)}")
+    for path in selected:
+        print(f"  + {path.name}")
+    print(location)
+
+    if run is None:
+        return
 
     # Never remove another stage's original files, nested assets or the checkout.
     for path in run.inputs.union(selected):

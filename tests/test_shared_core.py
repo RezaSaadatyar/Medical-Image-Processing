@@ -57,6 +57,28 @@ def runtime(tmp_path, monkeypatch):
     return root, content
 
 
+@pytest.mark.parametrize("colab", [False, True])
+def test_export_lists_stage_files_in_order(runtime, monkeypatch, capsys, colab):
+    root, content = runtime
+    if colab:
+        monkeypatch.setitem(sys.modules, "google.colab", object())
+    folder = output_export.prepare_output_dir(root / "study")
+    for name in ("06_scores.csv", "05_previous.csv", "06_example.png"):
+        (folder / name).touch()
+    (folder / "06_nested").mkdir()
+
+    output_export.export_outputs(folder, 6)
+    archive = content / "study_Notebook_06_Outputs.zip"
+    assert capsys.readouterr().out.splitlines() == [
+        "-" * 72,
+        "Notebook 06",
+        "Files packaged: 2" if colab else "Files saved: 2",
+        "  + 06_example.png",
+        "  + 06_scores.csv",
+        f"Output archive: {archive}" if colab else f"Output directory: {folder}",
+    ]
+
+
 @pytest.mark.parametrize("study", ["study", "medical_image_segmentation/pytorch"])
 def test_local_outputs_are_plain_files(runtime, study, capsys):
     root, content = runtime
