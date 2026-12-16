@@ -3,14 +3,15 @@
 
 from pathlib import Path
 import os
+import sys
 
 import numpy as np
 
 # ============================= 01. Runtime Cache =============================
 def runtime_cache():
-    """Use the same PathMNIST cache convention as the classification study."""
-    base = Path(os.environ.get("MEDICAL_IMAGE_CACHE",
-                               "/content/medical_image_cache"))
+    """Respect MEDICAL_IMAGE_CACHE and use a writable per-user path locally."""
+    default = Path("/content") if "google.colab" in sys.modules else Path.home() / ".cache"
+    base = Path(os.environ.get("MEDICAL_IMAGE_CACHE", default / "medical_image_cache"))
     base.mkdir(parents=True, exist_ok=True)
     return base
 
