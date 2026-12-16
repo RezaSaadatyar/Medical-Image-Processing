@@ -45,11 +45,15 @@ def classical_workers():
 
 
 def cache_paths():
-    """Keep datasets and checkpoints outside the checkout by default."""
-    default = Path("/content") if "google.colab" in sys.modules else Path.home() / ".cache"
+    """Keep data in the cache and local checkpoints beside the project output."""
+    is_colab = "google.colab" in sys.modules
+    default = Path("/content") if is_colab else Path.home() / ".cache"
     base = Path(os.environ.get("MEDICAL_IMAGE_CACHE", default / "medical_image_cache"))
     raw = base / "pathmnist"
-    checkpoints = base / "classification_v9_checkpoints"
+    checkpoints = (
+        base / "classification_v9_checkpoints"
+        if is_colab else Path(__file__).resolve().parents[2] / "checkpoints"
+    )
     for path in (raw, checkpoints):
         path.mkdir(parents=True, exist_ok=True)
     return raw, checkpoints
