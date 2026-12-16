@@ -3,37 +3,80 @@
 
 from pathlib import Path
 import subprocess
+import sys
+from unittest.mock import Mock
 from zipfile import ZipFile
 
 import pytest
 
-from python_modules.core import output_download, stage_outputs, repository_sync
+from python_modules.core import output_export, repository_sync, stage_outputs
+from python_modules.core.environment_setup import setup_environment
 
 
-def test_stage_zip_round_trip(tmp_path, monkeypatch):
-    """Export flat stage files without including nested or unrelated assets."""
+@pytest.mark.parametrize("colab, requested, expected", [
+    (False, None, "off"),
+    (True, None, "update"),
+    (False, "check", "check"),
+    (True, "off", "off"),
+])
+def test_environment_sync_mode(tmp_path, monkeypatch, colab, requested, expected):
+    """Respect explicit settings and choose a safe default for each runtime."""
+    study = "medical_image_segmentation/pytorch"
+    core = tmp_path / "python_modules" / "core"
+    core.mkdir(parents=True)
+    (core / "__init__.py").touch()
+    (tmp_path / "requirements.txt").touch()
+    source = tmp_path / study / "code" / "src"
+    source.mkdir(parents=True)
+    monkeypatch.chdir(source)
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+    if colab:
+        monkeypatch.setitem(sys.modules, "google.colab", object())
+    else:
+        monkeypatch.delitem(sys.modules, "google.colab", raising=False)
+    configure = Mock()
+    monkeypatch.setattr(repository_sync, "_configure_notebook_sync", configure)
+
+    assert setup_environment(study, sync_mode=requested) == tmp_path
+    assert str(source) in sys.path
+    configure.assert_called_once_with(tmp_path, study, sync_mode=expected, module_refresh="auto")
+
+
+@pytest.mark.parametrize("study", ["study", "medical_image_segmentation/pytorch"])
+@pytest.mark.parametrize("colab", [False, True])
+def test_stage_zip_round_trip(tmp_path, monkeypatch, capsys, study, colab):
+    """Export and restore flat stage files using the runtime's default path."""
     root = tmp_path / "repository"
-    folder = root / "study" / "output"
+    folder = root / study / "output"
     folder.mkdir(parents=True)
-    monkeypatch.setattr(output_download, "REPO_ROOT", root)
-    monkeypatch.setattr(
-        output_download, "Path",
-        lambda value: tmp_path if str(value) == "/content" else Path(value),
-    )
+    content = tmp_path / "content"
+    content.mkdir()
+    if colab:
+        monkeypatch.setitem(sys.modules, "google.colab", object())
+    else:
+        monkeypatch.delitem(sys.modules, "google.colab", raising=False)
+    monkeypatch.setattr(output_export, "REPO_ROOT", root)
+
+    def runtime_path(value):
+        return content if str(value) == "/content" else Path(value)
+
+    monkeypatch.setattr(output_export, "Path", runtime_path)
+    monkeypatch.setattr(stage_outputs, "Path", runtime_path)
     (folder / "01_data.csv").write_text("x,1\n", encoding="utf-8")
     (folder / "02_other.csv").write_text("other", encoding="utf-8")
     nested = folder / "nested"
     nested.mkdir()
     (nested / "01_cache.csv").write_text("cache", encoding="utf-8")
 
-    output_download.download_outputs_from_colab(folder, 1)
-    archive = tmp_path / "study_Notebook_01_Outputs.zip"
+    output_export.export_outputs(folder, 1)
+    archive = (content if colab else tmp_path) / f"{study.replace('/', '_')}_Notebook_01_Outputs.zip"
+    assert f"Output archive: {archive}" in capsys.readouterr().out
     with ZipFile(archive) as zipped:
         assert zipped.namelist() == ["01_data.csv"]
 
     (folder / "01_data.csv").unlink()
     restored = stage_outputs.ensure_stage_inputs(
-        folder, 1, ("01_data.csv",), upload_dir=tmp_path,
+        folder, 1, ("01_data.csv",),
     )
     assert restored[0].read_text(encoding="utf-8") == "x,1\n"
     assert (nested / "01_cache.csv").read_text(encoding="utf-8") == "cache"
@@ -46,10 +89,10 @@ def test_stage_zip_rejects_backslash_filename(tmp_path, monkeypatch):
     root = tmp_path / "repository"
     folder = root / "study" / "output"
     folder.mkdir(parents=True)
-    monkeypatch.setattr(output_download, "REPO_ROOT", root)
+    monkeypatch.setattr(output_export, "REPO_ROOT", root)
     (folder / "01_bad\\name.csv").write_text("data", encoding="utf-8")
     with pytest.raises(ValueError, match="backslashes"):
-        output_download.download_outputs_from_colab(folder, 1)
+        output_export.export_outputs(folder, 1)
 
 
 def _git(path, *args):

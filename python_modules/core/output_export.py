@@ -1,22 +1,19 @@
 # ==================== Presented by: Reza Saadatyar (2026) ====================
-"""Package notebook-specific Colab output files for manual download.
+"""Export stage-specific notebook outputs locally or in Google Colab."""
 
-This module never calls GitHub, modifies source outputs, or assumes that
-browser-based download methods work in VS Code's Colab connection.
-"""
-
+import re
+import sys
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
-import re
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-# ============================== Output Download ==============================
+# =============================== Output Export ===============================
 # ======================= 01. Notebook Output Packaging =======================
-def download_outputs_from_colab(folder, stage):
-    """Build a ZIP containing output files belonging to one notebook stage.
+def export_outputs(folder, stage):
+    """Export notebook outputs to a ZIP archive.
 
     Args:
         folder (str | Path): Project-level output/ directory within the
@@ -24,8 +21,7 @@ def download_outputs_from_colab(folder, stage):
         stage (str | int): Notebook number, e.g. "01" or 20.
 
     Returns:
-        None. The ZIP path is printed for manual download via Colab
-        Contents in VS Code (or the file browser in web Colab).
+        None. Print the archive path after export.
 
     Note:
         This selects flat files starting with "<stage>_", matching the ZIP
@@ -75,11 +71,10 @@ def download_outputs_from_colab(folder, stage):
     if any("\\" in path.name for path in selected):
         raise ValueError("Stage output filenames must not contain backslashes.")
 
-    # Keep the downloadable ZIP outside the repository, never in Git.
-    download_dir = Path("/content") if Path("/content").is_dir() else root.parent
-    archive_path = (
-        download_dir / f"{('_'.join(output_dir.parent.relative_to(root).parts))}_Notebook_{stage_id}_Outputs.zip"
-    )
+    # Keep the ZIP outside the repository, never in Git.
+    export_dir = Path("/content") if "google.colab" in sys.modules else root.parent
+    project = "_".join(output_dir.parent.relative_to(root).parts)
+    archive_path = export_dir / f"{project}_Notebook_{stage_id}_Outputs.zip"
     with ZipFile(
         archive_path, mode="w", compression=ZIP_DEFLATED, allowZip64=True
     ) as archive:
@@ -91,5 +86,5 @@ def download_outputs_from_colab(folder, stage):
     print(f"Files packaged: {len(selected)}")
     for path in selected:
         print("  +", path.relative_to(output_dir).as_posix())
-    print(f"Download ZIP from Colab Contents: {archive_path}")
+    print(f"Output archive: {archive_path}")
 

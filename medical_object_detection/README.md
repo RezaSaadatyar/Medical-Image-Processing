@@ -58,7 +58,7 @@ The 2D cache defaults to `/content/medical_image_cache/kvasir_seg_detection_refa
 
 After resetting Colab, restore the matching runtime cache, including the DETR configuration directory. Upload current ZIPs to `/content` before running consumers. Notebooks 02 and 03 can restore the Notebook 01 manifest. Notebook 05 can restore the required Notebook 01–03 prediction files, checkpoint metadata and YOLO history. The ZIPs contain flat, stage-prefixed outputs. Fitted weights and prepared data are recovered from the runtime cache. Use files from the same run.
 
-For the final benchmark, record the checked-out Git revision and software versions. To hold the revision fixed across notebook cells, use `setup_colab` with `sync_mode="off"` for that run.
+For the final benchmark, record the checked-out Git revision and software versions. To hold the revision fixed across notebook cells, use `setup_environment` with `sync_mode="off"` for that run.
 
 Notebook 04 uses synthetic data by default. Optional local external cases require `MIP04_EXTERNAL_VOLUME_MANIFEST`, a JSON list with the fields documented in its notebook and validated by the reader. No access restriction may be bypassed. Review source terms and avoid exporting identifiable information. For numerical regression checks, run `python -m unittest discover -s medical_object_detection/tests` from the repository root after installing the compatible requirements. These checks are not full notebook execution.
 

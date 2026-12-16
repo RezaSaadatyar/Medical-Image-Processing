@@ -1,5 +1,5 @@
-# Use Colab's compatible PyTorch/CUDA; install only missing dependencies.
--r ../requirements.txt
+# Keep a compatible PyTorch/CUDA installation; install only missing dependencies.
+-r ../../requirements.txt
 scikit-image>=0.23
 nibabel>=5.2
 monai>=1.4,<1.6

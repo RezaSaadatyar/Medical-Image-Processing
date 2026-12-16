@@ -1,18 +1,18 @@
 # ==================== Presented by: Reza Saadatyar (2026) ====================
-"""Set up repository imports for notebooks running in Google Colab."""
+"""Set up repository imports for local and Google Colab environments."""
 
 import sys
 from pathlib import Path
 
 
-# ======================== 01. Colab Environment Setup ========================
-def setup_colab(
-    study=None, *, root=None, sync_mode="update", module_refresh="auto",
+# =========================== 01. Environment Setup ===========================
+def setup_environment(
+    study=None, *, root=None, sync_mode=None, module_refresh="auto",
     data_mode="reuse", expected_data_sha256=None,
 ):
-    """Set up imports, safe Git updates and automatic cell-boundary refresh.
+    """Configure repository imports and environment settings.
 
-    Call after cloning the repository and changing into its root directory.
+    Git sync defaults to 'update' in Colab and 'off' locally.
 
     Args:
         study (str | None): Optional repository-relative subproject directory.
@@ -32,6 +32,8 @@ def setup_colab(
     Returns:
         pathlib.Path: Absolute repository root path.
     """
+    if sync_mode is None:
+        sync_mode = "update" if "google.colab" in sys.modules else "off"
     if sync_mode not in {"update", "check", "off"}:
         raise ValueError("sync_mode must be 'update', 'check' or 'off'.")
     if module_refresh not in {"auto", "off"}:
