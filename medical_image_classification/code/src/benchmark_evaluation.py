@@ -23,8 +23,8 @@ def score_frozen_classifier(name, corruption=None, *, test_source, test_y, prior
         fit_id, cnn_dependency = checkpoint_identity(name, checkpoint_dir / f"{name}.pt")
         require_matching_fit(val_tables[name], fit_id, name)
         if name in ("vit_cnn_moments", "vit_cnn"):
-            cnn_fit_id, _ = checkpoint_identity("small_cnn", checkpoint_dir / "small_cnn.pt")
-            require_matching_fit(val_tables["small_cnn"], cnn_fit_id, "small_cnn")
+            cnn_fit_id, _ = checkpoint_identity("cnn", checkpoint_dir / "cnn.pt")
+            require_matching_fit(val_tables["cnn"], cnn_fit_id, "cnn")
             if cnn_dependency != cnn_fit_id:
                 raise ValueError(f"{name}: hybrid head uses a different CNN fit; rerun Notebook 04.")
     if name == "class_prior":
@@ -61,7 +61,7 @@ def score_frozen_classifier(name, corruption=None, *, test_source, test_y, prior
         del encoder
         if name in ("vit_cnn_moments", "vit_cnn"):
             features = hybrid_features(test_source, test_y, features, device,
-                                       checkpoint_dir / "small_cnn.pt", corruption,
+                                       checkpoint_dir / "cnn.pt", corruption,
                                        cnn_fit_id=cnn_dependency)
             if name == "vit_cnn":
                 features = TensorDataset(features.tensors[0][:, :-13],
@@ -133,7 +133,7 @@ def load_test_candidates(checkpoint_dir, manifest_path, test_y, val_tables, prio
             else:
                 fit_id, cnn_dependency = checkpoint_identity(name, Path(checkpoint_dir) / f"{name}.pt")
                 if name in ("vit_cnn_moments", "vit_cnn"):
-                    cnn_id, _ = checkpoint_identity("small_cnn", Path(checkpoint_dir) / "small_cnn.pt")
+                    cnn_id, _ = checkpoint_identity("cnn", Path(checkpoint_dir) / "cnn.pt")
                     if cnn_dependency != cnn_id:
                         raise ValueError("Hybrid Test predictions require the original fitted CNN.")
             require_matching_fit(val_tables[name], fit_id, name)

@@ -20,7 +20,8 @@ from python_modules.metrics.classification import classification_metrics
 
 
 # ======================== 01. Prepare and Identify a Run ======================
-MODEL_LABELS = {"small_cnn": "CNN", "small_cnn_weighted": "Weighted CNN"}
+LEGACY_CNN_PREFIXES = ("02_small_cnn",)
+MODEL_LABELS = {"cnn": "CNN", "cnn_weighted": "Weighted CNN"}
 STAGE_LABELS = {
     2: MODEL_LABELS,
     3: {"resnet18": "ResNet-18 fine-tuned", "resnet18_frozen": "ResNet-18 frozen",
@@ -134,7 +135,7 @@ class ClassificationRun:
             if not feature_signature:
                 raise ValueError("Frozen head requires its feature provenance.")
         expected_weight = (class_weights(train_loader.dataset.labels).tolist()
-                           if self.name == "small_cnn_weighted" else None)
+                           if self.name == "cnn_weighted" else None)
         reference_optimizer = torch.optim.AdamW(model.parameters(), lr=SETTINGS[self.name]["lr"],
                                                 weight_decay=WEIGHT_DECAY)
         canonical_callbacks = (self.selector is not None
@@ -233,12 +234,12 @@ class ClassificationRun:
 
 
 # ====================== 02. Compare Current Saved Results =====================
-def compare_classifier_runs(output_dir, checkpoint_dir, manifest_path, val_labels, *, show=True, stage=2):
+def compare_classifier_runs(output_dir, checkpoint_dir, manifest_path, val_labels, *, show=True, stage=2, return_destination=False):
     """Compare the two current runs, using their local storage records.
 
     Default-compatible pairs update the canonical stage files. If either run
     is exploratory, save the comparison separately and return False so the
-    canonical ZIP is not exported. Never substitute historical combined CSVs.
+    canonical ZIP is not exported. Use return_destination to export either completed comparison separately.
     """
     output_dir, checkpoint_dir = Path(output_dir), Path(checkpoint_dir)
     results, all_canonical = {}, True
@@ -280,7 +281,7 @@ def compare_classifier_runs(output_dir, checkpoint_dir, manifest_path, val_label
         if stage == 4:
             if name in ("vit_cnn", "vit_cnn_moments"):
                 from training import checkpoint_identity
-                cnn_id, _ = checkpoint_identity("small_cnn", checkpoint_dir / "small_cnn.pt")
+                cnn_id, _ = checkpoint_identity("cnn", checkpoint_dir / "cnn.pt")
                 if saved.get("cnn_fit_id") != cnn_id:
                     raise ValueError(f"{title}: CNN dependency changed; refit this head.")
             resource = pd.read_csv(output_dir / location / f"04_{name}_resources.csv")
@@ -298,6 +299,8 @@ def compare_classifier_runs(output_dir, checkpoint_dir, manifest_path, val_label
         if show:
             from IPython.display import display
             display(report)
+    if return_destination:
+        return destination if complete else None
     return complete and all_canonical
 
 

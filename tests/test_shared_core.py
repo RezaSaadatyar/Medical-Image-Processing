@@ -256,3 +256,25 @@ def test_import_preserves_existing_weights(runtime):
         stage_outputs.ensure_stage_inputs(folder, 1, ("01_report.csv",), upload_dir=content)
     assert weights.read_bytes() == b"existing"
     assert not (folder / "01_report.csv").exists()
+
+
+@pytest.mark.parametrize("colab", [False, True])
+def test_exploratory_export_is_separate(runtime, monkeypatch, capsys, colab):
+    root, content = runtime
+    if colab:
+        monkeypatch.setitem(sys.modules, "google.colab", object())
+    folder = output_export.prepare_output_dir(root / "study")
+    (folder / "02_reference.csv").write_text("reference")
+    custom = folder / "exploratory_nb02"
+    custom.mkdir()
+    (custom / "02_software.csv").write_text("current")
+    (custom / "02_legacy.csv").write_text("old")
+    output_export.export_outputs(folder, 2, exploratory=True, exclude_prefixes=("02_legacy",))
+    report = capsys.readouterr().out
+    assert "  + 02_software.csv" in report and "02_reference.csv" not in report
+    assert (folder / "02_reference.csv").read_text() == "reference"
+    if colab:
+        with ZipFile(content / "study_Notebook_02_Outputs_Exploratory.zip") as archive:
+            assert archive.namelist() == ["02_software.csv"]
+    else:
+        assert str(custom) in report and not list(content.iterdir())

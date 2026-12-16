@@ -12,7 +12,7 @@ SEED = 17
 SOURCE_SIZE = 64
 N_CLASSES = 9
 CLASSICAL_ORDER = ("class_prior", "hog_colour_logistic", "extended_logistic", "linear_svm", "random_forest", "xgboost")
-CNN_ORDER = ("small_cnn", "small_cnn_weighted")
+CNN_ORDER = ("cnn", "cnn_weighted")
 TRANSFER_ORDER = ("resnet18", "resnet18_frozen", "densenet121", "efficientnet_b0")
 ENCODER_ORDER = ("vit_b16", "dinov2_small", "vit_cnn_moments", "vit_b16_lowlabels", "vit_cnn")
 MODEL_ORDER = CLASSICAL_ORDER + CNN_ORDER + TRANSFER_ORDER + ENCODER_ORDER
@@ -22,8 +22,8 @@ SPLIT_POLICY = "exact_groups_preserve_rows_test_priority"
 CLASSICAL_SETTINGS = {"split_policy": SPLIT_POLICY, "alpha": 0.0001, "max_iter": 40, "tol": 1e-4,
                       "hog_orientations": 9, "colour_bins": 16}
 SETTINGS = {
-    "small_cnn": {"epochs": 8, "lr": 0.001, "batch": 128, "size": 64},
-    "small_cnn_weighted": {"epochs": 8, "lr": 0.001, "batch": 128, "size": 64},
+    "cnn": {"epochs": 8, "lr": 0.001, "batch": 128, "size": 64},
+    "cnn_weighted": {"epochs": 8, "lr": 0.001, "batch": 128, "size": 64},
     "resnet18_frozen": {"epochs": 6, "lr": 0.0001, "batch": 64, "size": 64},
     "densenet121": {"epochs": 6, "lr": 0.0001, "batch": 64, "size": 64},
     "efficientnet_b0": {"epochs": 6, "lr": 0.0001, "batch": 64, "size": 64},
@@ -63,5 +63,5 @@ def recipe(name):
             "weight_decay": WEIGHT_DECAY, "split_policy": SPLIT_POLICY, **SETTINGS.get(name, {}),
             **({"encoder_revision": DINO_REVISION} if name == "dinov2_small" else {}),
             **({"label_fraction": LOW_LABEL_FRACTION} if name == "vit_b16_lowlabels" else {}),
-            **({"cnn": "small_cnn", "descriptor": "hu7_glcm6_l2"} if name == "vit_cnn_moments" else {}),
-            **({"cnn": "small_cnn", "descriptor": "vit_cnn_l2"} if name == "vit_cnn" else {})}
+            **({"cnn": "cnn", "descriptor": "hu7_glcm6_l2"} if name == "vit_cnn_moments" else {}),
+            **({"cnn": "cnn", "descriptor": "vit_cnn_l2"} if name == "vit_cnn" else {})}

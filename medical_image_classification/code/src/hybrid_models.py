@@ -16,7 +16,7 @@ from data_loader import make_loader
 def hybrid_features(source, labels, vit, device, checkpoint, corruption=None,
                     *, cnn_fit_id=None):
     """Concatenate L2-normalised ViT, compact CNN and Hu/GLCM blocks."""
-    cnn = restore_model("small_cnn", make_classifier("small_cnn", False),
+    cnn = restore_model("cnn", make_classifier("cnn", False),
                         checkpoint, device, expected_fit_id=cnn_fit_id)
     backbone = cnn[:-2]  # Remove Dropout and classifier, retain Flatten.
     local = extract_features(backbone,

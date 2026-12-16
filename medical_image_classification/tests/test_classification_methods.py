@@ -178,17 +178,17 @@ class ClassificationTests(unittest.TestCase):
         import pandas as pd
 
         labels = np.arange(N_CLASSES)
-        table = prediction_table("small_cnn", "test", labels, labels,
+        table = prediction_table("cnn", "test", labels, labels,
                                  np.eye(N_CLASSES), fit_id="synthetic-fit")
         with TemporaryDirectory() as directory:
             root = Path(directory)
             manifest = root / "manifest.csv"
             manifest.write_text("synthetic cohort", encoding="utf-8")
             save_test_candidate(table, root, manifest)
-            saved = pd.read_csv(test_candidate_path(root, "small_cnn"))
+            saved = pd.read_csv(test_candidate_path(root, "cnn"))
             self.assertTrue(saved.cohort_signature.eq(
                 sha256(manifest.read_bytes()).hexdigest()).all())
-            require_matching_fit(saved, "synthetic-fit", "small_cnn")
+            require_matching_fit(saved, "synthetic-fit", "cnn")
             np.testing.assert_array_equal(saved.label, labels)
 
     def test_convolutional_output_shapes(self):
