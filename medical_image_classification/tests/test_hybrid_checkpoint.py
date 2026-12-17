@@ -69,3 +69,28 @@ class HybridCheckpointTests(unittest.TestCase):
                                   (self.base, "other")):
             with self.assertRaises(ValueError):
                 validate_fit(self.saved, reference, cohort)
+
+    def test_transfer_checkpoints_with_empty_feature_fields(self):
+        from config import TRANSFER_ORDER
+        for name in TRANSFER_ORDER:
+            with self.subTest(name=name):
+                cfg = deepcopy(self.saved["effective_configuration"])
+                cfg.update(model=name, feature_signature=None, cnn_fit_id=None,
+                           architecture=dict(pretrained=True, dropout=None,
+                                             freeze_backbone=name == "resnet18_frozen"))
+                saved = dict(recipe=dict(model=name, exploratory_configuration=deepcopy(cfg)),
+                             effective_configuration=cfg, model_configuration=cfg["architecture"],
+                             cnn_fit_id=None)
+                validate_fit(saved, dict(model=name), "manifest")
+
+    def test_encoder_requires_feature_signature(self):
+        from config import ENCODER_ORDER
+        for name in ENCODER_ORDER:
+            with self.subTest(name=name):
+                cfg = deepcopy(self.saved["effective_configuration"])
+                cfg["model"] = name
+                cfg["settings"]["size"] = cfg["preprocessing"]["image_size"] = 224
+                saved = dict(recipe=dict(model=name), effective_configuration=cfg,
+                             model_configuration=cfg["architecture"])
+                with self.assertRaisesRegex(ValueError, "frozen features"):
+                    validate_fit(saved, dict(model=name), "manifest")

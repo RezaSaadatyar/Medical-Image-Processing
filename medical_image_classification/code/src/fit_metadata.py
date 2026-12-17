@@ -1,6 +1,9 @@
 """Validate a saved classification fit independently of current training defaults."""
 
 
+from config import ENCODER_ORDER
+
+
 def validate_fit(saved, reference, dataset_signature=None):
     name = reference["model"]
     cfg = saved.get("effective_configuration")
@@ -29,6 +32,9 @@ def validate_fit(saved, reference, dataset_signature=None):
             or prep.get("image_size") != size or prep.get("normalization") != "ImageNet"
             or prep.get("validation_augmentation") is not False):
         raise ValueError(f"{name}: incompatible evaluation preprocessing.")
-    if "feature_signature" in cfg and (size != 224 or not cfg["feature_signature"]
-                                       or cfg.get("cnn_fit_id") != saved.get("cnn_fit_id")):
+    # Notebook 03 also stored feature_signature=None in earlier checkpoints.
+    if name in ENCODER_ORDER and (
+        size != 224 or not cfg.get("feature_signature")
+        or cfg.get("cnn_fit_id") != saved.get("cnn_fit_id")
+    ):
         raise ValueError(f"{name}: incompatible frozen features or CNN dependency.")

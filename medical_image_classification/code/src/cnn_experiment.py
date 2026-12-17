@@ -165,7 +165,7 @@ class ClassificationRun:
             metrics=list(trainer.metrics), callbacks=[(type(c).__qualname__, c.configuration())
                                                        for c in trainer.callbacks],
         )
-        if stage != 2:
+        if stage == 4:
             self.configuration.update(feature_signature=feature_signature, cnn_fit_id=cnn_fit_id)
         if save_resume:
             trainer.resume_checkpoint = self.checkpoint.with_name(self.checkpoint.stem + ".latest.pt")
