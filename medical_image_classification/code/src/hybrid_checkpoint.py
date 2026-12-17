@@ -6,11 +6,8 @@ def validate_hybrid_checkpoint(saved, base_recipe, dataset_signature, num_classe
     cfg = saved.get("effective_configuration")
     if not isinstance(cfg, dict) or cfg.get("model") != "cnn":
         raise ValueError("Expected the unweighted Notebook 02 CNN with its training metadata.")
-    expected = dict(base_recipe)
-    if "exploratory_configuration" in saved.get("recipe", {}):
-        expected["exploratory_configuration"] = cfg
-    if saved.get("recipe") != expected:
-        raise ValueError("CNN recipe or recorded settings differ from the fitted run.")
+    from fit_metadata import validate_fit
+    validate_fit(saved, base_recipe, dataset_signature)
     if not dataset_signature or cfg.get("dataset") != dataset_signature:
         raise ValueError("CNN and Notebook 04 use different dataset manifests.")
     prep = cfg.get("preprocessing", {})

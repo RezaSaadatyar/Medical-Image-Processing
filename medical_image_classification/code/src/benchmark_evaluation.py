@@ -1,5 +1,8 @@
 """Restore and evaluate frozen PathMNIST models on the held-out cohort."""
 
+from hashlib import sha256
+from pathlib import Path
+
 import numpy as np
 import torch
 from torch.utils.data import TensorDataset
@@ -11,19 +14,26 @@ from evaluation import prediction_table, reconcile, require_matching_fit
 from extended_models import extended_descriptors, restore_extended
 from hybrid_models import hybrid_features
 from image_models import linear_head, make_classifier, make_encoder
-from training import checkpoint_identity, extract_features, feature_loader, predict, restore_model
+from training import (_read_checkpoint, checkpoint_identity, extract_features, feature_loader,
+                      predict, read_hybrid_checkpoint)
 
 
 def score_frozen_classifier(name, corruption=None, *, test_source, test_y, prior,
-                            checkpoint_dir, raw_dir, device, val_tables):
+                            checkpoint_dir, raw_dir, device, val_tables, manifest_path=None):
     """Score one fixed model on the held-out cohort or a specified perturbation."""
     ids, labels = np.arange(len(test_y)), test_y
     fit_id, cnn_dependency = None, None
     if name != "class_prior" and name not in CLASSICAL_ORDER:
-        fit_id, cnn_dependency = checkpoint_identity(name, checkpoint_dir / f"{name}.pt")
+        cohort = sha256(Path(manifest_path).read_bytes()).hexdigest() if manifest_path else None
+        saved = _read_checkpoint(name, checkpoint_dir / f"{name}.pt", dataset_signature=cohort)
+        fit_id, cnn_dependency = saved["fit_id"], saved.get("cnn_fit_id")
+        cfg = saved.get("effective_configuration", {})
+        settings = cfg.get("settings", SETTINGS[name])
+        arch = saved.get("model_configuration") or {}
         require_matching_fit(val_tables[name], fit_id, name)
         if name in ("vit_cnn_moments", "vit_cnn"):
-            cnn_fit_id, _ = checkpoint_identity("cnn", checkpoint_dir / "cnn.pt")
+            cnn_state = read_hybrid_checkpoint(checkpoint_dir / "cnn.pt", cohort or cfg.get("dataset"))
+            cnn_fit_id = cnn_state["fit_id"]
             require_matching_fit(val_tables["cnn"], cnn_fit_id, "cnn")
             if cnn_dependency != cnn_fit_id:
                 raise ValueError(f"{name}: hybrid head uses a different CNN fit; rerun Notebook 04.")
@@ -46,12 +56,12 @@ def score_frozen_classifier(name, corruption=None, *, test_source, test_y, prior
         logits = classical_logits(model, x)
         del model, x
     elif name in CNN_ORDER + TRANSFER_ORDER:
-        cfg = SETTINGS[name]
-        model = restore_model(name, make_classifier(name, pretrained=False),
-                              checkpoint_dir / f"{name}.pt", device,
-                              expected_fit_id=fit_id)
+        options = arch if name in CNN_ORDER else {"dropout": arch.get("dropout")}
+        model = make_classifier(name, pretrained=False, **options)
+        model.load_state_dict(saved["state_dict"], strict=True)
+        model.to(device).eval()
         ids, labels, logits = predict(model, make_loader(test_source, test_y,
-            cfg["size"], cfg["batch"], corruption=corruption), device)
+            settings["size"], settings["batch"], corruption=corruption), device)
         del model
     else:
         encoder_name = "dinov2_small" if name == "dinov2_small" else "vit_b16"
@@ -62,15 +72,17 @@ def score_frozen_classifier(name, corruption=None, *, test_source, test_y, prior
         if name in ("vit_cnn_moments", "vit_cnn"):
             features = hybrid_features(test_source, test_y, features, device,
                                        checkpoint_dir / "cnn.pt", corruption,
-                                       cnn_fit_id=cnn_dependency)
+                                       cnn_fit_id=cnn_dependency, cnn_state=cnn_state)
             if name == "vit_cnn":
                 features = TensorDataset(features.tensors[0][:, :-13],
                                          *features.tensors[1:])
-        model = restore_model(name, linear_head(features.tensors[0].shape[1]),
-                              checkpoint_dir / f"{name}.pt", device,
-                              expected_fit_id=fit_id,
-                              expected_cnn_fit_id=cnn_dependency)
-        ids, labels, logits = predict(model, feature_loader(features, 256), device)
+        width = features.tensors[0].shape[1]
+        if arch.get("width", width) != width:
+            raise ValueError(f"{name}: feature width differs from the trained head.")
+        model = linear_head(width, dropout=arch.get("dropout", 0.0))
+        model.load_state_dict(saved["state_dict"], strict=True)
+        model.to(device).eval()
+        ids, labels, logits = predict(model, feature_loader(features, settings["batch"]), device)
         del model, features
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
@@ -131,9 +143,9 @@ def load_test_candidates(checkpoint_dir, manifest_path, test_y, val_tables, prio
                 fit_id = model.fit_id
                 del model
             else:
-                fit_id, cnn_dependency = checkpoint_identity(name, Path(checkpoint_dir) / f"{name}.pt")
+                fit_id, cnn_dependency = checkpoint_identity(name, Path(checkpoint_dir) / f"{name}.pt", dataset_signature=cohort)
                 if name in ("vit_cnn_moments", "vit_cnn"):
-                    cnn_id, _ = checkpoint_identity("cnn", Path(checkpoint_dir) / "cnn.pt")
+                    cnn_id, _ = checkpoint_identity("cnn", Path(checkpoint_dir) / "cnn.pt", dataset_signature=cohort)
                     if cnn_dependency != cnn_id:
                         raise ValueError("Hybrid Test predictions require the original fitted CNN.")
             require_matching_fit(val_tables[name], fit_id, name)

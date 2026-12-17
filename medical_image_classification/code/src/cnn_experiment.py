@@ -247,14 +247,8 @@ def compare_classifier_runs(output_dir, checkpoint_dir, manifest_path, val_label
             print(f"Awaiting current {title} results.")
             return False
         saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
-        if "exploratory_configuration" in saved["recipe"]:
-            expected = dict(recipe(name), exploratory_configuration=saved["effective_configuration"])
-            if saved["recipe"] != expected:
-                raise ValueError(f"{title}: configuration differs from the fitted run.")
-        elif saved["recipe"] != recipe(name):
-            raise ValueError(f"{title}: checkpoint does not match the current run.")
-        if saved.get("effective_configuration", {}).get("dataset") != sha256(Path(manifest_path).read_bytes()).hexdigest():
-            raise ValueError(f"{title}: development cohort differs from the saved run.")
+        from fit_metadata import validate_fit
+        validate_fit(saved, recipe(name), sha256(Path(manifest_path).read_bytes()).hexdigest())
         table = reconcile(pd.read_csv(prediction_path), val_labels, "val")
         require_matching_fit(table, saved["fit_id"], name)
         history = pd.read_csv(history_path)

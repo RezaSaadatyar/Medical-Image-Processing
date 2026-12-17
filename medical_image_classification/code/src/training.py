@@ -295,12 +295,12 @@ def run_image_experiment(name, model_factory, training_data, validation_data, *,
     return history, predictions
 
 
-def _read_checkpoint(name, checkpoint):
+def _read_checkpoint(name, checkpoint, *, dataset_signature=None):
     if not checkpoint.is_file():
         raise FileNotFoundError(f"Missing trained weights: {checkpoint}")
     saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
-    if saved["recipe"] != recipe(name):
-        raise ValueError(f"{name}: checkpoint configuration differs from current recipe.")
+    from fit_metadata import validate_fit
+    validate_fit(saved, recipe(name), dataset_signature)
     if not isinstance(saved.get("fit_id"), str) or not saved["fit_id"]:
         raise ValueError(f"{name}: checkpoint lacks fit identity; rerun its producer.")
     return saved
@@ -315,9 +315,9 @@ def read_hybrid_checkpoint(checkpoint, dataset_signature):
     return saved
 
 
-def checkpoint_identity(name, checkpoint):
+def checkpoint_identity(name, checkpoint, *, dataset_signature=None):
     """Return the fitted model identity and any CNN dependency."""
-    saved = _read_checkpoint(name, checkpoint)
+    saved = _read_checkpoint(name, checkpoint, dataset_signature=dataset_signature)
     return saved["fit_id"], saved.get("cnn_fit_id")
 
 

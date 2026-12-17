@@ -6,6 +6,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code" / "src"))
+from fit_metadata import validate_fit
 from hybrid_checkpoint import validate_hybrid_checkpoint
 
 
@@ -14,7 +15,7 @@ class HybridCheckpointTests(unittest.TestCase):
         self.base = dict(model="cnn", epochs=8)
         arch = dict(input_channels=3, num_classes=9, dimensions=2, filters=(32, 64, 128),
                     dense_units=())
-        cfg = dict(model="cnn", dataset="manifest", architecture=arch, settings=dict(epochs=50),
+        cfg = dict(model="cnn", dataset="manifest", architecture=arch, settings=dict(epochs=50, size=64, batch=128),
                    preprocessing=dict(image_size=64, normalization="ImageNet",
                                       validation_augmentation=False))
         self.saved = dict(recipe=dict(self.base, exploratory_configuration=deepcopy(cfg)),
@@ -49,3 +50,22 @@ class HybridCheckpointTests(unittest.TestCase):
         self.saved["recipe"]["exploratory_configuration"] = self.saved["effective_configuration"]
         with self.assertRaises(ValueError):
             self.check()
+
+    def test_changed_training_defaults_do_not_block_evaluation(self):
+        for name in ("cnn", "cnn_weighted", "resnet18", "vit_b16", "vit_cnn_moments"):
+            with self.subTest(name=name):
+                saved = deepcopy(self.saved)
+                cfg = saved["effective_configuration"]
+                cfg["model"] = name
+                if name.startswith("vit"):
+                    cfg["feature_signature"] = "features"
+                    cfg["settings"]["size"] = cfg["preprocessing"]["image_size"] = 224
+                saved["recipe"] = dict(model=name, epochs=8, exploratory_configuration=cfg)
+                validate_fit(saved, dict(model=name, epochs=100, lr=0.01), "manifest")
+
+    def test_reject_wrong_model_protocol_or_manifest(self):
+        for reference, cohort in ((dict(model="cnn_weighted"), "manifest"),
+                                  (dict(model="cnn", split_policy="other"), "manifest"),
+                                  (self.base, "other")):
+            with self.assertRaises(ValueError):
+                validate_fit(self.saved, reference, cohort)
