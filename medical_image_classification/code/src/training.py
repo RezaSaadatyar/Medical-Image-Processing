@@ -106,7 +106,7 @@ def fit_model(name, model, train_loader, val_loader, device, checkpoint,
         raise ValueError("Set a stable loss_id for the custom objective before saving resumable state.")
     model.to(device)
     weights = None
-    if name == "small_cnn_weighted" and loss is None:
+    if name == "cnn_weighted" and loss is None:
         counts = np.bincount(train_loader.dataset.labels, minlength=N_CLASSES)
         if (counts == 0).any():
             raise ValueError("Class weighting requires all training classes.")
@@ -199,7 +199,7 @@ def fit_classifier(name, model, training_data, validation_data, *, device, outpu
     from python_modules.core.classification_reporting import classification_preview, fixed_sample_indices
 
     if isinstance(loss, str):
-        default_loss = "weighted_cross_entropy" if name == "small_cnn_weighted" else "cross_entropy"
+        default_loss = "weighted_cross_entropy" if name == "cnn_weighted" else "cross_entropy"
         if loss != default_loss:
             raise ValueError(f"{name} uses {default_loss}; supply a callable for a custom loss.")
         loss = None
@@ -295,20 +295,29 @@ def run_image_experiment(name, model_factory, training_data, validation_data, *,
     return history, predictions
 
 
-def _read_checkpoint(name, checkpoint):
+def _read_checkpoint(name, checkpoint, *, dataset_signature=None):
     if not checkpoint.is_file():
         raise FileNotFoundError(f"Missing trained weights: {checkpoint}")
     saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
-    if saved["recipe"] != recipe(name):
-        raise ValueError(f"{name}: checkpoint configuration differs from current recipe.")
+    from fit_metadata import validate_fit
+    validate_fit(saved, recipe(name), dataset_signature)
     if not isinstance(saved.get("fit_id"), str) or not saved["fit_id"]:
         raise ValueError(f"{name}: checkpoint lacks fit identity; rerun its producer.")
     return saved
 
 
-def checkpoint_identity(name, checkpoint):
+def read_hybrid_checkpoint(checkpoint, dataset_signature):
+    """Load the frozen CNN dependency without changing benchmark restoration."""
+    from hybrid_checkpoint import validate_hybrid_checkpoint
+
+    saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    validate_hybrid_checkpoint(saved, recipe("cnn"), dataset_signature, N_CLASSES)
+    return saved
+
+
+def checkpoint_identity(name, checkpoint, *, dataset_signature=None):
     """Return the fitted model identity and any CNN dependency."""
-    saved = _read_checkpoint(name, checkpoint)
+    saved = _read_checkpoint(name, checkpoint, dataset_signature=dataset_signature)
     return saved["fit_id"], saved.get("cnn_fit_id")
 
 
@@ -334,7 +343,7 @@ def restore_cnn_experiment(name, checkpoint, device="cpu", *, expected_fit_id=No
     or a change to the canonical held-out benchmark.
     """
     from python_modules.models.cnn import CNN
-    if name not in ("small_cnn", "small_cnn_weighted"):
+    if name not in ("cnn", "cnn_weighted"):
         raise ValueError("This loader restores Notebook 02 CNN candidates only.")
     saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
     cfg = saved.get("recipe", {})

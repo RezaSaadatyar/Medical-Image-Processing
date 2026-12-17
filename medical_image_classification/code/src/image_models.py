@@ -25,7 +25,7 @@ def make_efficientnet_b0(pretrained=True, **kwargs):
 
 
 def make_classifier(name, pretrained=True, **kwargs):
-    if name in ("small_cnn", "small_cnn_weighted"):
+    if name in ("cnn", "cnn_weighted"):
         return make_cnn(**kwargs)
     family = "resnet18" if name == "resnet18_frozen" else name
     return transfer_classifier(family, N_CLASSES, pretrained=pretrained,

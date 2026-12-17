@@ -52,8 +52,8 @@ For binary and multilabel proxies, each target has a separate Train-fitted logis
 | Linear SVM | Extended features; StandardScaler and SGDClassifier, squared-hinge loss, L2, alpha 0.0001, max_iter 1000, tol 0.001; three-fold Train-only sigmoid calibration, up to three parallel folds |
 | Random Forest | Extended features; 80 trees, depth 12, bounded CPU workers |
 | XGBoost | Extended features; 80 trees, depth 4, learning rate 0.1, histogram trees, multiclass soft probabilities, CUDA if supported otherwise CPU, bounded CPU workers |
-| Small CNN | Three convolution blocks; cross-entropy |
-| Weighted small CNN | Same architecture and budget; inverse-frequency Training loss weights |
+| CNN | Three convolution blocks; cross-entropy |
+| Weighted CNN | Same architecture and budget; inverse-frequency Training loss weights |
 | ResNet-18 fine-tuned | ImageNet V1 initialisation; all layers trainable |
 | ResNet-18 frozen | Same initialisation; only classifier trainable; frozen BatchNorm in evaluation mode |
 | DenseNet-121 | ImageNet weights, full fine-tuning |
@@ -230,7 +230,7 @@ The ordinal decision selected on Validation is argmax; both methods retain the s
 
 ### 8.2 Recorded execution and regeneration
 
-All five notebooks have saved execution outputs. The [run guide](README.md#4-running-and-reviewing-the-study) lists the stage order and checkpoint dependencies. Each stage replaces its own CSV and PNG files on rerun. The stage ZIPs contain derived evidence. Data and fitted weights reside in the configurable Colab cache and must be available to regenerate dependent stages.
+All five notebooks have saved execution outputs. The [run guide](README.md#4-running-and-reviewing-the-study) lists the stage order and checkpoint dependencies. Each stage replaces its own CSV and PNG files on rerun. The stage ZIPs contain derived evidence. Dependent stages need the cached data and matching fitted weights. Local runs use the project’s `checkpoints/` directory for weights. Colab uses the configured cache.
 
 Classical descriptors use ordered CPU blocks and a cache keyed to image content, descriptor implementation and dependency versions. Each classical fitting cell records its device. CPU parallelism is limited to four available workers and XGBoost selects CUDA when supported. CPU and GPU fits may differ numerically.
 

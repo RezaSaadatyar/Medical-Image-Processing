@@ -11,8 +11,8 @@ X-ray,I0=10000,count mean,3677.5372,counts,3678.7944117144234,population,1.25721
 X-ray,I0=10000,count SD,60.74435769319082,counts,60.653065971263345,population,0.09129172192747603
 X-ray,I0=10000,zero fraction,0.0,1,,descriptive,
 CT,15 views,MSE,0.017968075746618184,intensity^2,,descriptive,
-CT,45 views,MSE,0.0016316064779053976,intensity^2,,descriptive,
-CT,180 views,MSE,0.001010758305217595,intensity^2,,descriptive,
+CT,45 views,MSE,0.0016316064779053974,intensity^2,,descriptive,
+CT,180 views,MSE,0.0010107583052175947,intensity^2,,descriptive,
 MRI,3 T,Larmor frequency,127.74,MHz,127.74,analytical,0.0
 MRI,t=T1,recovery fraction,0.6321205588285577,1,0.6321205588285577,analytical,0.0
 MRI,t=T2,remaining fraction,0.36787944117144233,1,0.36787944117144233,analytical,0.0
@@ -25,9 +25,9 @@ MRI,B; TR=2500; TE=15,relative spin echo signal,0.656721277126969,1,,descriptive
 MRI,TR=500; TE=15,signed A-B signal contrast,0.2131233235004265,1,,descriptive,
 MRI,TR=2000; TE=100,signed A-B signal contrast,-0.02335220175765873,1,,descriptive,
 MRI,TR=2500; TE=15,signed A-B signal contrast,0.15945469497584663,1,,descriptive,
-MRI,full Fourier coefficients,maximum reconstruction error,5.702980140125322e-16,intensity,0.0,analytical,5.702980140125322e-16
+MRI,full Fourier coefficients,maximum reconstruction error,5.5911979319236e-16,intensity,0.0,analytical,5.5911979319236e-16
 MRI,central 33×33 coefficients,MSE,0.008356045066923988,intensity^2,,descriptive,
-MRI,central 33×33 coefficients,maximum imaginary residual,1.612903972947648e-16,intensity,0.0,analytical,1.612903972947648e-16
+MRI,central 33×33 coefficients,maximum imaginary residual,1.5875154166414262e-16,intensity,0.0,analytical,1.5875154166414262e-16
 ultrasound,15 mm reflector,sampled peak depth,15.03003003003003,mm,15.0,generating parameter,0.03003003003003002
 ultrasound,30 mm reflector,sampled peak depth,29.982982982982985,mm,30.0,generating parameter,0.017017017017014524
 ultrasound,45 mm reflector,sampled peak depth,45.013013013013015,mm,45.0,generating parameter,0.013013013013015495

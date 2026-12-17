@@ -3,6 +3,7 @@
 
 from pathlib import Path
 import os
+import sys
 import random
 
 import numpy as np
@@ -52,10 +53,18 @@ def protocol():
                           "demons_sigma": classical["demons"]["sigma"]}}
 
 # ======================= 02. Runtime Storage and Seeds =======================
+def checkpoint_directory(cache):
+    """Use the study directory locally and the existing cache in Colab."""
+    from core.checkpoint_paths import prepare_checkpoint_dir
+
+    return prepare_checkpoint_dir(Path(__file__).resolve().parents[2], cache / "checkpoints_v9")
+
+
 def cache_directory():
-    root = Path(os.environ.get("MEDICAL_IMAGE_CACHE", "/content/medical_image_cache"))
+    default = Path("/content") if "google.colab" in sys.modules else Path.home() / ".cache"
+    root = Path(os.environ.get("MEDICAL_IMAGE_CACHE", default / "medical_image_cache"))
     root = root / "learn2reg_lung_registration_refactored"
-    for name in ("source", "prepared", "checkpoints_v9", "spatial_v9", "geometry_v9"):
+    for name in ("source", "prepared", "spatial_v9", "geometry_v9"):
         (root / name).mkdir(parents=True, exist_ok=True)
     return root
 

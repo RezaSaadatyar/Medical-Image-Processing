@@ -42,6 +42,8 @@ The [synthetic case manifest](output/04_spatial_manifest.csv) and [run settings]
 
 ## 4. Running and Reviewing the Study
 
+Local kernels save ordinary files in `output/` without creating a ZIP. Colab uses temporary storage and exports one ZIP per notebook to `/content`. See [output locations and recovery](../NOTEBOOK_GUIDE.md#where-outputs-go).
+
 ### Configuration and resume
 
 - Notebooks 02/03 use independent model cells with explicit architecture, native optimiser and loss, metrics, callbacks, training budget and precision. AP50:95 remains the checkpoint criterion for the custom detection loops. Train and Validation metrics cover the full development splits. The Torchvision Validation loss uses a no-gradient training-mode pass with normalisation and dropout frozen and RNG and buffers restored.
@@ -54,11 +56,11 @@ The [synthetic case manifest](output/04_spatial_manifest.csv) and [run settings]
 - Defaults leave early stopping and scheduling disabled, and retain original training budgets. Additional full development-set inference at each epoch increases runtime. Changing model settings creates a different experiment; record them and regenerate upstream/downstream evidence.
 Open [Notebook 01 in Colab](https://colab.research.google.com/github/RezaSaadatyar/Medical-Image-Processing/blob/main/medical_object_detection/code/notebooks/01_detection_foundations_and_classical_localisation.ipynb) or VS Code attached to Colab. Execute 01, 02, 03, 04 and 05 in learning order; 04 may also be executed independently. Use a compatible PyTorch/Torchvision pair; specialist dependencies are in [requirements.txt](requirements.txt). A GPU is recommended for neural fitting. The modest initial training budgets are educational configurations, not convergence guarantees.
 
-The 2D cache defaults to `/content/medical_image_cache/kvasir_seg_detection_refactored/`. Set `MEDICAL_IMAGE_CACHE` before setup to use authorised persistent storage. The cache holds the source archive, prepared images, framework labels, weights and checkpoints. If Simula's server is temporarily unavailable, place an authorised copy of the same official archive at `kvasir-seg.zip` in this cache. Notebook 01 validates its decoded images, masks and supplied boxes before preparing the cohort.
+In Colab the 2D cache defaults to `/content/medical_image_cache/kvasir_seg_detection_refactored/`. Set `MEDICAL_IMAGE_CACHE` before setup to use authorised persistent storage. The cache holds the source archive, prepared images, framework labels and pretrained weights. Locally, fitted models use `checkpoints/` with `runs/` for YOLO and `spatial/` for Notebook 04. Colab keeps its original cache paths. If Simula's server is temporarily unavailable, place an authorised copy of the same official archive at `kvasir-seg.zip` in this cache. Notebook 01 validates its decoded images, masks and supplied boxes before preparing the cohort.
 
 After resetting Colab, restore the matching runtime cache, including the DETR configuration directory. Upload current ZIPs to `/content` before running consumers. Notebooks 02 and 03 can restore the Notebook 01 manifest. Notebook 05 can restore the required Notebook 01–03 prediction files, checkpoint metadata and YOLO history. The ZIPs contain flat, stage-prefixed outputs. Fitted weights and prepared data are recovered from the runtime cache. Use files from the same run.
 
-For the final benchmark, record the checked-out Git revision and software versions. To hold the revision fixed across notebook cells, use `setup_colab` with `sync_mode="off"` for that run.
+For the final benchmark, record the checked-out Git revision and software versions. To hold the revision fixed across notebook cells, use `setup_environment` with `sync_mode="off"` for that run.
 
 Notebook 04 uses synthetic data by default. Optional local external cases require `MIP04_EXTERNAL_VOLUME_MANIFEST`, a JSON list with the fields documented in its notebook and validated by the reader. No access restriction may be bypassed. Review source terms and avoid exporting identifiable information. For numerical regression checks, run `python -m unittest discover -s medical_object_detection/tests` from the repository root after installing the compatible requirements. These checks are not full notebook execution.
 

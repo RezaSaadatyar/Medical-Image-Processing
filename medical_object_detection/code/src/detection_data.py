@@ -161,7 +161,7 @@ def prepare_source(cache, output_dir):
     return rows
 
 # =================== 03. Reuse the Named Current Manifest ====================
-def load_manifest(cache, output_dir, *, upload_dir="/content"):
+def load_manifest(cache, output_dir, *, upload_dir=None):
     """Read the current manifest or restore it from the Notebook 01 stage ZIP."""
     [path] = ensure_stage_inputs(output_dir, 1, ("01_manifest.json",), upload_dir=upload_dir)
     manifest = json.loads(path.read_text(encoding="utf-8"))

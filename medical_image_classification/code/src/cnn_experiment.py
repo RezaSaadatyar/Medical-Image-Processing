@@ -20,7 +20,8 @@ from python_modules.metrics.classification import classification_metrics
 
 
 # ======================== 01. Prepare and Identify a Run ======================
-MODEL_LABELS = {"small_cnn": "CNN", "small_cnn_weighted": "Weighted CNN"}
+LEGACY_CNN_PREFIXES = ("02_small_cnn",)
+MODEL_LABELS = {"cnn": "CNN", "cnn_weighted": "Weighted CNN"}
 STAGE_LABELS = {
     2: MODEL_LABELS,
     3: {"resnet18": "ResNet-18 fine-tuned", "resnet18_frozen": "ResNet-18 frozen",
@@ -67,8 +68,7 @@ class ClassificationRun:
     """Bind a configured Trainer to current local classifier experiment files.
 
     The public model label is translated to the existing downstream candidate
-    ID. Default scientific settings use the canonical stage paths; non-default
-    settings automatically use the corresponding exploratory stage folder. No manual benchmark switch.
+    ID. All configurations use the same output and checkpoint directories.
     A new fit replaces only that candidate's current record. Test data are
     never loaded here. The manifest fingerprint is used only for compatibility
     of the local training state and the saved development record.
@@ -134,7 +134,7 @@ class ClassificationRun:
             if not feature_signature:
                 raise ValueError("Frozen head requires its feature provenance.")
         expected_weight = (class_weights(train_loader.dataset.labels).tolist()
-                           if self.name == "small_cnn_weighted" else None)
+                           if self.name == "cnn_weighted" else None)
         reference_optimizer = torch.optim.AdamW(model.parameters(), lr=SETTINGS[self.name]["lr"],
                                                 weight_decay=WEIGHT_DECAY)
         canonical_callbacks = (self.selector is not None
@@ -151,11 +151,6 @@ class ClassificationRun:
             and set(trainer.metrics).issubset(classification_metrics(N_CLASSES))
             and not trainer.amp and trainer.gradient_clip is None
         )
-        if not self.canonical:
-            location = f"exploratory_nb{stage:02d}"
-            self.output_dir /= location
-            self.checkpoint_dir /= location
-            print(f"Non-default settings: saving to {location}.")
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
         self.checkpoint = self.checkpoint_dir / f"{self.name}.pt"
@@ -170,7 +165,7 @@ class ClassificationRun:
             metrics=list(trainer.metrics), callbacks=[(type(c).__qualname__, c.configuration())
                                                        for c in trainer.callbacks],
         )
-        if stage != 2:
+        if stage == 4:
             self.configuration.update(feature_signature=feature_signature, cnn_fit_id=cnn_fit_id)
         if save_resume:
             trainer.resume_checkpoint = self.checkpoint.with_name(self.checkpoint.stem + ".latest.pt")
@@ -185,10 +180,7 @@ class ClassificationRun:
         # Invalidate only this candidate's previous completion record. An
         # interrupted fit must not masquerade as the newly requested result.
         self.prediction_path.unlink(missing_ok=True)
-        # The local record selects this run, even if its output is exploratory.
-        # Do not fall back to a previous canonical fit after an interrupted run.
-        current_record.write_text("." if self.canonical else f"exploratory_nb{stage:02d}",
-                                  encoding="utf-8")
+        current_record.write_text(".", encoding="utf-8")
 
     def save(self, history, predictions, validation_results, *, resources=None):
         """Persist selected weights, aligned predictions and all recorded epochs.
@@ -228,20 +220,15 @@ class ClassificationRun:
             pd.DataFrame([{**resources, "fit_id": fit_id}]).to_csv(
                 self.output_dir / f"{self.stage:02d}_{self.name}_resources.csv", index=False)
         table.to_csv(self.prediction_path, index=False)
-        print("Selected weights:", self.checkpoint)
         return table
 
 
 # ====================== 02. Compare Current Saved Results =====================
-def compare_classifier_runs(output_dir, checkpoint_dir, manifest_path, val_labels, *, show=True, stage=2):
-    """Compare the two current runs, using their local storage records.
-
-    Default-compatible pairs update the canonical stage files. If either run
-    is exploratory, save the comparison separately and return False so the
-    canonical ZIP is not exported. Never substitute historical combined CSVs.
-    """
+def compare_classifier_runs(output_dir, checkpoint_dir, manifest_path, val_labels, *, show=True, stage=2, return_destination=False,
+                            epoch_step=1, epoch_rotation=0):
+    """Compare current fits from the project directories for stages 02–04."""
     output_dir, checkpoint_dir = Path(output_dir), Path(checkpoint_dir)
-    results, all_canonical = {}, True
+    results = {}
     labels = STAGE_LABELS[stage]
     resources = []
     for name, title in labels.items():
@@ -250,23 +237,18 @@ def compare_classifier_runs(output_dir, checkpoint_dir, manifest_path, val_label
             print(f"Awaiting current {title} results.")
             return False
         location = current.read_text(encoding="utf-8").strip()
-        if location not in (".", f"exploratory_nb{stage:02d}"):
-            raise ValueError(f"{title}: invalid current run location.")
-        canonical = location == "."
-        all_canonical = all_canonical and canonical
-        prediction_path = output_dir / location / f"{stage:02d}_{name}_validation_predictions.csv"
-        history_path = output_dir / location / f"{stage:02d}_{name}_training_history.csv"
-        checkpoint = checkpoint_dir / location / f"{name}.pt"
+        if location != ".":
+            print(f"Rerun {title} to save its results in the project folders.")
+            return False
+        prediction_path = output_dir /  f"{stage:02d}_{name}_validation_predictions.csv"
+        history_path = output_dir /  f"{stage:02d}_{name}_training_history.csv"
+        checkpoint = checkpoint_dir /  f"{name}.pt"
         if not all(path.is_file() for path in (prediction_path, history_path, checkpoint)):
             print(f"Awaiting current {title} results.")
             return False
         saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
-        if (saved["recipe"].get("model") != name
-                or (canonical and saved["recipe"] != recipe(name))
-                or (not canonical and "exploratory_configuration" not in saved["recipe"])):
-            raise ValueError(f"{title}: checkpoint does not match the current run.")
-        if saved.get("effective_configuration", {}).get("dataset") != sha256(Path(manifest_path).read_bytes()).hexdigest():
-            raise ValueError(f"{title}: development cohort differs from the saved run.")
+        from fit_metadata import validate_fit
+        validate_fit(saved, recipe(name), sha256(Path(manifest_path).read_bytes()).hexdigest())
         table = reconcile(pd.read_csv(prediction_path), val_labels, "val")
         require_matching_fit(table, saved["fit_id"], name)
         history = pd.read_csv(history_path)
@@ -279,26 +261,27 @@ def compare_classifier_runs(output_dir, checkpoint_dir, manifest_path, val_label
         results[name] = history, table, [key for key in names if key in registered]
         if stage == 4:
             if name in ("vit_cnn", "vit_cnn_moments"):
-                from training import checkpoint_identity
-                cnn_id, _ = checkpoint_identity("small_cnn", checkpoint_dir / "small_cnn.pt")
+                from training import read_hybrid_checkpoint
+                cnn_id = read_hybrid_checkpoint(
+                    checkpoint_dir / "cnn.pt", sha256(Path(manifest_path).read_bytes()).hexdigest()
+                )["fit_id"]
                 if saved.get("cnn_fit_id") != cnn_id:
                     raise ValueError(f"{title}: CNN dependency changed; refit this head.")
-            resource = pd.read_csv(output_dir / location / f"04_{name}_resources.csv")
+            resource = pd.read_csv(output_dir /  f"04_{name}_resources.csv")
             require_matching_fit(resource, saved["fit_id"], name)
             resources.append(resource)
-    destination = output_dir if all_canonical else output_dir / f"exploratory_nb{stage:02d}"
-    destination.mkdir(parents=True, exist_ok=True)
-    if not all_canonical:
-        print("Exploratory comparison: scientific settings may differ; canonical outputs are unchanged.")
-    complete = export_validation_comparison(results, labels, output_dir=destination,
-                                            stage=stage, show_plots=show)
+    complete = export_validation_comparison(results, labels, output_dir=output_dir,
+                                            stage=stage, show_plots=show,
+                                            epoch_step=epoch_step, epoch_rotation=epoch_rotation)
     if resources:
         report = pd.concat(resources, ignore_index=True)
-        report.to_csv(destination / "04_resource_comparison.csv", index=False)
+        report.to_csv(output_dir / "04_resource_comparison.csv", index=False)
         if show:
             from IPython.display import display
             display(report)
-    return complete and all_canonical
+    if return_destination:
+        return output_dir if complete else None
+    return complete
 
 
 # The accepted NB02 entry point remains available; later stages use the same adapter.

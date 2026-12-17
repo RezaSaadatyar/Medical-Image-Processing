@@ -1,6 +1,7 @@
 # ==================== Presented by: Reza Saadatyar (2026) ====================
 """Optional official nnU-Net v2 workflow; no training or downloads on import."""
 
+import sys
 from pathlib import Path
 import json
 import os
@@ -10,7 +11,14 @@ from importlib.metadata import version
 
 from core.checkpoint import array_identity, experiment_signature
 
-from seg_data import cases, cache_root, spacing_zyx, native_mask_metrics
+from seg_data import cases, cache_root, checkpoint_directory, spacing_zyx, native_mask_metrics
+
+def _results_dir(root, protocol):
+    profile = protocol["profile"]
+    if "google.colab" in sys.modules:
+        return cache_root(root, profile) / "nnunet" / "results"
+    return checkpoint_directory(root, profile) / "nnunet" / "results"
+
 
 # =================== 01. Export the declared working grid ====================
 def export_nnunet(root,manifest,protocol):
@@ -22,7 +30,7 @@ def export_nnunet(root,manifest,protocol):
     """
     import nibabel as nib
     base=cache_root(root,protocol["profile"])/"nnunet"
-    raw=base/"raw"; pre=base/"preprocessed"; results=base/"results"
+    raw=base/"raw"; pre=base/"preprocessed"; results=_results_dir(root, protocol)
     dataset=raw/"Dataset903_MIP03"
     for path in (dataset/"imagesTr",dataset/"labelsTr",dataset/"imagesTs",pre,results):
         path.mkdir(parents=True,exist_ok=True)
@@ -69,7 +77,7 @@ def run_nnunet(root, manifest, protocol, *, resume_training=False):
     base = cache_root(root, protocol["profile"]) / "nnunet"
     dataset = "Dataset903_MIP03"
     plans_dir = base / "preprocessed" / dataset
-    fold = base / "results" / dataset / "nnUNetTrainer__nnUNetPlans__3d_fullres" / "fold_0"
+    fold = _results_dir(root, protocol) / dataset / "nnUNetTrainer__nnUNetPlans__3d_fullres" / "fold_0"
     identity_path = base / "development_identity.json"
     args = ["nnUNetv2_train", "903", "3d_fullres", "0"]
     saved_checkpoints = {item.stem for item in fold.glob("checkpoint_*")
@@ -89,7 +97,7 @@ def run_nnunet(root, manifest, protocol, *, resume_training=False):
         if json.loads(identity_path.read_text())["signature"] != identity:
             raise ValueError("nnU-Net version, plans, or development data changed.")
         env = dict(os.environ, nnUNet_raw=str(base / "raw"),
-                   nnUNet_preprocessed=str(base / "preprocessed"), nnUNet_results=str(base / "results"))
+                   nnUNet_preprocessed=str(base / "preprocessed"), nnUNet_results=str(_results_dir(root, protocol)))
         args.append("--c")
     else:
         if saved_checkpoints:

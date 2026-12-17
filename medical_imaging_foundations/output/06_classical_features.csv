@@ -1,16 +1,16 @@
 condition,gabor_theta_rad,feature,value,descriptor_family,code,levels,row_offset,column_offset,hu_index,family,n,m
-clean,0.0,gabor_roi_energy,0.0002352360476604442,ROI_HOG_Gabor,,,,,,,,
-clean,0.7853981633974483,gabor_roi_energy,0.00020126479204667417,ROI_HOG_Gabor,,,,,,,,
+clean,0.0,gabor_roi_energy,0.00023523604766044424,ROI_HOG_Gabor,,,,,,,,
+clean,0.7853981633974483,gabor_roi_energy,0.00020126479204667406,ROI_HOG_Gabor,,,,,,,,
 clean,1.5707963267948966,gabor_roi_energy,0.0001684969453188286,ROI_HOG_Gabor,,,,,,,,
-noisy,0.0,gabor_roi_energy,0.00029081160806260225,ROI_HOG_Gabor,,,,,,,,
-noisy,0.7853981633974483,gabor_roi_energy,0.00026270587272193054,ROI_HOG_Gabor,,,,,,,,
+noisy,0.0,gabor_roi_energy,0.00029081160806260236,ROI_HOG_Gabor,,,,,,,,
+noisy,0.7853981633974483,gabor_roi_energy,0.0002627058727219305,ROI_HOG_Gabor,,,,,,,,
 noisy,1.5707963267948966,gabor_roi_energy,0.00023833974767700558,ROI_HOG_Gabor,,,,,,,,
-blurred,0.0,gabor_roi_energy,2.6732620538220232e-05,ROI_HOG_Gabor,,,,,,,,
-blurred,0.7853981633974483,gabor_roi_energy,2.3705469198660184e-05,ROI_HOG_Gabor,,,,,,,,
-blurred,1.5707963267948966,gabor_roi_energy,2.0491114113079003e-05,ROI_HOG_Gabor,,,,,,,,
+blurred,0.0,gabor_roi_energy,2.673262053822027e-05,ROI_HOG_Gabor,,,,,,,,
+blurred,0.7853981633974483,gabor_roi_energy,2.3705469198660174e-05,ROI_HOG_Gabor,,,,,,,,
+blurred,1.5707963267948966,gabor_roi_energy,2.049111411307903e-05,ROI_HOG_Gabor,,,,,,,,
 gamma 1.5,0.0,gabor_roi_energy,0.00022687434811380965,ROI_HOG_Gabor,,,,,,,,
-gamma 1.5,0.7853981633974483,gabor_roi_energy,0.00019431139750238896,ROI_HOG_Gabor,,,,,,,,
-gamma 1.5,1.5707963267948966,gabor_roi_energy,0.00016314673261066704,ROI_HOG_Gabor,,,,,,,,
+gamma 1.5,0.7853981633974483,gabor_roi_energy,0.00019431139750238893,ROI_HOG_Gabor,,,,,,,,
+gamma 1.5,1.5707963267948966,gabor_roi_energy,0.0001631467326106671,ROI_HOG_Gabor,,,,,,,,
 clean,0.0,hog_length,19044.0,ROI_HOG_Gabor,,,,,,,,
 clean,0.7853981633974483,hog_length,19044.0,ROI_HOG_Gabor,,,,,,,,
 clean,1.5707963267948966,hog_length,19044.0,ROI_HOG_Gabor,,,,,,,,
@@ -23,12 +23,12 @@ blurred,1.5707963267948966,hog_length,19044.0,ROI_HOG_Gabor,,,,,,,,
 gamma 1.5,0.0,hog_length,19044.0,ROI_HOG_Gabor,,,,,,,,
 gamma 1.5,0.7853981633974483,hog_length,19044.0,ROI_HOG_Gabor,,,,,,,,
 gamma 1.5,1.5707963267948966,hog_length,19044.0,ROI_HOG_Gabor,,,,,,,,
-clean,0.0,hog_l2,22.999999992816694,ROI_HOG_Gabor,,,,,,,,
-clean,0.7853981633974483,hog_l2,22.999999992816694,ROI_HOG_Gabor,,,,,,,,
-clean,1.5707963267948966,hog_l2,22.999999992816694,ROI_HOG_Gabor,,,,,,,,
-noisy,0.0,hog_l2,22.999999998475634,ROI_HOG_Gabor,,,,,,,,
-noisy,0.7853981633974483,hog_l2,22.999999998475634,ROI_HOG_Gabor,,,,,,,,
-noisy,1.5707963267948966,hog_l2,22.999999998475634,ROI_HOG_Gabor,,,,,,,,
+clean,0.0,hog_l2,22.9999999928167,ROI_HOG_Gabor,,,,,,,,
+clean,0.7853981633974483,hog_l2,22.9999999928167,ROI_HOG_Gabor,,,,,,,,
+clean,1.5707963267948966,hog_l2,22.9999999928167,ROI_HOG_Gabor,,,,,,,,
+noisy,0.0,hog_l2,22.999999998475637,ROI_HOG_Gabor,,,,,,,,
+noisy,0.7853981633974483,hog_l2,22.999999998475637,ROI_HOG_Gabor,,,,,,,,
+noisy,1.5707963267948966,hog_l2,22.999999998475637,ROI_HOG_Gabor,,,,,,,,
 blurred,0.0,hog_l2,22.999999992408704,ROI_HOG_Gabor,,,,,,,,
 blurred,0.7853981633974483,hog_l2,22.999999992408704,ROI_HOG_Gabor,,,,,,,,
 blurred,1.5707963267948966,hog_l2,22.999999992408704,ROI_HOG_Gabor,,,,,,,,
@@ -348,7 +348,7 @@ translated,,real,-0.006433142921620178,disc_moments,,,,,,Zernike,3.0,3.0
 rotated,,real,0.003035375791344152,disc_moments,,,,,,Zernike,3.0,3.0
 scaled,,real,0.00021729517579406062,disc_moments,,,,,,Zernike,3.0,3.0
 reflected,,real,-0.0006187392478123775,disc_moments,,,,,,Zernike,3.0,3.0
-boundary noise,,real,0.000576556011356346,disc_moments,,,,,,Zernike,3.0,3.0
+boundary noise,,real,0.0005765560113563459,disc_moments,,,,,,Zernike,3.0,3.0
 original,,real,0.3167060061236507,disc_moments,,,,,,Zernike,4.0,0.0
 translated,,real,0.2146464955889336,disc_moments,,,,,,Zernike,4.0,0.0
 rotated,,real,0.3166321711005954,disc_moments,,,,,,Zernike,4.0,0.0
@@ -434,8 +434,8 @@ scaled,,real,0.2179489083893679,disc_moments,,,,,,pseudo-Zernike,2.0,0.0
 reflected,,real,0.23950344788971265,disc_moments,,,,,,pseudo-Zernike,2.0,0.0
 boundary noise,,real,0.23857702880756473,disc_moments,,,,,,pseudo-Zernike,2.0,0.0
 original,,real,-0.025150324330589603,disc_moments,,,,,,pseudo-Zernike,2.0,1.0
-translated,,real,0.0531785799431947,disc_moments,,,,,,pseudo-Zernike,2.0,1.0
-rotated,,real,-0.028427981640452127,disc_moments,,,,,,pseudo-Zernike,2.0,1.0
+translated,,real,0.053178579943194706,disc_moments,,,,,,pseudo-Zernike,2.0,1.0
+rotated,,real,-0.02842798164045213,disc_moments,,,,,,pseudo-Zernike,2.0,1.0
 scaled,,real,-0.015683159963017237,disc_moments,,,,,,pseudo-Zernike,2.0,1.0
 reflected,,real,0.0251503243305896,disc_moments,,,,,,pseudo-Zernike,2.0,1.0
 boundary noise,,real,-0.025444431167504316,disc_moments,,,,,,pseudo-Zernike,2.0,1.0
@@ -468,9 +468,9 @@ translated,,real,-0.006433142921620178,disc_moments,,,,,,pseudo-Zernike,3.0,3.0
 rotated,,real,0.003035375791344152,disc_moments,,,,,,pseudo-Zernike,3.0,3.0
 scaled,,real,0.00021729517579406062,disc_moments,,,,,,pseudo-Zernike,3.0,3.0
 reflected,,real,-0.0006187392478123775,disc_moments,,,,,,pseudo-Zernike,3.0,3.0
-boundary noise,,real,0.000576556011356346,disc_moments,,,,,,pseudo-Zernike,3.0,3.0
+boundary noise,,real,0.0005765560113563459,disc_moments,,,,,,pseudo-Zernike,3.0,3.0
 original,,real,-0.06724605372196411,disc_moments,,,,,,pseudo-Zernike,4.0,0.0
-translated,,real,-0.0471786232881696,disc_moments,,,,,,pseudo-Zernike,4.0,0.0
+translated,,real,-0.04717862328816959,disc_moments,,,,,,pseudo-Zernike,4.0,0.0
 rotated,,real,-0.06718393885489231,disc_moments,,,,,,pseudo-Zernike,4.0,0.0
 scaled,,real,-0.010706492415135521,disc_moments,,,,,,pseudo-Zernike,4.0,0.0
 reflected,,real,-0.06724605372196411,disc_moments,,,,,,pseudo-Zernike,4.0,0.0
@@ -480,7 +480,7 @@ translated,,real,-0.008372483521799968,disc_moments,,,,,,pseudo-Zernike,4.0,1.0
 rotated,,real,0.01325670873340883,disc_moments,,,,,,pseudo-Zernike,4.0,1.0
 scaled,,real,-0.005619258740471336,disc_moments,,,,,,pseudo-Zernike,4.0,1.0
 reflected,,real,-0.012709421064428723,disc_moments,,,,,,pseudo-Zernike,4.0,1.0
-boundary noise,,real,0.011426693145394497,disc_moments,,,,,,pseudo-Zernike,4.0,1.0
+boundary noise,,real,0.011426693145394498,disc_moments,,,,,,pseudo-Zernike,4.0,1.0
 original,,real,0.13340503199376066,disc_moments,,,,,,pseudo-Zernike,4.0,2.0
 translated,,real,0.002746435916326273,disc_moments,,,,,,pseudo-Zernike,4.0,2.0
 rotated,,real,0.06807020481540045,disc_moments,,,,,,pseudo-Zernike,4.0,2.0
@@ -500,20 +500,20 @@ scaled,,real,0.00027811997872927727,disc_moments,,,,,,pseudo-Zernike,4.0,4.0
 reflected,,real,0.0010703278982656336,disc_moments,,,,,,pseudo-Zernike,4.0,4.0
 boundary noise,,real,0.0011283262412082854,disc_moments,,,,,,pseudo-Zernike,4.0,4.0
 original,,real,0.06115761958069769,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
-translated,,real,-0.03920823788133365,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
-rotated,,real,0.06102604323340763,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
-scaled,,real,0.06625732940559287,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
+translated,,real,-0.03920823788133359,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
+rotated,,real,0.06102604323340764,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
+scaled,,real,0.06625732940559288,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
 reflected,,real,0.06115761958069769,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
-boundary noise,,real,0.06000985680291059,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
+boundary noise,,real,0.060009856802910606,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
 original,,real,-0.025888825378029143,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
 translated,,real,0.015885550639136693,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
-rotated,,real,-0.0294810722476766,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
+rotated,,real,-0.02948107224767659,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
 scaled,,real,-0.015811074567612552,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
 reflected,,real,0.025888825378029143,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
 boundary noise,,real,-0.025688138976903252,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
 original,,real,-0.13613817312801604,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
 translated,,real,0.02538225861597063,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
-rotated,,real,-0.05413194121965254,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
+rotated,,real,-0.054131941219652535,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
 scaled,,real,-0.11607953753048529,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
 reflected,,real,-0.13613817312801604,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
 boundary noise,,real,-0.13564516929648646,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
@@ -524,39 +524,39 @@ scaled,,real,0.0025676442328738274,disc_moments,,,,,,pseudo-Zernike,5.0,3.0
 reflected,,real,-0.0035804141999608388,disc_moments,,,,,,pseudo-Zernike,5.0,3.0
 boundary noise,,real,0.003019057355229307,disc_moments,,,,,,pseudo-Zernike,5.0,3.0
 original,,real,-0.007369774687991711,disc_moments,,,,,,pseudo-Zernike,5.0,4.0
-translated,,real,0.011512871908488433,disc_moments,,,,,,pseudo-Zernike,5.0,4.0
+translated,,real,0.011512871908488436,disc_moments,,,,,,pseudo-Zernike,5.0,4.0
 rotated,,real,0.0005238920226715846,disc_moments,,,,,,pseudo-Zernike,5.0,4.0
 scaled,,real,-0.0021848968946613467,disc_moments,,,,,,pseudo-Zernike,5.0,4.0
 reflected,,real,-0.007369774687991711,disc_moments,,,,,,pseudo-Zernike,5.0,4.0
-boundary noise,,real,-0.007712971754771091,disc_moments,,,,,,pseudo-Zernike,5.0,4.0
+boundary noise,,real,-0.007712971754771093,disc_moments,,,,,,pseudo-Zernike,5.0,4.0
 original,,real,-0.0005594534181078636,disc_moments,,,,,,pseudo-Zernike,5.0,5.0
 translated,,real,0.0012125787728347632,disc_moments,,,,,,pseudo-Zernike,5.0,5.0
 rotated,,real,0.000503635559469627,disc_moments,,,,,,pseudo-Zernike,5.0,5.0
 scaled,,real,-0.00011594769405718758,disc_moments,,,,,,pseudo-Zernike,5.0,5.0
 reflected,,real,0.0005594534181078636,disc_moments,,,,,,pseudo-Zernike,5.0,5.0
 boundary noise,,real,-0.0005707210141975121,disc_moments,,,,,,pseudo-Zernike,5.0,5.0
-original,,real,-0.018102252395699417,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
-translated,,real,0.04405596110955677,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
-rotated,,real,-0.018032903238826486,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
-scaled,,real,-0.04240782832679284,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
-reflected,,real,-0.018102252395699417,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
-boundary noise,,real,-0.017483735956389402,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
-original,,real,-0.00035317835280017113,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
+original,,real,-0.018102252395699434,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
+translated,,real,0.04405596110955666,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
+rotated,,real,-0.018032903238826493,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
+scaled,,real,-0.04240782832679285,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
+reflected,,real,-0.018102252395699434,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
+boundary noise,,real,-0.01748373595638942,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
+original,,real,-0.0003531783528001716,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
 translated,,real,0.013880543194771,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
-rotated,,real,0.001429449648255833,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
+rotated,,real,0.0014294496482558253,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
 scaled,,real,0.01869681590481403,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
-reflected,,real,0.000353178352800172,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
-boundary noise,,real,0.0013245859442930449,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
-original,,real,0.04646216788657437,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
+reflected,,real,0.0003531783528001713,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
+boundary noise,,real,0.0013245859442930445,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
+original,,real,0.04646216788657436,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
 translated,,real,-0.020922723067047587,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
-rotated,,real,-0.0012152394515804398,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
+rotated,,real,-0.0012152394515804379,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
 scaled,,real,0.10230461514511509,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
 reflected,,real,0.046462167886574354,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
 boundary noise,,real,0.04602298707285574,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
-original,,real,0.0007883120915287038,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
+original,,real,0.0007883120915287048,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
 translated,,real,0.05100122104426925,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
 rotated,,real,-0.03534284089152383,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
-scaled,,real,-0.002418359940414108,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
+scaled,,real,-0.0024183599404141087,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
 reflected,,real,-0.000788312091528698,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
 boundary noise,,real,0.0015849722404940544,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
 original,,real,0.02335822420403547,disc_moments,,,,,,pseudo-Zernike,6.0,4.0
@@ -717,7 +717,7 @@ reflected,,imag,0.0,disc_moments,,,,,,pseudo-Zernike,3.0,0.0
 boundary noise,,imag,0.0,disc_moments,,,,,,pseudo-Zernike,3.0,0.0
 original,,imag,-0.011699783410242706,disc_moments,,,,,,pseudo-Zernike,3.0,1.0
 translated,,imag,-0.1717483353098522,disc_moments,,,,,,pseudo-Zernike,3.0,1.0
-rotated,,imag,0.002043307239083695,disc_moments,,,,,,pseudo-Zernike,3.0,1.0
+rotated,,imag,0.0020433072390837123,disc_moments,,,,,,pseudo-Zernike,3.0,1.0
 scaled,,imag,-0.01151427614613666,disc_moments,,,,,,pseudo-Zernike,3.0,1.0
 reflected,,imag,-0.011699783410242706,disc_moments,,,,,,pseudo-Zernike,3.0,1.0
 boundary noise,,imag,-0.011582984332374641,disc_moments,,,,,,pseudo-Zernike,3.0,1.0
@@ -770,19 +770,19 @@ scaled,,imag,0.0,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
 reflected,,imag,0.0,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
 boundary noise,,imag,0.0,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
 original,,imag,0.014666524704041539,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
-translated,,imag,-0.0003124570676282178,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
+translated,,imag,-0.0003124570676282575,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
 rotated,,imag,-0.0038046567917079097,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
 scaled,,imag,0.007541731603134798,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
 reflected,,imag,0.014666524704041539,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
 boundary noise,,imag,0.014819897523518815,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
-original,,imag,0.016708043602981604,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
+original,,imag,0.0167080436029816,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
 translated,,imag,-0.0021486321160638067,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
 rotated,,imag,-0.12585293202974568,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
 scaled,,imag,0.023443405186044822,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
-reflected,,imag,-0.01670804360298161,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
+reflected,,imag,-0.016708043602981615,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
 boundary noise,,imag,0.01571696138125903,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
 original,,imag,-0.036731984204315046,disc_moments,,,,,,pseudo-Zernike,5.0,3.0
-translated,,imag,-0.08227152923265124,disc_moments,,,,,,pseudo-Zernike,5.0,3.0
+translated,,imag,-0.08227152923265123,disc_moments,,,,,,pseudo-Zernike,5.0,3.0
 rotated,,imag,0.01629389908508686,disc_moments,,,,,,pseudo-Zernike,5.0,3.0
 scaled,,imag,-0.01875688118307427,disc_moments,,,,,,pseudo-Zernike,5.0,3.0
 reflected,,imag,-0.036731984204315046,disc_moments,,,,,,pseudo-Zernike,5.0,3.0
@@ -807,19 +807,19 @@ reflected,,imag,0.0,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
 boundary noise,,imag,0.0,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
 original,,imag,-0.002877110815667443,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
 translated,,imag,-0.01060377833857968,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
-rotated,,imag,-0.0025080158816119464,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
-scaled,,imag,-0.011095087156880163,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
-reflected,,imag,-0.0028771108156674507,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
-boundary noise,,imag,-0.0031395739174324075,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
+rotated,,imag,-0.002508015881611939,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
+scaled,,imag,-0.01109508715688017,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
+reflected,,imag,-0.002877110815667443,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
+boundary noise,,imag,-0.0031395739174324153,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
 original,,imag,0.014901308719999678,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
 translated,,imag,-0.01700612007302112,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
-rotated,,imag,0.048583581265191425,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
+rotated,,imag,0.04858358126519141,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
 scaled,,imag,-0.008593597842333758,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
 reflected,,imag,-0.01490130871999968,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
 boundary noise,,imag,0.014199603005623665,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
 original,,imag,0.037499799534913385,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
 translated,,imag,0.07095142059258319,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
-rotated,,imag,-0.012483575390082964,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
+rotated,,imag,-0.012483575390082971,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
 scaled,,imag,0.030080334001697965,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
 reflected,,imag,0.037499799534913385,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
 boundary noise,,imag,0.03791803783198319,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
@@ -828,7 +828,7 @@ translated,,imag,0.07512184484299214,disc_moments,,,,,,pseudo-Zernike,6.0,4.0
 rotated,,imag,0.0357162608757131,disc_moments,,,,,,pseudo-Zernike,6.0,4.0
 scaled,,imag,-0.01128880878954854,disc_moments,,,,,,pseudo-Zernike,6.0,4.0
 reflected,,imag,0.027478957204067903,disc_moments,,,,,,pseudo-Zernike,6.0,4.0
-boundary noise,,imag,-0.026430661043277178,disc_moments,,,,,,pseudo-Zernike,6.0,4.0
+boundary noise,,imag,-0.026430661043277175,disc_moments,,,,,,pseudo-Zernike,6.0,4.0
 original,,imag,0.004956956269129835,disc_moments,,,,,,pseudo-Zernike,6.0,5.0
 translated,,imag,0.007755150699110235,disc_moments,,,,,,pseudo-Zernike,6.0,5.0
 rotated,,imag,-0.005251460666253323,disc_moments,,,,,,pseudo-Zernike,6.0,5.0
@@ -849,7 +849,7 @@ reflected,,magnitude,0.10475628090228267,disc_moments,,,,,,Zernike,0.0,0.0
 boundary noise,,magnitude,0.10467856852772608,disc_moments,,,,,,Zernike,0.0,0.0
 original,,magnitude,0.010289464239754988,disc_moments,,,,,,Zernike,1.0,1.0
 translated,,magnitude,0.04564726268353833,disc_moments,,,,,,Zernike,1.0,1.0
-rotated,,magnitude,0.010290722856237427,disc_moments,,,,,,Zernike,1.0,1.0
+rotated,,magnitude,0.010290722856237429,disc_moments,,,,,,Zernike,1.0,1.0
 scaled,,magnitude,0.005215104632054997,disc_moments,,,,,,Zernike,1.0,1.0
 reflected,,magnitude,0.010289464239754988,disc_moments,,,,,,Zernike,1.0,1.0
 boundary noise,,magnitude,0.010301062071922095,disc_moments,,,,,,Zernike,1.0,1.0
@@ -860,23 +860,23 @@ scaled,,magnitude,0.18127953849712067,disc_moments,,,,,,Zernike,2.0,0.0
 reflected,,magnitude,0.26687347703721254,disc_moments,,,,,,Zernike,2.0,0.0
 boundary noise,,magnitude,0.26647328487009286,disc_moments,,,,,,Zernike,2.0,0.0
 original,,magnitude,0.01581512595176413,disc_moments,,,,,,Zernike,2.0,2.0
-translated,,magnitude,0.009198549089735485,disc_moments,,,,,,Zernike,2.0,2.0
+translated,,magnitude,0.009198549089735487,disc_moments,,,,,,Zernike,2.0,2.0
 rotated,,magnitude,0.015813440791497903,disc_moments,,,,,,Zernike,2.0,2.0
 scaled,,magnitude,0.006528918628128994,disc_moments,,,,,,Zernike,2.0,2.0
 reflected,,magnitude,0.01581512595176413,disc_moments,,,,,,Zernike,2.0,2.0
 boundary noise,,magnitude,0.01585433489259132,disc_moments,,,,,,Zernike,2.0,2.0
 original,,magnitude,0.029631848622476913,disc_moments,,,,,,Zernike,3.0,1.0
-translated,,magnitude,0.13901425534948741,disc_moments,,,,,,Zernike,3.0,1.0
-rotated,,magnitude,0.0296304464802898,disc_moments,,,,,,Zernike,3.0,1.0
+translated,,magnitude,0.13901425534948744,disc_moments,,,,,,Zernike,3.0,1.0
+rotated,,magnitude,0.029630446480289802,disc_moments,,,,,,Zernike,3.0,1.0
 scaled,,magnitude,0.017087863046829518,disc_moments,,,,,,Zernike,3.0,1.0
 reflected,,magnitude,0.029631848622476913,disc_moments,,,,,,Zernike,3.0,1.0
-boundary noise,,magnitude,0.029766768348367043,disc_moments,,,,,,Zernike,3.0,1.0
+boundary noise,,magnitude,0.029766768348367046,disc_moments,,,,,,Zernike,3.0,1.0
 original,,magnitude,0.0035290108490339716,disc_moments,,,,,,Zernike,3.0,3.0
 translated,,magnitude,0.01192506803294638,disc_moments,,,,,,Zernike,3.0,3.0
 rotated,,magnitude,0.003530580792072679,disc_moments,,,,,,Zernike,3.0,3.0
 scaled,,magnitude,0.0011593117565355604,disc_moments,,,,,,Zernike,3.0,3.0
 reflected,,magnitude,0.0035290108490339716,disc_moments,,,,,,Zernike,3.0,3.0
-boundary noise,,magnitude,0.0035192982156258016,disc_moments,,,,,,Zernike,3.0,3.0
+boundary noise,,magnitude,0.003519298215625802,disc_moments,,,,,,Zernike,3.0,3.0
 original,,magnitude,0.3167060061236507,disc_moments,,,,,,Zernike,4.0,0.0
 translated,,magnitude,0.2146464955889336,disc_moments,,,,,,Zernike,4.0,0.0
 rotated,,magnitude,0.3166321711005954,disc_moments,,,,,,Zernike,4.0,0.0
@@ -898,18 +898,18 @@ boundary noise,,magnitude,0.002076045062575673,disc_moments,,,,,,Zernike,4.0,4.0
 original,,magnitude,0.03498996859548675,disc_moments,,,,,,Zernike,5.0,1.0
 translated,,magnitude,0.1959809762523998,disc_moments,,,,,,Zernike,5.0,1.0
 rotated,,magnitude,0.034976455672209465,disc_moments,,,,,,Zernike,5.0,1.0
-scaled,,magnitude,0.026747019935164467,disc_moments,,,,,,Zernike,5.0,1.0
+scaled,,magnitude,0.026747019935164464,disc_moments,,,,,,Zernike,5.0,1.0
 reflected,,magnitude,0.03498996859548675,disc_moments,,,,,,Zernike,5.0,1.0
 boundary noise,,magnitude,0.035518052125928755,disc_moments,,,,,,Zernike,5.0,1.0
-original,,magnitude,0.015828643393094477,disc_moments,,,,,,Zernike,5.0,3.0
+original,,magnitude,0.01582864339309448,disc_moments,,,,,,Zernike,5.0,3.0
 translated,,magnitude,0.04966551008369075,disc_moments,,,,,,Zernike,5.0,3.0
 rotated,,magnitude,0.015832239805470234,disc_moments,,,,,,Zernike,5.0,3.0
 scaled,,magnitude,0.005816924154377317,disc_moments,,,,,,Zernike,5.0,3.0
-reflected,,magnitude,0.015828643393094477,disc_moments,,,,,,Zernike,5.0,3.0
+reflected,,magnitude,0.01582864339309448,disc_moments,,,,,,Zernike,5.0,3.0
 boundary noise,,magnitude,0.015782156803341642,disc_moments,,,,,,Zernike,5.0,3.0
 original,,magnitude,0.0009199246442398975,disc_moments,,,,,,Zernike,5.0,5.0
 translated,,magnitude,0.0019702309794173214,disc_moments,,,,,,Zernike,5.0,5.0
-rotated,,magnitude,0.0009207724561867266,disc_moments,,,,,,Zernike,5.0,5.0
+rotated,,magnitude,0.0009207724561867267,disc_moments,,,,,,Zernike,5.0,5.0
 scaled,,magnitude,0.0001983245385099083,disc_moments,,,,,,Zernike,5.0,5.0
 reflected,,magnitude,0.0009199246442398975,disc_moments,,,,,,Zernike,5.0,5.0
 boundary noise,,magnitude,0.0009286978369281688,disc_moments,,,,,,Zernike,5.0,5.0
@@ -924,7 +924,7 @@ translated,,magnitude,0.035002617964132066,disc_moments,,,,,,Zernike,6.0,2.0
 rotated,,magnitude,0.126090668947114,disc_moments,,,,,,Zernike,6.0,2.0
 scaled,,magnitude,0.06494012434958701,disc_moments,,,,,,Zernike,6.0,2.0
 reflected,,magnitude,0.1261450102188745,disc_moments,,,,,,Zernike,6.0,2.0
-boundary noise,,magnitude,0.1260560855133944,disc_moments,,,,,,Zernike,6.0,2.0
+boundary noise,,magnitude,0.12605608551339437,disc_moments,,,,,,Zernike,6.0,2.0
 original,,magnitude,0.011121135419094924,disc_moments,,,,,,Zernike,6.0,4.0
 translated,,magnitude,0.03233231654686525,disc_moments,,,,,,Zernike,6.0,4.0
 rotated,,magnitude,0.01111902540443131,disc_moments,,,,,,Zernike,6.0,4.0
@@ -936,7 +936,7 @@ translated,,magnitude,0.0013671860920589478,disc_moments,,,,,,Zernike,6.0,6.0
 rotated,,magnitude,0.00028661926255348937,disc_moments,,,,,,Zernike,6.0,6.0
 scaled,,magnitude,5.296548149256896e-05,disc_moments,,,,,,Zernike,6.0,6.0
 reflected,,magnitude,0.0002854450255021753,disc_moments,,,,,,Zernike,6.0,6.0
-boundary noise,,magnitude,0.00028015199557237256,disc_moments,,,,,,Zernike,6.0,6.0
+boundary noise,,magnitude,0.0002801519955723725,disc_moments,,,,,,Zernike,6.0,6.0
 original,,magnitude,0.10475628090228267,disc_moments,,,,,,pseudo-Zernike,0.0,0.0
 translated,,magnitude,0.10475628090228267,disc_moments,,,,,,pseudo-Zernike,0.0,0.0
 rotated,,magnitude,0.10475628090228267,disc_moments,,,,,,pseudo-Zernike,0.0,0.0
@@ -951,7 +951,7 @@ reflected,,magnitude,0.2623118055126292,disc_moments,,,,,,pseudo-Zernike,1.0,0.0
 boundary noise,,magnitude,0.2618239088596715,disc_moments,,,,,,pseudo-Zernike,1.0,0.0
 original,,magnitude,0.010289464239754988,disc_moments,,,,,,pseudo-Zernike,1.0,1.0
 translated,,magnitude,0.04564726268353833,disc_moments,,,,,,pseudo-Zernike,1.0,1.0
-rotated,,magnitude,0.010290722856237427,disc_moments,,,,,,pseudo-Zernike,1.0,1.0
+rotated,,magnitude,0.010290722856237429,disc_moments,,,,,,pseudo-Zernike,1.0,1.0
 scaled,,magnitude,0.005215104632054997,disc_moments,,,,,,pseudo-Zernike,1.0,1.0
 reflected,,magnitude,0.010289464239754988,disc_moments,,,,,,pseudo-Zernike,1.0,1.0
 boundary noise,,magnitude,0.010301062071922095,disc_moments,,,,,,pseudo-Zernike,1.0,1.0
@@ -961,14 +961,14 @@ rotated,,magnitude,0.239420433914398,disc_moments,,,,,,pseudo-Zernike,2.0,0.0
 scaled,,magnitude,0.2179489083893679,disc_moments,,,,,,pseudo-Zernike,2.0,0.0
 reflected,,magnitude,0.23950344788971265,disc_moments,,,,,,pseudo-Zernike,2.0,0.0
 boundary noise,,magnitude,0.23857702880756473,disc_moments,,,,,,pseudo-Zernike,2.0,0.0
-original,,magnitude,0.028712765387412548,disc_moments,,,,,,pseudo-Zernike,2.0,1.0
+original,,magnitude,0.02871276538741255,disc_moments,,,,,,pseudo-Zernike,2.0,1.0
 translated,,magnitude,0.1433837617235101,disc_moments,,,,,,pseudo-Zernike,2.0,1.0
-rotated,,magnitude,0.028710023946351162,disc_moments,,,,,,pseudo-Zernike,2.0,1.0
+rotated,,magnitude,0.028710023946351165,disc_moments,,,,,,pseudo-Zernike,2.0,1.0
 scaled,,magnitude,0.017844580903497723,disc_moments,,,,,,pseudo-Zernike,2.0,1.0
-reflected,,magnitude,0.028712765387412544,disc_moments,,,,,,pseudo-Zernike,2.0,1.0
+reflected,,magnitude,0.028712765387412548,disc_moments,,,,,,pseudo-Zernike,2.0,1.0
 boundary noise,,magnitude,0.028926925178917193,disc_moments,,,,,,pseudo-Zernike,2.0,1.0
 original,,magnitude,0.01581512595176413,disc_moments,,,,,,pseudo-Zernike,2.0,2.0
-translated,,magnitude,0.009198549089735485,disc_moments,,,,,,pseudo-Zernike,2.0,2.0
+translated,,magnitude,0.009198549089735487,disc_moments,,,,,,pseudo-Zernike,2.0,2.0
 rotated,,magnitude,0.015813440791497903,disc_moments,,,,,,pseudo-Zernike,2.0,2.0
 scaled,,magnitude,0.006528918628128994,disc_moments,,,,,,pseudo-Zernike,2.0,2.0
 reflected,,magnitude,0.01581512595176413,disc_moments,,,,,,pseudo-Zernike,2.0,2.0
@@ -982,9 +982,9 @@ boundary noise,,magnitude,0.05992759842512542,disc_moments,,,,,,pseudo-Zernike,3
 original,,magnitude,0.022308398958388955,disc_moments,,,,,,pseudo-Zernike,3.0,1.0
 translated,,magnitude,0.1763437214817193,disc_moments,,,,,,pseudo-Zernike,3.0,1.0
 rotated,,magnitude,0.022296115417420707,disc_moments,,,,,,pseudo-Zernike,3.0,1.0
-scaled,,magnitude,0.023149103727347985,disc_moments,,,,,,pseudo-Zernike,3.0,1.0
+scaled,,magnitude,0.02314910372734798,disc_moments,,,,,,pseudo-Zernike,3.0,1.0
 reflected,,magnitude,0.022308398958388955,disc_moments,,,,,,pseudo-Zernike,3.0,1.0
-boundary noise,,magnitude,0.023059936349457574,disc_moments,,,,,,pseudo-Zernike,3.0,1.0
+boundary noise,,magnitude,0.02305993634945757,disc_moments,,,,,,pseudo-Zernike,3.0,1.0
 original,,magnitude,0.07080533414477422,disc_moments,,,,,,pseudo-Zernike,3.0,2.0
 translated,,magnitude,0.028157903917660574,disc_moments,,,,,,pseudo-Zernike,3.0,2.0
 rotated,,magnitude,0.07078395805070435,disc_moments,,,,,,pseudo-Zernike,3.0,2.0
@@ -996,20 +996,20 @@ translated,,magnitude,0.01192506803294638,disc_moments,,,,,,pseudo-Zernike,3.0,3
 rotated,,magnitude,0.003530580792072679,disc_moments,,,,,,pseudo-Zernike,3.0,3.0
 scaled,,magnitude,0.0011593117565355604,disc_moments,,,,,,pseudo-Zernike,3.0,3.0
 reflected,,magnitude,0.0035290108490339716,disc_moments,,,,,,pseudo-Zernike,3.0,3.0
-boundary noise,,magnitude,0.0035192982156258016,disc_moments,,,,,,pseudo-Zernike,3.0,3.0
+boundary noise,,magnitude,0.003519298215625802,disc_moments,,,,,,pseudo-Zernike,3.0,3.0
 original,,magnitude,0.06724605372196411,disc_moments,,,,,,pseudo-Zernike,4.0,0.0
-translated,,magnitude,0.0471786232881696,disc_moments,,,,,,pseudo-Zernike,4.0,0.0
+translated,,magnitude,0.04717862328816959,disc_moments,,,,,,pseudo-Zernike,4.0,0.0
 rotated,,magnitude,0.06718393885489231,disc_moments,,,,,,pseudo-Zernike,4.0,0.0
 scaled,,magnitude,0.010706492415135521,disc_moments,,,,,,pseudo-Zernike,4.0,0.0
 reflected,,magnitude,0.06724605372196411,disc_moments,,,,,,pseudo-Zernike,4.0,0.0
 boundary noise,,magnitude,0.06654912037218898,disc_moments,,,,,,pseudo-Zernike,4.0,0.0
-original,,magnitude,0.013712737429343428,disc_moments,,,,,,pseudo-Zernike,4.0,1.0
-translated,,magnitude,0.09546158608010953,disc_moments,,,,,,pseudo-Zernike,4.0,1.0
+original,,magnitude,0.01371273742934343,disc_moments,,,,,,pseudo-Zernike,4.0,1.0
+translated,,magnitude,0.09546158608010955,disc_moments,,,,,,pseudo-Zernike,4.0,1.0
 rotated,,magnitude,0.013712323560609242,disc_moments,,,,,,pseudo-Zernike,4.0,1.0
 scaled,,magnitude,0.007180881770053394,disc_moments,,,,,,pseudo-Zernike,4.0,1.0
-reflected,,magnitude,0.013712737429343425,disc_moments,,,,,,pseudo-Zernike,4.0,1.0
-boundary noise,,magnitude,0.012570849862291629,disc_moments,,,,,,pseudo-Zernike,4.0,1.0
-original,,magnitude,0.13719937743114782,disc_moments,,,,,,pseudo-Zernike,4.0,2.0
+reflected,,magnitude,0.013712737429343426,disc_moments,,,,,,pseudo-Zernike,4.0,1.0
+boundary noise,,magnitude,0.01257084986229163,disc_moments,,,,,,pseudo-Zernike,4.0,1.0
+original,,magnitude,0.1371993774311478,disc_moments,,,,,,pseudo-Zernike,4.0,2.0
 translated,,magnitude,0.02699614563981402,disc_moments,,,,,,pseudo-Zernike,4.0,2.0
 rotated,,magnitude,0.13711711483964886,disc_moments,,,,,,pseudo-Zernike,4.0,2.0
 scaled,,magnitude,0.08195689536045718,disc_moments,,,,,,pseudo-Zernike,4.0,2.0
@@ -1028,83 +1028,83 @@ scaled,,magnitude,0.0005503506174764757,disc_moments,,,,,,pseudo-Zernike,4.0,4.0
 reflected,,magnitude,0.002076116754713176,disc_moments,,,,,,pseudo-Zernike,4.0,4.0
 boundary noise,,magnitude,0.002076045062575673,disc_moments,,,,,,pseudo-Zernike,4.0,4.0
 original,,magnitude,0.06115761958069769,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
-translated,,magnitude,0.03920823788133365,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
-rotated,,magnitude,0.06102604323340763,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
-scaled,,magnitude,0.06625732940559287,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
+translated,,magnitude,0.03920823788133359,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
+rotated,,magnitude,0.06102604323340764,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
+scaled,,magnitude,0.06625732940559288,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
 reflected,,magnitude,0.06115761958069769,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
-boundary noise,,magnitude,0.06000985680291059,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
+boundary noise,,magnitude,0.060009856802910606,disc_moments,,,,,,pseudo-Zernike,5.0,0.0
 original,,magnitude,0.02975463369541535,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
 translated,,magnitude,0.015888623242046086,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
-rotated,,magnitude,0.029725561965678906,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
+rotated,,magnitude,0.029725561965678902,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
 scaled,,magnitude,0.01751764238007862,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
 reflected,,magnitude,0.02975463369541535,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
 boundary noise,,magnitude,0.029656531265545794,disc_moments,,,,,,pseudo-Zernike,5.0,1.0
 original,,magnitude,0.13715961834181664,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
 translated,,magnitude,0.025473038146601127,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
-rotated,,magnitude,0.13700083051095605,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
+rotated,,magnitude,0.13700083051095602,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
 scaled,,magnitude,0.11842319147873197,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
 reflected,,magnitude,0.13715961834181664,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
 boundary noise,,magnitude,0.13655268151351865,disc_moments,,,,,,pseudo-Zernike,5.0,2.0
 original,,magnitude,0.0369060703601634,disc_moments,,,,,,pseudo-Zernike,5.0,3.0
-translated,,magnitude,0.09950067782658076,disc_moments,,,,,,pseudo-Zernike,5.0,3.0
+translated,,magnitude,0.09950067782658074,disc_moments,,,,,,pseudo-Zernike,5.0,3.0
 rotated,,magnitude,0.0368982264262591,disc_moments,,,,,,pseudo-Zernike,5.0,3.0
 scaled,,magnitude,0.018931808910470648,disc_moments,,,,,,pseudo-Zernike,5.0,3.0
 reflected,,magnitude,0.0369060703601634,disc_moments,,,,,,pseudo-Zernike,5.0,3.0
-boundary noise,,magnitude,0.03691081460213997,disc_moments,,,,,,pseudo-Zernike,5.0,3.0
+boundary noise,,magnitude,0.03691081460213998,disc_moments,,,,,,pseudo-Zernike,5.0,3.0
 original,,magnitude,0.012888107327717188,disc_moments,,,,,,pseudo-Zernike,5.0,4.0
 translated,,magnitude,0.03583209253176652,disc_moments,,,,,,pseudo-Zernike,5.0,4.0
 rotated,,magnitude,0.012885190279212994,disc_moments,,,,,,pseudo-Zernike,5.0,4.0
 scaled,,magnitude,0.004025789619359147,disc_moments,,,,,,pseudo-Zernike,5.0,4.0
 reflected,,magnitude,0.012888107327717188,disc_moments,,,,,,pseudo-Zernike,5.0,4.0
-boundary noise,,magnitude,0.01285301332090517,disc_moments,,,,,,pseudo-Zernike,5.0,4.0
+boundary noise,,magnitude,0.012853013320905172,disc_moments,,,,,,pseudo-Zernike,5.0,4.0
 original,,magnitude,0.0009199246442398975,disc_moments,,,,,,pseudo-Zernike,5.0,5.0
 translated,,magnitude,0.0019702309794173214,disc_moments,,,,,,pseudo-Zernike,5.0,5.0
-rotated,,magnitude,0.0009207724561867266,disc_moments,,,,,,pseudo-Zernike,5.0,5.0
+rotated,,magnitude,0.0009207724561867267,disc_moments,,,,,,pseudo-Zernike,5.0,5.0
 scaled,,magnitude,0.0001983245385099083,disc_moments,,,,,,pseudo-Zernike,5.0,5.0
 reflected,,magnitude,0.0009199246442398975,disc_moments,,,,,,pseudo-Zernike,5.0,5.0
 boundary noise,,magnitude,0.0009286978369281688,disc_moments,,,,,,pseudo-Zernike,5.0,5.0
-original,,magnitude,0.018102252395699417,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
-translated,,magnitude,0.04405596110955677,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
-rotated,,magnitude,0.018032903238826486,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
-scaled,,magnitude,0.04240782832679284,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
-reflected,,magnitude,0.018102252395699417,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
-boundary noise,,magnitude,0.017483735956389402,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
+original,,magnitude,0.018102252395699434,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
+translated,,magnitude,0.04405596110955666,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
+rotated,,magnitude,0.018032903238826493,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
+scaled,,magnitude,0.04240782832679285,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
+reflected,,magnitude,0.018102252395699434,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
+boundary noise,,magnitude,0.01748373595638942,disc_moments,,,,,,pseudo-Zernike,6.0,0.0
 original,,magnitude,0.0028987068831665646,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
 translated,,magnitude,0.01746738659432587,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
-rotated,,magnitude,0.0028867750101655783,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
-scaled,,magnitude,0.021741018467341267,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
-reflected,,magnitude,0.0028987068831665725,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
-boundary noise,,magnitude,0.003407558114961588,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
-original,,magnitude,0.048793258205298826,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
-translated,,magnitude,0.026962352651027637,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
-rotated,,magnitude,0.048598777510099334,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
+rotated,,magnitude,0.0028867750101655675,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
+scaled,,magnitude,0.02174101846734127,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
+reflected,,magnitude,0.0028987068831665646,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
+boundary noise,,magnitude,0.003407558114961595,disc_moments,,,,,,pseudo-Zernike,6.0,1.0
+original,,magnitude,0.04879325820529882,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
+translated,,magnitude,0.02696235265102764,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
+rotated,,magnitude,0.04859877751009932,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
 scaled,,magnitude,0.1026649122332741,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
 reflected,,magnitude,0.04879325820529881,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
 boundary noise,,magnitude,0.04816372145739532,disc_moments,,,,,,pseudo-Zernike,6.0,2.0
-original,,magnitude,0.03750808447671436,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
+original,,magnitude,0.03750808447671435,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
 translated,,magnitude,0.08737979533114078,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
 rotated,,magnitude,0.037482743453534105,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
-scaled,,magnitude,0.030177391511777594,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
-reflected,,magnitude,0.03750808447671436,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
+scaled,,magnitude,0.030177391511777597,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
+reflected,,magnitude,0.03750808447671435,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
 boundary noise,,magnitude,0.037951149258366935,disc_moments,,,,,,pseudo-Zernike,6.0,3.0
 original,,magnitude,0.036065214916716964,disc_moments,,,,,,pseudo-Zernike,6.0,4.0
 translated,,magnitude,0.08159514056688305,disc_moments,,,,,,pseudo-Zernike,6.0,4.0
 rotated,,magnitude,0.03605414087691903,disc_moments,,,,,,pseudo-Zernike,6.0,4.0
 scaled,,magnitude,0.013996072281290291,disc_moments,,,,,,pseudo-Zernike,6.0,4.0
 reflected,,magnitude,0.036065214916716964,disc_moments,,,,,,pseudo-Zernike,6.0,4.0
-boundary noise,,magnitude,0.035871013875561,disc_moments,,,,,,pseudo-Zernike,6.0,4.0
+boundary noise,,magnitude,0.03587101387556099,disc_moments,,,,,,pseudo-Zernike,6.0,4.0
 original,,magnitude,0.006410278948630934,disc_moments,,,,,,pseudo-Zernike,6.0,5.0
-translated,,magnitude,0.010802207402255275,disc_moments,,,,,,pseudo-Zernike,6.0,5.0
-rotated,,magnitude,0.006413416299025324,disc_moments,,,,,,pseudo-Zernike,6.0,5.0
+translated,,magnitude,0.010802207402255274,disc_moments,,,,,,pseudo-Zernike,6.0,5.0
+rotated,,magnitude,0.006413416299025325,disc_moments,,,,,,pseudo-Zernike,6.0,5.0
 scaled,,magnitude,0.0016517609621642634,disc_moments,,,,,,pseudo-Zernike,6.0,5.0
-reflected,,magnitude,0.006410278948630935,disc_moments,,,,,,pseudo-Zernike,6.0,5.0
+reflected,,magnitude,0.006410278948630934,disc_moments,,,,,,pseudo-Zernike,6.0,5.0
 boundary noise,,magnitude,0.006457950025713074,disc_moments,,,,,,pseudo-Zernike,6.0,5.0
 original,,magnitude,0.0002854450255021753,disc_moments,,,,,,pseudo-Zernike,6.0,6.0
 translated,,magnitude,0.0013671860920589478,disc_moments,,,,,,pseudo-Zernike,6.0,6.0
 rotated,,magnitude,0.00028661926255348937,disc_moments,,,,,,pseudo-Zernike,6.0,6.0
 scaled,,magnitude,5.296548149256896e-05,disc_moments,,,,,,pseudo-Zernike,6.0,6.0
 reflected,,magnitude,0.0002854450255021753,disc_moments,,,,,,pseudo-Zernike,6.0,6.0
-boundary noise,,magnitude,0.00028015199557237256,disc_moments,,,,,,pseudo-Zernike,6.0,6.0
+boundary noise,,magnitude,0.0002801519955723725,disc_moments,,,,,,pseudo-Zernike,6.0,6.0
 original,,area_pixels,1348.0,shape,,,,,,,,
 translated,,area_pixels,1348.0,shape,,,,,,,,
 rotated,,area_pixels,1348.0,shape,,,,,,,,

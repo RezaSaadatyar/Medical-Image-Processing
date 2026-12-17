@@ -274,13 +274,13 @@ class _NotebookSync(ast.NodeTransformer):
         names = _loaded_research_modules(self.root, self.study or "")
         # Do not reload the coordinator while one of its methods is running.
         return {name: sys.modules[name] for name in names
-                if not name.endswith(("repository_sync", "colab_setup"))}
+                if not name.endswith(("repository_sync", "environment_setup"))}
 
     def _preflight(self, changed, remote):
         # Changing the synchroniser itself needs a newly configured session,
         # not a mixture of old controller methods and new helper functions.
         helpers = {"python_modules/core/repository_sync.py",
-                   "python_modules/core/colab_setup.py"}
+                   "python_modules/core/environment_setup.py"}
         if helpers.intersection(changed):
             raise RuntimeError(
                 "The setup implementation changed upstream. Open a fresh "
@@ -484,7 +484,7 @@ def load_managed_data(name, path, loader):
     shell = _get_shell()
     session = getattr(shell, "_hmi_notebook_sync", None)
     if session is None:
-        raise RuntimeError("Call setup_colab in IPython before managing data.")
+        raise RuntimeError("Call setup_environment in IPython before managing data.")
     if (not isinstance(name, str) or not name.isidentifier()
             or name.startswith("_")):
         raise ValueError("Managed data needs a public Python variable name.")
@@ -495,24 +495,3 @@ def load_managed_data(name, path, loader):
     shell.user_ns[name] = value
     session.managed[name] = (path, loader, value)
     return value
-
-
-# =================== 05. Backwards-Compatible Repository Entry ==============
-
-
-def prepare_notebook_repository(
-    url: str, study: str, branch: str = "main", *,
-    parent: str | Path = "/content", sync_mode: str = "update",
-    module_refresh: str = "auto", data_mode: str = "reuse",
-    expected_data_sha256: Mapping[str, str] | None = None,
-) -> Path:
-    """Legacy entry point; new notebooks call setup_colab directly."""
-    name = url.rstrip("/").removesuffix(".git").rsplit("/", 1)[-1]
-    root = sync_repository(
-        url, branch, parent=parent,
-        sync_mode="off" if (Path(parent) / name).exists() else sync_mode,
-    )
-    from .colab_setup import setup_colab
-    return setup_colab(study, root=root, sync_mode=sync_mode,
-                       module_refresh=module_refresh, data_mode=data_mode,
-                       expected_data_sha256=expected_data_sha256)

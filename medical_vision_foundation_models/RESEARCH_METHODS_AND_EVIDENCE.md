@@ -66,7 +66,7 @@ Training time covers the declared fit and evaluation loops. Report trainable par
 
 ### Training and recovery
 
-Model cells expose architecture, native PyTorch optimisers, task losses, metric settings and callback selection. The shared epoch engine restores model, optimiser, callbacks and random state. Best weights and latest state are saved separately. Set `resume_training=True` and the desired total epoch count, using the compatible checkpoint cache `MEDICAL_IMAGE_CACHE/mip11_refactored`. Fixed previews show the first and last completed Validation epochs. Set `preview_count=0` to suppress them. The Stage 06 estimators support compatible completed-fit reuse with `resume_estimators=True`.
+Model cells expose architecture, native PyTorch optimisers, task losses, metric settings and callback selection. The shared epoch engine restores model, optimiser, callbacks and random state. Best weights and latest state are saved separately. Set `resume_training=True` and the desired total epoch count, using compatible state in local `checkpoints/` or Colab’s `MEDICAL_IMAGE_CACHE/mip11_refactored`. Fixed previews show the first and last completed Validation epochs. Set `preview_count=0` to suppress them. The Stage 06 estimators support compatible completed-fit reuse with `resume_estimators=True`.
 
 All six default workflows completed on Python 3.12 and CPU PyTorch 2.15.0. Fourteen focused tests passed. A fresh Stage 06 runtime recovered the Stage 01–04 archives. Stage 03 resumed distillation from epoch 3 to 4 with teacher and centre state restored. Recorded aggregate evidence remains separate from the flat runtime ZIP contents.
 

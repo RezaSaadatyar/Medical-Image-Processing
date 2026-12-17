@@ -40,6 +40,8 @@ All seven default notebooks ran on generated reference data. The recorded result
 
 ## 4. Running and Reviewing the Study
 
+Local kernels save ordinary files in `output/` without creating a ZIP. Colab uses temporary storage and exports one ZIP per notebook to `/content`. See [output locations and recovery](../NOTEBOOK_GUIDE.md#where-outputs-go).
+
 Use Google Colab or a suitable Python environment. Run notebooks 01–07 in order; each default scientific experiment can also run independently. In a fresh Colab runtime, run the repository setup cell, then install the study requirements once if necessary (`%pip install -r quantitative_medical_imaging/requirements.txt` from the repository root). Restart the kernel if an installed dependency requests it. Notebook 03 additionally uses DIPY and NiBabel for its optional library-based CSD/tracking exercise (`%pip install 'dipy>=1.10,<2' 'nibabel>=5,<6'`). Install these before enabling that exercise; `CONFIG["run_dipy"]=False` skips it explicitly. Notebook 02 uses the shared device helper and an editable PyTorch model, optimiser, objective and Validation checkpoint. To continue from a compatible trusted checkpoint, set `resume_training=True` and provide the total target epochs. The numerical solvers restart when interrupted. The random forest and normative estimators can reuse compatible completed fits.
 
 All seven workflows, including CSD and both tracking modes in Notebook 03, ran locally with Python 3.12, CPU PyTorch 2.15.0 and DIPY 1.12.1. The seven optional NPZ input routes were checked with generated arrays and schema-matched sidecars. The hosted Colab, GPU and clinical-data paths remain unevaluated. The focused suite passed 21 tests.

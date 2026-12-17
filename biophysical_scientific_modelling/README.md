@@ -48,6 +48,8 @@ The following results come from the default synthetic experiments. Each metric i
 
 ## 4. Running and Reviewing the Study
 
+Local kernels save ordinary files in `output/` without creating a ZIP. Colab uses temporary storage and exports one ZIP per notebook to `/content`. See [output locations and recovery](../NOTEBOOK_GUIDE.md#where-outputs-go).
+
 Use Google Colab (including a VS Code connection to the Colab runtime). Open [Notebook 01 in Colab](https://colab.research.google.com/github/RezaSaadatyar/Medical-Image-Processing/blob/main/biophysical_scientific_modelling/code/notebooks/01_mathematical_modelling_differential_equations.ipynb). Follow the stage order and run the setup cells, then the scientific cells. The seven existing shared utilities remain unchanged. The default scientific code uses NumPy, SciPy, scikit-learn, scikit-image, pandas, Matplotlib and PyTorch. Use the compatible installed Colab environment; install missing dependencies using [requirements.txt](requirements.txt). NiBabel and pydicom are only needed for optional local readers. No commercial solver or heavy native meshing package is required by the default path.
 
 The reference run used Python 3.12, CPU PyTorch 2.15.0 and the shared setup against a local checkout. The six workflows and 25 focused tests ran successfully. The optional NIfTI, MIP05-format surface and DICOM-RT readers were exercised with generated fixtures. Hosted Colab, GPU and clinical acquisitions remain unevaluated.

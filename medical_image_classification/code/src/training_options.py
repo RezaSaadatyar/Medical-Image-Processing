@@ -82,7 +82,7 @@ class TrainingOptions:
     def directories(self, output_dir, checkpoint_dir, stage):
         self.validate()
         output_dir, checkpoint_dir = Path(output_dir), Path(checkpoint_dir)
-        if not self.benchmark:
+        if stage not in (2, 3, 4) and not self.benchmark:
             output_dir = output_dir / f"exploratory_nb{stage:02d}"
             checkpoint_dir = checkpoint_dir / f"exploratory_nb{stage:02d}"
         output_dir.mkdir(parents=True, exist_ok=True)

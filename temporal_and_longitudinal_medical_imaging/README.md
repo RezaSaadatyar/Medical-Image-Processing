@@ -50,6 +50,8 @@ The recorded CPU run used the default synthetic data and training settings. Clin
 
 ## 4. Running and Reviewing the Study
 
+Local kernels save ordinary files in `output/` without creating a ZIP. Colab uses temporary storage and exports one ZIP per notebook to `/content`. See [output locations and recovery](../NOTEBOOK_GUIDE.md#where-outputs-go).
+
 Open notebooks in Google Colab, sequentially 01–07. The default paths generate synthetic data and run small teaching experiments when executed. Use a GPU for neural experiments where available; CPU fallback is supported but slower. The notebooks use the shared Colab setup and ZIP helpers. Install compatible dependencies as needed; see [requirements](requirements.txt).
 
 [Open Notebook 01 in Colab](https://colab.research.google.com/github/RezaSaadatyar/Medical-Image-Processing/blob/main/temporal_and_longitudinal_medical_imaging/code/notebooks/01_dynamic_medical_images_temporal_sampling_and_motion_foundations.ipynb).
@@ -65,7 +67,7 @@ Default workflow verification used Python 3.12, CPU PyTorch 2.15.0 and OpenCV 4.
 ## 5. Files and Saved Outputs
 
 - [Notebooks](code/notebooks/), [study adapters](code/src/), [reusable PyTorch models](../python_modules/models/temporal.py), [scientific SVGs](images/) and [regression tests](tests/).
-- [Output directory](output/) for flat, stage-prefixed CSV, NPZ and PNG generated during execution. The ZIP helper packages the current stage files. Keep training checkpoints in the local runtime cache.
+- [Output directory](output/) for flat, stage-prefixed CSV, NPZ and PNG generated during execution. The ZIP helper packages the current stage files. Keep training checkpoints in the local `checkpoints/` directory or the Colab runtime cache.
 - Private source cache under the authorised `MEDICAL_IMAGE_CACHE` location (default Colab cache); keep real image-level predictions, labels, clips and checkpoints private.
 - Run the lightweight test suite separately from repository root: `python -m pytest temporal_and_longitudinal_medical_imaging/tests -q`. The CPU reference run passed 19 tests.
 
