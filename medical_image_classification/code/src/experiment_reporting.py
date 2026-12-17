@@ -56,8 +56,11 @@ def held_out_classification_scores(predictions, name, checkpoint_dir, train_labe
 
 
 def export_validation_comparison(results, model_labels, *, output_dir, stage,
-                                 show_bar_chart=True, show_plots=True):
+                                 show_bar_chart=True, show_plots=True,
+                                 epoch_step=1, epoch_rotation=0):
     """Write the complete cohort of results expected by the evaluation notebook."""
+    if not isinstance(epoch_step, int) or epoch_step < 1:
+        raise ValueError("epoch_step must be a positive integer.")
     names = list(model_labels)
     missing = [model_labels[name] for name in names if name not in results]
     if missing:
@@ -94,7 +97,10 @@ def export_validation_comparison(results, model_labels, *, output_dir, stage,
             fig, ax = plt.subplots()
             for name, group in history.groupby("model"):
                 ax.plot(group.epoch, group[column], marker="o", label=model_labels[name])
-            ax.set(xlabel="Epoch", ylabel=label, xticks=sorted(history.epoch.unique()))
+            epochs = sorted(history.epoch.unique())
+            ticks = [e for e in epochs if e % epoch_step == 0]
+            ax.set(xlabel="Epoch", ylabel=label, xticks=sorted({epochs[0], *ticks, epochs[-1]}))
+            ax.tick_params(axis="x", labelrotation=epoch_rotation)
             ax.legend()
             fig.tight_layout()
             save_figure(fig, output_dir / f"{prefix}_{filename}.png")

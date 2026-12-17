@@ -235,7 +235,8 @@ class ClassificationRun:
 
 
 # ====================== 02. Compare Current Saved Results =====================
-def compare_classifier_runs(output_dir, checkpoint_dir, manifest_path, val_labels, *, show=True, stage=2, return_destination=False):
+def compare_classifier_runs(output_dir, checkpoint_dir, manifest_path, val_labels, *, show=True, stage=2, return_destination=False,
+                            epoch_step=1, epoch_rotation=0):
     """Compare the two current runs, using their local storage records.
 
     Notebooks 02 and 03 write current results directly to the output directory.
@@ -299,7 +300,8 @@ def compare_classifier_runs(output_dir, checkpoint_dir, manifest_path, val_label
     if not all_canonical:
         print("Exploratory comparison: scientific settings may differ; canonical outputs are unchanged.")
     complete = export_validation_comparison(results, labels, output_dir=destination,
-                                            stage=stage, show_plots=show)
+                                            stage=stage, show_plots=show,
+                                            epoch_step=epoch_step, epoch_rotation=epoch_rotation)
     if resources:
         report = pd.concat(resources, ignore_index=True)
         report.to_csv(destination / "04_resource_comparison.csv", index=False)
