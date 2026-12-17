@@ -306,6 +306,15 @@ def _read_checkpoint(name, checkpoint):
     return saved
 
 
+def read_hybrid_checkpoint(checkpoint, dataset_signature):
+    """Load the frozen CNN dependency without changing benchmark restoration."""
+    from hybrid_checkpoint import validate_hybrid_checkpoint
+
+    saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    validate_hybrid_checkpoint(saved, recipe("cnn"), dataset_signature, N_CLASSES)
+    return saved
+
+
 def checkpoint_identity(name, checkpoint):
     """Return the fitted model identity and any CNN dependency."""
     saved = _read_checkpoint(name, checkpoint)

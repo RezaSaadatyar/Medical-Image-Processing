@@ -267,8 +267,10 @@ def compare_classifier_runs(output_dir, checkpoint_dir, manifest_path, val_label
         results[name] = history, table, [key for key in names if key in registered]
         if stage == 4:
             if name in ("vit_cnn", "vit_cnn_moments"):
-                from training import checkpoint_identity
-                cnn_id, _ = checkpoint_identity("cnn", checkpoint_dir / "cnn.pt")
+                from training import read_hybrid_checkpoint
+                cnn_id = read_hybrid_checkpoint(
+                    checkpoint_dir / "cnn.pt", sha256(Path(manifest_path).read_bytes()).hexdigest()
+                )["fit_id"]
                 if saved.get("cnn_fit_id") != cnn_id:
                     raise ValueError(f"{title}: CNN dependency changed; refit this head.")
             resource = pd.read_csv(output_dir /  f"04_{name}_resources.csv")

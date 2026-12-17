@@ -14,11 +14,19 @@ from data_loader import make_loader
 
 # =================== 01. Align and Combine Hybrid Features ===================
 def hybrid_features(source, labels, vit, device, checkpoint, corruption=None,
-                    *, cnn_fit_id=None):
+                    *, cnn_fit_id=None, cnn_state=None):
     """Concatenate L2-normalised ViT, compact CNN and Hu/GLCM blocks."""
-    cnn = restore_model("cnn", make_classifier("cnn", False),
-                        checkpoint, device, expected_fit_id=cnn_fit_id)
-    backbone = cnn[:-2]  # Remove Dropout and classifier, retain Flatten.
+    if cnn_state is None:
+        cnn = restore_model("cnn", make_classifier("cnn", False),
+                            checkpoint, device, expected_fit_id=cnn_fit_id)
+    else:
+        if cnn_state["fit_id"] != cnn_fit_id:
+            raise ValueError("CNN identity changed during hybrid feature extraction.")
+        cnn = make_classifier("cnn", False, **cnn_state["model_configuration"])
+        cnn.load_state_dict(cnn_state["state_dict"], strict=True)
+        cnn.to(device).eval()
+    # Keep Flatten even when the optional head dropout is disabled.
+    backbone = cnn[:-1]
     local = extract_features(backbone,
         make_loader(source, labels, 64, 128, corruption=corruption), device)
     vz, vy, vi = vit.tensors
