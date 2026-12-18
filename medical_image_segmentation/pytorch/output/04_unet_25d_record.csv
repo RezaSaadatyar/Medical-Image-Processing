@@ -63,8 +63,8 @@ field,type,value
 /training_options/checkpoint_every,int,1
 /training_options/checkpoint_keep,int,2
 /stage,int,4
-/threshold,float,0.7
-/selected_epoch,int,49
+/threshold,float,0.6
+/selected_epoch,int,47
 /source,str,MSD_Task09_Spleen
 /grid,list,
 /grid/0,int,64
@@ -195,10 +195,10 @@ field,type,value
 /case_assignments/40/case_id,str,spleen_9
 /case_assignments/40/split,str,train
 /parameters,int,275377
-/elapsed_seconds,float,267.39598390000174
+/elapsed_seconds,float,311.62551709997933
 /peak_cuda_bytes,int,65824768
 /checkpoint,str,04_unet_25d.pt
 /torch_version,str,2.11.0+cu128
 /numpy_version,str,2.4.4
-/git_commit,str,929bdbfd3522e9fbe3c23924376dc8ff01e2e331
-/checkpoint_sha256,str,0c66c87b11f18e54715d1034d9390d68091d3a12dfe2e475d59c02330812cbe0
+/git_commit,str,ef4e1daca04b7d76657a66eb841af128fbfd34ca
+/checkpoint_sha256,str,135435dd7ffb8b260223e1d9867c98cd968536000abb1346c69eb5a62052bb10

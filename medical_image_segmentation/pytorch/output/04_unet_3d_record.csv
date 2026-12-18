@@ -195,10 +195,10 @@ field,type,value
 /case_assignments/40/case_id,str,spleen_9
 /case_assignments/40/split,str,train
 /parameters,int,365889
-/elapsed_seconds,float,553.4045446999953
+/elapsed_seconds,float,477.68498449999606
 /peak_cuda_bytes,int,96477184
 /checkpoint,str,04_unet_3d.pt
 /torch_version,str,2.11.0+cu128
 /numpy_version,str,2.4.4
-/git_commit,str,28b2288597d8be6616b20bd9537e2f9ff59ca29b
-/checkpoint_sha256,str,90977e53d6a329c6c801dff4de0f65fa2f4c422feba17ab70311cb83ccf2577e
+/git_commit,str,ef4e1daca04b7d76657a66eb841af128fbfd34ca
+/checkpoint_sha256,str,3efddfdd12eb26e6200516858eb48e03e33e2c88f422c0b8365deb5a9bb1be47
