@@ -2,7 +2,8 @@
 -r ../../requirements.txt
 scikit-image>=0.23
 nibabel>=5.2
-monai>=1.4,<1.6
+packaging
+monai>=1.4,<1.7,!=1.6.0,!=1.6.1
 einops
 PyMaxflow>=1.3
 # Optional separate environment for Cellpose 3: cellpose>=3.1,<4
