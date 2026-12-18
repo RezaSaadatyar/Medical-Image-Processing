@@ -32,7 +32,7 @@ def _graph_cut(smooth, threshold, *, unary_scale=12., pair_weight=.8, contrast_s
 
 def classical_masks(image, *, method=None, sigma=1., flood_tolerance=.20,
                     connectivity=1, min_distance=5, unary_scale=12.,
-                    pair_weight=.8, contrast_scale=.12, contour_iterations=25,
+                    pair_weight=.8, contrast_scale=.12, contour_iterations=100,
                     opening_radius=1, closing_radius=2):
     """Return all original slice baselines, or compute only the requested method."""
     if method is not None and method not in CLASSICAL_METHODS:
@@ -67,9 +67,9 @@ def classical_masks(image, *, method=None, sigma=1., flood_tolerance=.20,
             masks[name] = segmentation.morphological_chan_vese(
                 smooth, num_iter=contour_iterations, init_level_set=threshold).astype(bool)
         else:
-            masks[name] = morphology.binary_closing(
-                morphology.binary_opening(threshold, morphology.disk(opening_radius)),
-                morphology.disk(closing_radius))
+            masks[name] = morphology.closing(
+                morphology.opening(threshold, morphology.disk(opening_radius), mode="ignore"),
+                morphology.disk(closing_radius), mode="ignore")
     return masks, labels
 
 
@@ -104,35 +104,40 @@ def evaluate_classical(root, protocol, validation, method, mask_dir, **settings)
 
 def run_classical_candidate(root, protocol, validation, method, mask_dir, output_dir, settings):
     """Run one classical method and retain its actual settings and aligned case table."""
-    import json
+    from seg_csv import read_metadata, write_metadata, start_protocol
     from pathlib import Path
 
     output_dir = Path(output_dir)
-    record_path = output_dir / f"01_{method}_record.json"
-    record_path.unlink(missing_ok=True)
+    start_protocol(output_dir, protocol)
+    path = output_dir / "01_configuration.csv"
+    config = read_metadata(path)
+    config["methods"].pop(method, None)
+    write_metadata(path, config)
     table, example = evaluate_classical(root, protocol, validation, method, mask_dir, **settings)
     table.to_csv(output_dir / f"01_{method}_validation_metrics.csv", index=False)
     record = dict(method=method, settings=settings, source=protocol["source"],
                   grid=protocol["shape"], case_ids=[str(case) for case, *_ in validation])
-    record_path.write_text(json.dumps(record, indent=2), encoding="utf-8")
+    config["methods"][method] = record
+    write_metadata(path, config)
     return table, example
 
 
 def collect_classical_candidates(protocol, validation, mask_dir, output_dir):
     """Assemble current case-aligned methods and the same fixed example masks."""
-    import json
+    from seg_csv import read_metadata, start_protocol
     import pandas as pd
     from pathlib import Path
 
     output_dir = Path(output_dir)
     expected = [str(case) for case, *_ in validation]
-    records, tables, examples = [], [], {}
+    tables, examples = [], {}
+    start_protocol(output_dir, protocol)
+    methods = read_metadata(output_dir / "01_configuration.csv")["methods"]
     for method in CLASSICAL_METHODS:
-        path = output_dir / f"01_{method}_record.json"
-        if not path.is_file():
+        if method not in methods or not (mask_dir / f"{expected[0]}_{method}.npz").is_file():
             print(f"Awaiting current {method} results.")
             return None
-        record = json.loads(path.read_text(encoding="utf-8"))
+        record = methods[method]
         if (record["method"] != method or record["source"] != protocol["source"]
                 or record["grid"] != protocol["shape"] or record["case_ids"] != expected):
             raise ValueError(f"Incompatible classical candidate: {method}")
@@ -145,9 +150,7 @@ def collect_classical_candidates(protocol, validation, mask_dir, output_dir):
                     or str(saved["case_id"]) != str(case)):
                 raise ValueError("Saved classical mask differs from the current case grid.")
             examples[method] = saved["mask"].copy()
-        records.append(record)
         tables.append(table)
     metrics = pd.concat(tables, ignore_index=True)
     metrics.to_csv(output_dir / "01_classical_validation_metrics.csv", index=False)
-    (output_dir / "01_classical_model_config.json").write_text(json.dumps(records, indent=2))
     return metrics, examples

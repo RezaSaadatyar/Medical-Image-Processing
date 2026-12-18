@@ -150,35 +150,30 @@ def show_segmentation_scores(table, names, *, title, path=None, figsize=(11, 4))
     return summary
 
 
-def _json_evidence(value):
-    """Convert numerical scalar evidence to strict JSON without serialising images."""
+def _scalar_evidence(value):
+    """Convert numerical scalar evidence to CSV fields without serialising images."""
     import math
     if isinstance(value, np.generic):
-        return _json_evidence(value.item())
+        return _scalar_evidence(value.item())
     if isinstance(value, float) and not math.isfinite(value):
         return None
     if isinstance(value, dict):
-        return {str(k): _json_evidence(v) for k, v in value.items()}
+        return {str(k): _scalar_evidence(v) for k, v in value.items()}
     if isinstance(value, (tuple, list)):
-        return [_json_evidence(v) for v in value]
+        return [_scalar_evidence(v) for v in value]
     return value
 
 
 def save_current_evidence(path, evidence, identity):
     """Atomically retain one candidate's scalar and object evidence with its identity."""
-    import json
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(_json_evidence(dict(identity=identity, evidence=evidence)),
-                                    allow_nan=False), encoding="utf-8")
-    temporary.replace(path)
+    from seg_csv import write_metadata
+    write_metadata(path, _scalar_evidence(dict(identity=identity, evidence=evidence)))
 
 
 def read_current_evidence(path, identity):
     """Read matching current evidence; missing or stale candidate fits must be rescored."""
-    import json
-    saved = json.loads(Path(path).read_text(encoding="utf-8"))
-    if saved["identity"] != _json_evidence(identity):
+    from seg_csv import read_metadata
+    saved = read_metadata(path)
+    if saved["identity"] != _scalar_evidence(identity):
         raise ValueError(f"Evidence differs from the current candidate or cohort: {path}")
     return saved["evidence"]
