@@ -201,7 +201,7 @@ def run_lung_benchmark(root, output_dir, device, *, options=None, model_override
                        history_columns=2, history_figsize=None, preview_count=1,
                        preview_figsize=(12, 3.5)):
     """Train a separate 3D U-Net on MSD Lung and evaluate native tumour masks."""
-    import json
+    from seg_csv import write_metadata
     from pathlib import Path
     from seg_data import prepare_manifest, read_native_pair, reproject_mask, cases
     from seg_training import specification, fit_candidate, seed_all
@@ -209,7 +209,7 @@ def run_lung_benchmark(root, output_dir, device, *, options=None, model_override
     from python_modules.core.model_summary import model_summary
     manifest,protocol=prepare_manifest(root,"msd_lung")
     manifest.to_csv(output_dir/"07_lung_case_manifest.csv",index=False)
-    (output_dir/"07_lung_protocol.json").write_text(json.dumps(protocol,indent=2))
+    write_metadata(output_dir / "07_lung_protocol.csv", protocol)
     spec=specification("unet",mode="3d",width=8,tag="lung_unet_3d")
     spec.update({"epochs":12, "steps":80, "batch":1, **(model_overrides or {})})
     if spec["tag"] != "lung_unet_3d":
@@ -222,7 +222,7 @@ def run_lung_benchmark(root, output_dir, device, *, options=None, model_override
     record,history,val=fit_candidate(root,manifest,protocol,spec,device,7,options=options,
                                      output_dir=output_dir,model=model,optimizer=optimizer)
     del model, optimizer
-    (output_dir/"07_lung_model_config.json").write_text(json.dumps(record,indent=2))
+    write_metadata(output_dir / "07_lung_model_config.csv", record)
     history.to_csv(output_dir/"07_lung_training_history.csv",index=False)
     from seg_reporting import plot_segmentation_history
     plot_segmentation_history(history, path=output_dir / "07_lung_training_curves.png",

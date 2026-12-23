@@ -37,11 +37,11 @@ For an earlier local run, keep the original files and copy only trusted, compati
 
 | Study | Local destination relative to the study |
 | --- | --- |
-| 03 | `pytorch/checkpoints/<profile>/` for selected and latest weights, including `nnunet/results/` for native runs. Use `pytorch/checkpoints/instances/` for Notebook 06. |
+| 03 | `pytorch/checkpoints/` for selected and latest weights, including `nnunet/results/` for native runs. Use `pytorch/checkpoints/instances/` for Notebook 06. |
 | 04 | `checkpoints/` for detector fits, `checkpoints/runs/` for native YOLO runs and `checkpoints/spatial/` for Notebook 04. |
 | 02 and 05–12 | `checkpoints/` for the study's fitted state. Preserve any subfolders used by individual models. |
 
-For local stage handoffs, place stage-prefixed model files such as `04_synthetic_models.pt` in `checkpoints/` and leave tables and figures in `output/`. The [stage file helper](python_modules/core/checkpoint_paths.py) applies the same split when importing a trusted Colab archive. Study 03 restores imported weights into the matching profile before evaluation.
+For local stage handoffs, place stage-prefixed model files such as `04_synthetic_models.pt` in `checkpoints/` and leave tables and figures in `output/`. The [stage file helper](python_modules/core/checkpoint_paths.py) applies the same split when importing a trusted Colab archive. Study 03 restores imported weights into the matching checkpoint location before evaluation.
 
 ### Training metrics in held-out reports
 

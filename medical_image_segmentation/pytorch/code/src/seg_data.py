@@ -31,7 +31,7 @@ def checkpoint_directory(root, profile):
     cache = cache_root(root, profile)
     return prepare_checkpoint_dir(
         Path(root) / "medical_image_segmentation" / "pytorch",
-        cache / "refactored_checkpoints", group=profile,
+        cache / "refactored_checkpoints", group=None if profile == "msd" else profile,
     )
 
 
@@ -248,7 +248,17 @@ def ensure_case(root, cfg, case_id, raw=None):
     folder = cache_root(root,cfg["profile"])
     folder.mkdir(parents=True,exist_ok=True)
     path = folder/f"{case_id}.npz"
-    if not path.is_file():
+    window = cfg.get("window_hu", [])
+    refresh = True
+    if path.is_file():
+        with np.load(path, allow_pickle=False) as data:
+            x, y, a = data["image"], data["mask"], data["affine"]
+            previous_window = (data["window_hu"].tolist() if "window_hu" in data
+                               else PROFILES[cfg["profile"]].get("window_hu", []))
+            refresh = (str(data["source"]) != cfg["source"] or x.shape != tuple(cfg["shape"])
+                       or previous_window != list(window)
+                       or (cfg["profile"] == "synthetic" and int(data["seed"]) != cfg["seed"]))
+    if refresh:
         if cfg["profile"]=="synthetic":
             x,y,a = phantom(case_id,cfg["shape"],cfg["seed"])
         else:
@@ -259,12 +269,8 @@ def ensure_case(root, cfg, case_id, raw=None):
         temp=path.with_suffix(".tmp")
         with temp.open("wb") as f:
             np.savez_compressed(f,image=x,mask=y,affine=a,seed=cfg["seed"],
-                                source=cfg["source"])
+                                source=cfg["source"], window_hu=window)
         temp.replace(path)
-    with np.load(path,allow_pickle=False) as data:
-        x,y,a = data["image"],data["mask"],data["affine"]
-        if int(data["seed"])!=cfg["seed"] or str(data["source"])!=cfg["source"]:
-            raise ValueError("Cache configuration differs; remove only the owned incompatible cache.")
     if x.shape!=tuple(cfg["shape"]) or y.shape!=x.shape or not np.isin(y,[0,1]).all():
         raise ValueError(f"Invalid aligned cache: {case_id}")
     if not np.isfinite(x).all() or a.shape!=(4,4) or not np.isfinite(a).all():
@@ -338,9 +344,10 @@ def native_mask_metrics(root, cfg, case_id, mask, working_affine):
 
 def read_protocol(root, output_dir):
     from core.stage_outputs import ensure_stage_inputs
-    paths=ensure_stage_inputs(output_dir,1,("01_case_manifest.csv","01_protocol.json"))
+    paths=ensure_stage_inputs(output_dir,1,("01_case_manifest.csv","01_configuration.csv"))
     table=pd.read_csv(paths[0],dtype={"case_id":str})
-    cfg=json.loads(paths[1].read_text())
+    from seg_csv import read_metadata
+    cfg = read_metadata(paths[1])["protocol"]
     validate_manifest(table,cfg)
     return table,cfg
 
@@ -348,3 +355,36 @@ def cases(root,table,cfg,split):
     for row in table[table.split==split].itertuples(index=False):
         yield row.case_id, *ensure_case(root,cfg,row.case_id)
 
+
+
+def restore_stage_weights(source, target, record):
+    """Install a matching upstream model only after verifying its recorded digest."""
+    from hashlib import sha256
+    from shutil import copyfileobj
+    from tempfile import NamedTemporaryFile
+
+    expected = record["checkpoint_sha256"]
+
+    def matches(path):
+        if not path.is_file():
+            return False
+        digest = sha256()
+        with path.open("rb") as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(block)
+        return digest.hexdigest() == expected
+
+    if matches(target):
+        return
+    if not source.is_file():
+        raise FileNotFoundError(f"Restore matching weights for {target.name} or rerun its stage.")
+    with NamedTemporaryFile(dir=target.parent, delete=False) as stream:
+        temporary = Path(stream.name)
+    try:
+        with source.open("rb") as src, temporary.open("wb") as dst:
+            copyfileobj(src, dst)
+        if not matches(temporary):
+            raise ValueError(f"Imported weights differ from the recorded fit: {source.name}")
+        temporary.replace(target)
+    finally:
+        temporary.unlink(missing_ok=True)

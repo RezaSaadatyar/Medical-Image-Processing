@@ -172,8 +172,9 @@ def evaluate_nnunet(root,manifest,protocol,output_dir):
                      **native_mask_metrics(root,protocol,case,mask,a)})
     table=pd.DataFrame(rows)
     table.to_csv(output_dir/"07_nnunet_test_metrics.csv",index=False)
-    (output_dir/"07_nnunet_configuration.json").write_text(json.dumps(
+    from seg_csv import write_metadata
+    write_metadata(output_dir / "07_nnunet_configuration.csv",
         {"version":version("nnunetv2"),"dataset":903,"configuration":"3d_fullres",
-         "fold":0,"checkpoint":choices[0],"source":protocol["source"],"split":split},indent=2))
+         "fold":0,"checkpoint":choices[0],"source":protocol["source"],"split":split})
     return table
 

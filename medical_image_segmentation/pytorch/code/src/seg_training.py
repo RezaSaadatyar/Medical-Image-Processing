@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4
 import random
 import time
-import json
+from seg_csv import read_metadata, write_metadata
 import subprocess
 import numpy as np
 import pandas as pd
@@ -106,6 +106,8 @@ def score(model,observations,spec,device,threshold=.5,*,surface=True):
     return pd.DataFrame(rows)
 
 def checkpoint_path(root,protocol,stage,tag):
+    if not tag or Path(tag).name != tag or "\\" in tag or tag in {".", ".."}:
+        raise ValueError("Expected a single model tag.")
     folder = checkpoint_directory(root, protocol["profile"])
     return folder/f"{stage:02d}_{tag}.pt"
 
@@ -310,7 +312,7 @@ def export_programme(results, tags, stage, output_dir):
     history = pd.concat(histories, ignore_index=True)
     validation = pd.concat(validations, ignore_index=True)
     prefix = f"{stage:02d}"
-    (output_dir / f"{prefix}_model_config.json").write_text(json.dumps(records, indent=2))
+    write_metadata(output_dir / f"{prefix}_model_config.csv", records)
     history.to_csv(output_dir / f"{prefix}_training_history.csv", index=False)
     validation.to_csv(output_dir / f"{prefix}_validation_metrics.csv", index=False)
     return list(records), history, validation
@@ -337,7 +339,7 @@ def fit_programme(root,manifest,protocol,specs,device,stage,output_dir,*,options
         plt.show();plt.close(fig)
         print(v.select_dtypes("number").mean().to_string())
     prefix=f"{stage:02d}"
-    (output_dir/f"{prefix}_model_config.json").write_text(json.dumps(records,indent=2))
+    write_metadata(output_dir / f"{prefix}_model_config.csv", records)
     pd.concat(histories,ignore_index=True).to_csv(output_dir/f"{prefix}_training_history.csv",index=False)
     result=pd.concat(metrics,ignore_index=True)
     result.to_csv(output_dir/f"{prefix}_validation_metrics.csv",index=False)
@@ -371,7 +373,7 @@ def load_candidate(root,manifest,protocol,record,device):
 
 def candidate_record_path(output_dir, stage, tag):
     """Local completion record for a single current candidate."""
-    return Path(output_dir) / f"{stage:02d}_{tag}_record.json"
+    return Path(output_dir) / f"{stage:02d}_{tag}_record.csv"
 
 
 def save_candidate_result(output_dir, stage, tag, record, history, validation):
@@ -381,9 +383,7 @@ def save_candidate_result(output_dir, stage, tag, record, history, validation):
     history.to_csv(output_dir / f"{prefix}_training_history.csv", index=False)
     validation.to_csv(output_dir / f"{prefix}_validation_metrics.csv", index=False)
     path = candidate_record_path(output_dir, stage, tag)
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(record, indent=2), encoding="utf-8")
-    temporary.replace(path)
+    write_metadata(path, record)
 
 
 def compare_current_candidates(root, manifest, protocol, tags, stage, output_dir):
@@ -397,7 +397,7 @@ def compare_current_candidates(root, manifest, protocol, tags, stage, output_dir
         if not path.is_file():
             print(f"Awaiting current {tag} results.")
             return None
-        record = json.loads(path.read_text(encoding="utf-8"))
+        record = read_metadata(path)
         if record["stage"] != stage or record["tag"] != tag:
             raise ValueError("Candidate record identity differs.")
         model = load_candidate(root, manifest, protocol, record, torch.device("cpu"))
