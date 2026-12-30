@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1620" height="735" viewBox="0 0 1620 735" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="1551" height="735" viewBox="55 0 1551 735" role="img" aria-labelledby="title description">
   <title id="title">Transfer CNN architectures</title>
   <desc id="description">Compare Torchvision ResNet-18, DenseNet-121 and EfficientNet-B0 for 64 pixel RGB PathMNIST inputs, with replacement classification heads. Schematic model stages show residual addition, dense concatenation and inverted bottlenecks respectively.</desc>
   <defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#303030"/></marker></defs>
   <style>text{font-family:DejaVu Sans,Arial,sans-serif;fill:#222}.block-label{font-size:16px}.heading{font-size:19px;font-weight:700}.note{font-size:16px}</style>
   <g id="frame">
-    <rect width="1620" height="735" fill="#fff"/>
-    <rect x="12" y="10" width="1596" height="715" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
+    <rect x="55" y="0" width="1551" height="735" fill="#fff"/>
+    <rect x="67" y="10" width="1527" height="715" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
   </g>
   <g id="backbone-1">
     <text class="heading" x="280" y="45" text-anchor="middle">A | ResNet-18</text>
@@ -80,7 +80,7 @@
     </g>
     <path class="flow" d="M1340,294 L1340,309" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
   </g>
-    <path d="M42 375H1578" stroke="#D3D7D9"/>
+    <path d="M85 375H1576" stroke="#D3D7D9"/>
     <path d="M545 25V702" fill="none" stroke="#A3A9AC" stroke-width="1.2" stroke-dasharray="3 6" stroke-linecap="round"/>
     <path d="M1075 25V702" fill="none" stroke="#A3A9AC" stroke-width="1.2" stroke-dasharray="3 6" stroke-linecap="round"/>
   <g id="residual-block">

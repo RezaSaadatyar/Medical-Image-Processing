@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="984" height="365" viewBox="0 0 984 365" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="642" height="373" viewBox="171 0 642 373" role="img" aria-labelledby="title desc">
 <title id="title">LoRA inside the tiny encoder</title>
 <desc id="desc">Two parallel branches apply a frozen base projection and a trainable rank-four correction. Their sum gives the adapted query or value.</desc>
 <defs><marker id="head" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#303030"/></marker></defs>
 <style>text{font-family:DejaVu Sans,Arial,sans-serif;font-size:16px;fill:#222}.heading{font-size:19px;font-weight:700}</style>
-<rect width="984" height="365" fill="#fff"/>
-<rect x="12" y="10" width="960" height="345" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
+<rect x="171" y="0" width="642" height="373" fill="#fff"/>
+<rect x="183" y="10" width="618" height="353" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
 <text class="heading" x="492" y="43" text-anchor="middle">LoRA inside the tiny encoder</text>
 <g class="block"><rect x="377" y="64" width="230" height="46" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
 <text x="492" y="92" text-anchor="middle">Input token</text>

@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="640" viewBox="0 0 1460 640" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="1154" height="608" viewBox="153 0 1154 608" role="img" aria-labelledby="title description">
   <title id="title">Frozen ViT and DINOv2 model paths</title>
   <desc id="description">The PathMNIST implementation resizes RGB patches to 224 by 224. ViT-B/16 uses 196 image tokens and DINOv2-S/14 uses 256. Each encoder exports its final class token to a trainable nine-class head. The shared lower strip details one self-attention head.</desc>
   <defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#303030"/></marker></defs>
   <style>text{font-family:DejaVu Sans,Arial,sans-serif;fill:#222}.block-label{font-size:16px}.heading{font-size:19px;font-weight:700}.note{font-size:16px}</style>
   <g id="frame">
-    <rect width="1460" height="640" fill="#fff"/>
-    <rect x="12" y="10" width="1436" height="620" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
+    <rect x="153" y="0" width="1154" height="608" fill="#fff"/>
+    <rect x="165" y="10" width="1130" height="588" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
   </g>
   <g id="encoder-1">
     <text class="heading" x="375" y="45" text-anchor="middle">A | ViT-B/16</text>
@@ -60,7 +60,7 @@
     <path class="flow" d="M1085,315 L1085,328" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
   </g>
     <path d="M730 25V397" fill="none" stroke="#A3A9AC" stroke-width="1.2" stroke-dasharray="3 6" stroke-linecap="round"/>
-    <path d="M42 401H1418" stroke="#D3D7D9"/>
+    <path d="M183 401H1277" stroke="#D3D7D9"/>
   <g id="one-attention-head">
     <text class="heading" x="730" y="436" text-anchor="middle">Attention within an encoder block | one head</text>
     <g class="block"><rect x="260" y="473" width="208" height="42" rx="5" fill="#F8CCCC" stroke="#888" stroke-width="1.4"/>

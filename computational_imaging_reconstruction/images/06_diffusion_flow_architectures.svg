@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1136" height="370" viewBox="0 0 1136 370" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="914" height="369" viewBox="111 0 914 369" role="img" aria-labelledby="title desc">
 <title id="title">Conditional diffusion and rectified flow</title>
 <desc id="desc">DDPM sampling. Rectified flow sampling</desc>
 <defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#303030"/></marker></defs>
 <style>text{font-family:DejaVu Sans,Arial,sans-serif;font-size:16px;fill:#222}.heading{font-size:19px;font-weight:700}</style>
-<rect width="1136" height="370" fill="#fff"/>
-<rect x="12" y="10" width="1112" height="350" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
+<rect x="111" y="0" width="914" height="369" fill="#fff"/>
+<rect x="123" y="10" width="890" height="349" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
 <text class="heading" x="568.0" y="43" text-anchor="middle">Conditional diffusion and rectified flow</text>
 <text class="heading" x="568.0" y="91" text-anchor="middle">DDPM sampling</text>
 <g class="block"><rect x="143.0" y="113" width="196" height="46" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
@@ -23,7 +23,7 @@
 <path class="flow" d="M339.0,136 L361.0,136" fill="none" stroke="#303030" stroke-width="1.7" marker-end="url(#arrow)"/>
 <path class="flow" d="M557.0,136 L579.0,136" fill="none" stroke="#303030" stroke-width="1.7" marker-end="url(#arrow)"/>
 <path class="flow" d="M775.0,136 L797.0,136" fill="none" stroke="#303030" stroke-width="1.7" marker-end="url(#arrow)"/>
-<path d="M36 211 H1100" stroke="#D3D7D9"/>
+<path d="M141 211 H995" stroke="#D3D7D9"/>
 <text class="heading" x="568.0" y="238" text-anchor="middle">Rectified flow sampling</text>
 <g class="block"><rect x="143.0" y="260" width="196" height="46" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
 <text x="241.0" y="279.0" text-anchor="middle">Image state +</text>

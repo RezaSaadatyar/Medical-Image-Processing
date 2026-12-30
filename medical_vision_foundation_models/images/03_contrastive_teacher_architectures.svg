@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1132" height="418" viewBox="0 0 1132 418" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="948" height="428" viewBox="105 0 948 428" role="img" aria-labelledby="title desc">
 <title id="title">Two-view representation models</title>
 <desc id="desc">Two augmented views share the contrastive encoder. The momentum teacher gives cross-view soft targets to the student, and its weights track the student by exponential moving average.</desc>
 <defs><marker id="head" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#303030"/></marker></defs>
 <style>text{font-family:DejaVu Sans,Arial,sans-serif;font-size:16px;fill:#222}.heading{font-size:19px;font-weight:700}</style>
-<rect width="1132" height="418" fill="#fff"/>
-<rect x="12" y="10" width="1108" height="398" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
+<rect x="105" y="0" width="948" height="428" fill="#fff"/>
+<rect x="117" y="10" width="924" height="408" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
 <text class="heading" x="566" y="43" text-anchor="middle">Two-view representation models</text>
 <text class="heading" x="267" y="84" text-anchor="middle">A | Contrastive encoder</text>
 <g class="block"><rect x="137" y="105" width="260" height="46" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
@@ -50,6 +50,6 @@
 </g>
 <path class="flow" d="M638,214 L638,282 L677,282 L677,295" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
 <path class="flow" d="M914,278 L914,284 L875,284 L875,295" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
-<path d="M36,366 H1096" fill="none" stroke="#D3D7D9"/>
+<path d="M135,366 H1023" fill="none" stroke="#D3D7D9"/>
 <text x="566" y="396" text-anchor="middle">The downstream probe reads the 48-dimensional encoder features.</text>
 </svg>

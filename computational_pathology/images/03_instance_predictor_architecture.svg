@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="984" height="350" viewBox="0 0 984 350" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="877" height="361" viewBox="11 0 877 361" role="img" aria-labelledby="title desc">
 <title id="title">Compact nucleus instance predictor</title>
 <desc id="desc">Full-resolution features feed both a higher-resolution skip and pooled branch. The merged features yield foreground logits and positive distance and ray predictions.</desc>
 <defs><marker id="head" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#303030"/></marker></defs>
 <style>text{font-family:DejaVu Sans,Arial,sans-serif;font-size:16px;fill:#222}.heading{font-size:19px;font-weight:700}</style>
-<rect width="984" height="350" fill="#fff"/>
-<rect x="12" y="10" width="960" height="330" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
+<rect x="11" y="0" width="877" height="361" fill="#fff"/>
+<rect x="23" y="10" width="853" height="341" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
 <text class="heading" x="492" y="43" text-anchor="middle">Compact nucleus instance predictor</text>
 <g class="block"><rect x="43" y="99" width="186" height="46" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
 <text x="136" y="127" text-anchor="middle">Greyscale patch</text>

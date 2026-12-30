@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="430" viewBox="0 0 1120 430" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="974" height="430" viewBox="69 0 974 430" role="img" aria-labelledby="title desc">
 <title id="title">Teaching prompt-to-mask models</title>
 <desc id="desc">Spatial prompts and image features merge before a shared output head. The separate 2D model consumes a scalar left or right code as an image channel.</desc>
 <defs><marker id="head" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#303030"/></marker></defs>
 <style>text{font-family:DejaVu Sans,Arial,sans-serif;font-size:16px;fill:#222}.heading{font-size:19px;font-weight:700}</style>
-<rect width="1120" height="430" fill="#fff"/>
-<rect x="12" y="10" width="1096" height="410" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
+<rect x="69" y="0" width="974" height="430" fill="#fff"/>
+<rect x="81" y="10" width="950" height="410" rx="5" fill="none" stroke="#888" stroke-width="1.4"/>
 <text class="heading" x="560" y="43" text-anchor="middle">Teaching prompt-to-mask models</text>
 <text class="heading" x="355" y="84" text-anchor="middle">A | Spatial prompts in 2D or 3D</text>
 <g class="block"><rect x="101" y="109" width="236" height="46" rx="5" fill="#F1F1F1" stroke="#888" stroke-width="1.4"/>
@@ -50,6 +50,6 @@
 </g>
 <path class="flow" d="M885,155 L885,172" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
 <path class="flow" d="M885,218 L885,235" fill="none" stroke="#303030" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#head)"/>
-<path d="M36,367 H1084" fill="none" stroke="#D3D7D9"/>
+<path d="M99,367 H1013" fill="none" stroke="#D3D7D9"/>
 <text x="560" y="398" text-anchor="middle">The spatial network uses separate weights for pixels and voxels.</text>
 </svg>
